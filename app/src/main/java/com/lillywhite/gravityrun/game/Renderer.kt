@@ -53,6 +53,7 @@ class Renderer(private val context: Context) {
 
     private val hudHuman = str(R.string.hud_human)
     private val hudAlien = str(R.string.hud_alien)
+    private val hudRecharging = str(R.string.hud_recharging)
     private val resultWin = str(R.string.result_win)
     private val resultLose = str(R.string.result_lose)
     private val resultDraw = str(R.string.result_draw)
@@ -102,6 +103,8 @@ class Renderer(private val context: Context) {
     private val colBoomA = intArrayOf(col(R.color.explosion_alien_1), col(R.color.explosion_alien_2), col(R.color.explosion_alien_3))
     private val colSpark = col(R.color.spark)
     private val colFizz = col(R.color.star_fizz)
+    private val colOverheat = col(R.color.energy_overheat)
+    private val colOverheatDim = col(R.color.energy_overheat_dim)
     private val colTitle = col(R.color.title_text)
     private val colTitleShadow = col(R.color.title_shadow)
     private val colTagline = col(R.color.tagline_text)
@@ -214,6 +217,7 @@ class Renderer(private val context: Context) {
                 drawMarkers(canvas, m, cam, width, height)
                 if (lay != null) drawMinimap(canvas, m, cam, lay, width, height)
                 drawHud(canvas, m, width)
+                if (lay != null) drawEnergy(canvas, m, lay)
                 if (controls != null) drawButtons(canvas, controls)
                 if (s.resultShowing()) drawResult(canvas, m, width, height)
                 else if (lay != null) drawPauseButton(canvas, lay)
@@ -221,6 +225,7 @@ class Renderer(private val context: Context) {
             Screen.PAUSED -> {
                 if (lay != null) drawMinimap(canvas, m, cam, lay, width, height)
                 drawHud(canvas, m, width)
+                if (lay != null) drawEnergy(canvas, m, lay)
                 fill.color = colScrim
                 canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
                 if (lay != null) drawPausePanel(canvas, s, lay)
@@ -307,8 +312,15 @@ class Renderer(private val context: Context) {
         text.typeface = condensed; text.textSkewX = 0f
         text.textAlign = Paint.Align.CENTER
         text.textSize = textSize
+        val tx = x - cos(angle).toFloat() * back
+        val ty = y - sin(angle).toFloat() * back + textSize * 0.35f
+        // Ink outline first, so the label reads over bright planets too
+        text.color = ink
+        text.style = Paint.Style.STROKE; text.strokeJoin = Paint.Join.ROUND; text.strokeWidth = textSize * 0.22f
+        c.drawText(distLabels[k], tx, ty, text)
+        text.style = Paint.Style.FILL
         text.color = colHudText
-        c.drawText(distLabels[k], x - cos(angle).toFloat() * back, y - sin(angle).toFloat() * back + textSize * 0.35f, text)
+        c.drawText(distLabels[k], tx, ty, text)
     }
 
     /** The whole world in the top-centre box, centred on the camera (so the player is always in the middle). */
@@ -500,6 +512,68 @@ class Renderer(private val context: Context) {
         text.color = colHudAlien
         c.drawText(hudAlien, width - pad, pad + h, text)
         pips(c, m.alien.hull, m.cfg.hull, width - pad, pad + h * 1.5f, h, colHudAlien, rightToLeft = true)
+    }
+
+    /**
+     * Weapon-energy bars (our own "blaster battery"): a segmented gauge, one notch per shot's worth. Ready =
+     * the side's shot colour; locked out = hot orange with ink hazard stripes, blinking, plus RECHARGING by
+     * the player's bar; back from a lockout = a short cream flash around the bar.
+     */
+    private fun drawEnergy(c: Canvas, m: Match, lay: MenuLayout) {
+        energyBar(c, m, m.human, lay.playerBar, colHumanShot, big = true)
+        energyBar(c, m, m.alien, lay.cpuBar, colAlienShot, big = false)
+    }
+
+    private fun energyBar(c: Canvas, m: Match, s: Ship, r: FloatArray, ready: Int, big: Boolean) {
+        val cfg = m.cfg
+        val bh = r[3] - r[1]
+        val corner = bh / 2
+        rect.set(r[0], r[1], r[2], r[3])
+        fill.color = colHullEmpty
+        c.drawRoundRect(rect, corner, corner, fill)
+        val f = (s.energy / cfg.energyMax).toFloat().coerceIn(0f, 1f)
+        val right = r[0] + (r[2] - r[0]) * f
+        c.save()
+        c.clipRect(r[0], r[1], right, r[3])
+        if (s.overheated) {
+            val blink = ((m.time * 4).toInt() % 2 == 0)
+            fill.color = if (blink) colOverheat else colOverheatDim
+            c.drawRoundRect(rect, corner, corner, fill)
+            // Diagonal ink hazard stripes
+            stroke.color = ink; stroke.strokeWidth = bh * 0.28f
+            var x = r[0] - bh
+            while (x < r[2]) { c.drawLine(x, r[3], x + bh, r[1], stroke); x += bh * 0.9f }
+        } else {
+            fill.color = ready
+            c.drawRoundRect(rect, corner, corner, fill)
+        }
+        c.restore()
+        // One notch per shot's worth of energy (big bar only): you can count the shots left
+        if (big) {
+            stroke.color = ink; stroke.strokeWidth = maxOf(1f, bh * 0.12f)
+            var e = cfg.shotEnergy
+            while (e < cfg.energyMax - 1e-9) {
+                val x = r[0] + (r[2] - r[0]) * (e / cfg.energyMax).toFloat()
+                c.drawLine(x, r[1], x, r[3], stroke)
+                e += cfg.shotEnergy
+            }
+        }
+        stroke.color = ink; stroke.strokeWidth = maxOf(1.5f, bh * (if (big) 0.16f else 0.22f))
+        c.drawRoundRect(rect, corner, corner, stroke)
+        if (s.sinceReady < READY_FLASH) {
+            val a = (1 - s.sinceReady / READY_FLASH).toFloat()
+            stroke.color = colTagline; stroke.alpha = (a * 255).toInt(); stroke.strokeWidth = dp(3f)
+            rect.inset(-dp(3f), -dp(3f))
+            c.drawRoundRect(rect, corner + dp(3f), corner + dp(3f), stroke)
+            stroke.alpha = 255
+        }
+        if (big && s.overheated && s.alive) {
+            text.typeface = condensed; text.textSkewX = 0f
+            text.textAlign = Paint.Align.LEFT
+            text.textSize = bh * 0.95f
+            text.color = colOverheat
+            c.drawText(hudRecharging, r[2] + bh * 0.6f, r[3] - bh * 0.12f, text)
+        }
     }
 
     private fun pips(c: Canvas, hull: Int, max: Int, x0: Float, y: Float, h: Float, color: Int, rightToLeft: Boolean) {
@@ -751,6 +825,8 @@ class Renderer(private val context: Context) {
         const val STAR_TILE_H = 1000f
         /** Planets whose surface is within this many world units get a small edge marker when off screen. */
         const val NEAR_PLANET = 2400.0
+        /** Seconds the energy bar flashes when the blaster is ready again after a lockout. */
+        const val READY_FLASH = 0.45
         /** Edge markers are kept this fraction of the half-height away from the top and bottom edges. */
         const val MARKER_INSET_Y = 0.6
     }

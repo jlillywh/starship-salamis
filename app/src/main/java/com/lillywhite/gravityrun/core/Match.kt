@@ -25,6 +25,12 @@ class Ship(val side: Side) : Body() {
     var hull = 0
     var alive = true
     var cooldown = 0.0
+    /** Weapon energy, 0..[Config.energyMax]. */
+    var energy = 0.0
+    /** Locked out: ran dry, can't fire until [energy] is full again. */
+    var overheated = false
+    /** Seconds since the blaster came back from a lockout (for the HUD's "ready" flash). */
+    var sinceReady = 99.0
     var ramTimer = 0.0
     var thrusting = false
     /** Seconds since the last hit taken (for the hit flash). */
@@ -78,6 +84,9 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         s.hull = cfg.hull
         s.alive = true
         s.cooldown = 0.0
+        s.energy = cfg.energyMax
+        s.overheated = false
+        s.sinceReady = 99.0
         s.ramTimer = 0.0
         s.thrusting = false
         s.sinceHit = 99.0
@@ -117,6 +126,13 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         val ty = if (c.thrust) sin(s.heading) * cfg.thrust else 0.0
         physics.step(s, dt, tx, ty)
         s.cooldown = (s.cooldown - dt).coerceAtLeast(0.0)
+        s.energy = (s.energy + cfg.energyRecharge * dt).coerceAtMost(cfg.energyMax)
+        s.sinceReady += dt
+        if (s.overheated && s.energy >= cfg.energyMax) {
+            s.overheated = false
+            s.sinceReady = 0.0
+            events.add(EventType.READY, s.side, s.x, s.y)
+        }
         s.ramTimer = (s.ramTimer - dt).coerceAtLeast(0.0)
         s.sinceHit += dt
         if (c.fire && s.cooldown == 0.0 && outcome == Outcome.PLAYING) fire(s)
@@ -128,8 +144,18 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         }
     }
 
-    /** Spawns a shot at the nose with the ship's velocity plus the muzzle speed. Returns false if all slots are busy. */
+    /** True if [s] has the energy for a shot and isn't locked out (the cooldown is checked separately). */
+    fun canAfford(s: Ship) = !s.overheated && s.energy >= cfg.shotEnergy - 1e-9
+
+    /** True if firing now would leave [s] locked out (its last shot before the bar must refill). */
+    fun lastShot(s: Ship) = canAfford(s) && s.energy - cfg.shotEnergy < cfg.shotEnergy - 1e-9
+
+    /**
+     * Spawns a shot at the nose with the ship's velocity plus the muzzle speed and pays its energy. Returns
+     * false if the ship is locked out, short of energy, or all its shot slots are busy.
+     */
     fun fire(s: Ship): Boolean {
+        if (!canAfford(s)) return false
         var live = 0
         var free: Shot? = null
         for (shot in shots) {
@@ -147,6 +173,8 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         free.vy = s.vy + hy * cfg.muzzleSpeed
         physics.wrap(free)
         s.cooldown = cfg.fireCooldown
+        s.energy -= cfg.shotEnergy
+        if (s.energy < cfg.shotEnergy - 1e-9) s.overheated = true
         events.add(EventType.FIRE, s.side, free.x, free.y)
         return true
     }

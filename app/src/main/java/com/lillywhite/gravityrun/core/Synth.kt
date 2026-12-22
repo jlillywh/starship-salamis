@@ -7,7 +7,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** The game's sounds, all synthesized at start-up (original, no sample files). */
-enum class Sfx(val loops: Boolean = false) { FIRE_HUMAN, FIRE_ALIEN, HIT, EXPLODE, FIZZ, CLICK, THRUST(loops = true) }
+enum class Sfx(val loops: Boolean = false) { FIRE_HUMAN, FIRE_ALIEN, HIT, EXPLODE, FIZZ, CLICK, READY, THRUST(loops = true) }
 
 /** Deterministic little synthesizer: 16-bit mono PCM at [RATE] Hz, plus a WAV wrapper for SoundPool. */
 object Synth {
@@ -26,6 +26,8 @@ object Synth {
         Sfx.FIZZ -> noisy(0.22, 0.3, 11, 0.9, { 0.0 }) { t, n, _ -> n * env(t, 0.22, 0.01) }
         // Menu click
         Sfx.CLICK -> tone(0.035, 0.45, { 950.0 }) { t, ph -> sin(ph) * env(t, 0.035, 0.002) }
+        // Blaster ready again after a lockout: a soft two-step rising chime (subtle, under the blasters)
+        Sfx.READY -> tone(0.22, 0.32, { t -> if (t < 0.09) 880.0 else 1320.0 }) { t, ph -> sin(ph) * env(t, 0.22, 0.004) }
         // Rocket roar: brown-ish noise, seamlessly looped
         Sfx.THRUST -> loop(noisy(0.65, 0.35, 5, 0.06, { 55.0 }) { _, n, ph -> 0.8 * n + 0.2 * sin(ph) }, 0.08)
     }

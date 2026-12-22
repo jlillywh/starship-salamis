@@ -170,4 +170,35 @@ class RendererTest {
         assertTrue(s.resultShowing())
         frame(s, File(app, "build/gallery/result.png"))
     }
+
+    @Test
+    fun energyBarsShowReadyLockedOutAndTheReadyFlash() {
+        val s = session()
+        s.startGame()
+        play(s, 0.5)
+        val m = s.match
+        val lay = s.layout!!
+        val ctx = RuntimeEnvironment.getApplication()
+        val cyan = ctx.getColor(com.lillywhite.gravityrun.R.color.human_shot)
+        val hot = ctx.getColor(com.lillywhite.gravityrun.R.color.energy_overheat)
+        val hotDim = ctx.getColor(com.lillywhite.gravityrun.R.color.energy_overheat_dim)
+        val p = lay.playerBar
+        val midY = ((p[1] + p[3]) / 2).toInt()
+        // Ready, 60% full: the player's shot colour in the filled part, empty track beyond it
+        m.human.energy = 0.6; m.human.overheated = false
+        var bmp = frame(s, File(app, "build/gallery/energy_ready.png"))
+        assertTrue((p[0].toInt() + 6 until (p[0] + (p[2] - p[0]) * 0.55f).toInt()).any { bmp.getPixel(it, midY) == cyan })
+        assertTrue((p[0] + (p[2] - p[0]) * 0.65f).toInt().let { bmp.getPixel(it, midY) } != cyan)
+        // Locked out: hot orange (blinking) with ink stripes, never the ready colour; the CPU's bar too
+        m.human.energy = 0.45; m.human.overheated = true
+        m.alien.energy = 0.3; m.alien.overheated = true
+        bmp = frame(s, File(app, "build/gallery/energy_locked.png"))
+        val xs = (p[0].toInt() + 6 until (p[0] + (p[2] - p[0]) * 0.4f).toInt())
+        assertTrue(xs.any { bmp.getPixel(it, midY) == hot || bmp.getPixel(it, midY) == hotDim })
+        assertTrue(xs.none { bmp.getPixel(it, midY) == cyan })
+        // Just back from a lockout: the cream flash around the bar
+        m.human.energy = 1.0; m.human.overheated = false; m.human.sinceReady = 0.05
+        m.alien.overheated = false
+        frame(s, File(app, "build/gallery/energy_ready_flash.png"))
+    }
 }

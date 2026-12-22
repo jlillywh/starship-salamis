@@ -20,4 +20,6 @@
     <string name="pause_header">PAUSED</string>
     <string name="pause_resume">RESUME</string>
     <string name="pause_quit">QUIT TO TITLE</string>
+    <!-- Shown next to the player's weapon-energy bar while the blaster is locked out -->
+    <string name="hud_recharging">RECHARGING</string>
 </resources>

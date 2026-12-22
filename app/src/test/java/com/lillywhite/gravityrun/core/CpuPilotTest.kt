@@ -208,4 +208,57 @@ class CpuPilotTest {
         assertTrue(m.alien.alive)
         assertTrue("never faster than the governor allows", CpuPilot.speedOf(m.alien) < CpuPilot.MAX_SPEED + 30)
     }
+
+    @Test
+    fun cpuObeysTheEnergyRuleAndSavesItsLastShot() {
+        fun setup(): Pair<Match, CpuPilot> {
+            val m = Match()
+            val v = m.physics.circularSpeed(350.0)
+            put(m, m.alien, m.cfg.cx - 150, m.cfg.cy - 350, v, 0.0, 0.0)
+            put(m, m.human, m.cfg.cx + 150, m.cfg.cy - 350, v, 0.0, 0.0)
+            val ai = CpuPilot(AiLevel.PILOT, seed = 5)
+            ai.control(m, m.alien) // first decision
+            assertEquals(AiMode.ATTACK, ai.mode)
+            return m to ai
+        }
+        // Locked out with a perfect aim: no fire (and Match would refuse it anyway)
+        var (m, ai) = setup()
+        m.alien.heading = ai.targetHeading
+        m.alien.energy = m.cfg.energyMax * 0.9; m.alien.overheated = true
+        ai.control(m, m.alien)
+        assertFalse("never fires while locked out", m.alien.controls.fire)
+
+        // Full bar, aim a little off but inside its tolerance: fires
+        setup().let { (mm, a) -> m = mm; ai = a }
+        val slightlyOff = AiLevel.PILOT.fireTolerance * 0.7
+        m.alien.heading = ai.targetHeading + slightlyOff
+        ai.control(m, m.alien)
+        assertTrue("fires on a decent aim with energy to spare", m.alien.controls.fire)
+
+        // Same aim, but this shot would lock it out: holds it
+        setup().let { (mm, a) -> m = mm; ai = a }
+        m.alien.energy = m.cfg.shotEnergy * 1.5
+        assertTrue(m.lastShot(m.alien))
+        m.alien.heading = ai.targetHeading + slightlyOff
+        ai.control(m, m.alien)
+        assertFalse("saves its last shot", m.alien.controls.fire)
+        // ...and takes it with a near-perfect aim
+        m.alien.heading = ai.targetHeading
+        ai.control(m, m.alien)
+        assertTrue("last shot on a near-certain aim", m.alien.controls.fire)
+    }
+
+    @Test
+    fun cadetSpendsFreely() {
+        val m = Match()
+        val v = m.physics.circularSpeed(350.0)
+        put(m, m.alien, m.cfg.cx - 150, m.cfg.cy - 350, v, 0.0, 0.0)
+        put(m, m.human, m.cfg.cx + 150, m.cfg.cy - 350, v, 0.0, 0.0)
+        val ai = CpuPilot(AiLevel.CADET, seed = 5)
+        ai.control(m, m.alien)
+        m.alien.energy = m.cfg.shotEnergy * 1.5
+        m.alien.heading = ai.targetHeading + AiLevel.CADET.fireTolerance * 0.7
+        ai.control(m, m.alien)
+        assertTrue("no energy management at Cadet level", m.alien.controls.fire)
+    }
 }

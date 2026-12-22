@@ -21,10 +21,12 @@ enum class AiLevel(
     val checksLineOfFire: Boolean,
     /** Searches nearby headings for a shot that curves around planets onto the target. */
     val bendsShots: Boolean,
+    /** Manages weapon energy: the shot that would lock it out needs a much tighter aim. */
+    val managesEnergy: Boolean,
 ) {
-    CADET(0.35, 0.20, 1.2, 48.0, 0.25, checksLineOfFire = false, bendsShots = false),
-    PILOT(0.15, 0.10, 1.4, 64.0, 0.08, checksLineOfFire = true, bendsShots = false),
-    ACE(0.05, 0.05, 1.8, 72.0, 0.02, checksLineOfFire = true, bendsShots = true),
+    CADET(0.35, 0.20, 1.2, 48.0, 0.25, checksLineOfFire = false, bendsShots = false, managesEnergy = false),
+    PILOT(0.15, 0.10, 1.4, 64.0, 0.08, checksLineOfFire = true, bendsShots = false, managesEnergy = true),
+    ACE(0.05, 0.05, 1.8, 72.0, 0.02, checksLineOfFire = true, bendsShots = true, managesEnergy = true),
 }
 
 enum class AiMode { EVADE, ATTACK, HUNT, CRUISE }
@@ -71,7 +73,11 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         val deadband = match.cfg.turnRate * match.cfg.dt
         c.turn = if (err > deadband) 1 else if (err < -deadband) -1 else 0
         c.thrust = wantThrust && abs(err) < 0.6
-        c.fire = wantFire && abs(err) < level.fireTolerance && me.cooldown == 0.0
+        // Same weapon-energy rule as the player: nothing while locked out or short of energy; a careful pilot
+        // saves the shot that would lock it out for a near-certain aim
+        var tolerance = level.fireTolerance
+        if (level.managesEnergy && match.lastShot(me)) tolerance *= LAST_SHOT_AIM
+        c.fire = wantFire && match.canAfford(me) && abs(err) < tolerance && me.cooldown == 0.0
     }
 
     /** The decision itself: sets mode, target heading, thrust and fire wishes. */
@@ -285,6 +291,8 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         /** Hunt: cruising speed towards a far-away foe (u/s, under [MAX_SPEED]) and the velocity error it accepts. */
         const val HUNT_SPEED = 300.0
         const val HUNT_SLACK = 40.0
+        /** Energy-managing levels fire the shot that would lock them out only within this fraction of their aim tolerance. */
+        const val LAST_SHOT_AIM = 0.5
         /** Ace's bent-shot search: headings up to +/- BEND_SPAN rad around the lead, in BEND_STEPS steps per side. */
         const val BEND_SPAN = 0.6
         const val BEND_STEPS = 6

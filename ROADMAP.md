@@ -57,6 +57,15 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   copies, marker direction, minimap offsets, CPU hunt, session camera, marker band; renderer tests project
   through the camera), `assembleDebug` OK, previews refreshed, release v0.5.0.
 
+- **Playtest fix: weapon energy** (Jason's 0.2.0 playtest, 2026-12-21): each shot costs 0.22 of a 1.0 bar that
+  refills at 0.28/s; running dry locks the blaster until the bar is 100% (~3 s); minimum pause between shots
+  0.3 -> 0.5 s; all tunable in `Config`. HUD: big notched bar for the player, thin bar for the CPU, hazard-
+  striped blinking orange + RECHARGING when locked, cream flash + soft chime when ready. CPU obeys the same
+  rule; Pilot/Ace save their lockout shot for a near-perfect aim, Cadet sprays. Edge-marker distance labels
+  got an ink outline (unreadable over the sun). Proof: 99/99 green (new: cost/recharge, lockout until full +
+  READY cue, minimum pause, paced fire never locks out, CPU never fires locked out and saves its last shot,
+  Cadet spends freely, HUD bar layout, bar renders), `assembleDebug` OK, release v0.6.0.
+
 ## Active
 - Planets art check done (bible v1.4): lava hot rim, clean ring tips, ARENA control with arrows, ice caps,
   tagline (267bc1e). Next art step: check MOON FIELD's smallest rock and the lava on a real phone.
@@ -65,8 +74,8 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   AVD wants 16 GB RAM vs 7.8 GB). See Open CEO Questions.
 
 ## Next
-- Artist pass on the new HUD pieces (edge arrows, distance labels, minimap) and add them to the bible and
-  manifest; feel check of camera lead/lag on a phone.
+- Artist pass on the new HUD pieces (edge arrows, distance labels, minimap, energy bars, overheat colours)
+  and add them to the bible and manifest; feel check of camera lead/lag on a phone.
 0. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call; breaks open sessions).
 1. M2 tuning pass on a phone (thrust, gravity, CPU difficulty per level) once a phone is available.
 2. M3: more ship pairs (one per side per bible), moving moons, more arenas, best-of-3 rounds.
@@ -93,4 +102,5 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 - v0.3.0 (pre-release): Planets & multi-body gravity + M2 finish, `starship-salamis-0.3.0-debug.apk`, versionCode 3.
 - v0.4.0 (pre-release): planets build + shorter, fading bullets (cap 4), `starship-salamis-0.4.0-debug.apk`, versionCode 4.
 - v0.5.0 (pre-release): + big scrolling world, camera, parallax, edge markers, minimap; versionCode 5.
+- v0.6.0 (pre-release): + weapon energy with overheat lockout, 0.5 s minimum pause; versionCode 6.
 - No Play Store until Jason says so.

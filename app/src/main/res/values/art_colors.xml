@@ -80,4 +80,7 @@
     <color name="planet_lava_2">#FF2E1C1E</color>
     <color name="planet_lava_3">#FFF2603A</color>
     <color name="gravity_ring">#40CFD8FF</color>
+    <!-- Weapon-energy bar while locked out (blinks between the two), and the RECHARGING label -->
+    <color name="energy_overheat">#FFFF8A3D</color>
+    <color name="energy_overheat_dim">#FFB4462A</color>
 </resources>

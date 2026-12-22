@@ -34,6 +34,10 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
     /** The minimap, top centre: the whole world in the world's aspect, between the two HUD corners. */
     val minimap = FloatArray(4)
 
+    /** Weapon-energy bars under the hull pips: the player's big one top left, the CPU's small one top right. */
+    val playerBar = FloatArray(4)
+    val cpuBar = FloatArray(4)
+
     val panel = FloatArray(4)
     val resume = FloatArray(4)
     val quit = FloatArray(4)
@@ -51,6 +55,9 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
             val l = left + i * (pw + gap)
             levels[i][0] = l; levels[i][1] = cy - ph / 2; levels[i][2] = l + pw; levels[i][3] = cy + ph / 2
         }
+        val pad = h * 0.036f // the HUD's corner padding (Renderer.drawHud)
+        playerBar[0] = pad; playerBar[1] = h * 0.148f; playerBar[2] = pad + h * 0.30f; playerBar[3] = h * 0.174f
+        cpuBar[0] = w - pad - h * 0.17f; cpuBar[1] = h * 0.148f; cpuBar[2] = w - pad; cpuBar[3] = h * 0.160f
         val mw = minOf(w * 0.13f, h * 0.24f * worldAspect)
         val mh = mw / worldAspect
         minimap[0] = (w - mw) / 2; minimap[1] = dp(8f); minimap[2] = (w + mw) / 2; minimap[3] = dp(8f) + mh
@@ -65,8 +72,8 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
     }
 
     companion object {
-        /** Bottom of the HUD's hull pips as a fraction of screen height (see Renderer.drawHud). */
-        const val HUD_BOTTOM = 0.13f
+        /** Bottom of the HUD (hull pips and energy bars) as a fraction of screen height (see Renderer.drawHud). */
+        const val HUD_BOTTOM = 0.185f
     }
 
     private fun set(r: FloatArray, cx: Float, cy: Float, rw: Float, rh: Float) {

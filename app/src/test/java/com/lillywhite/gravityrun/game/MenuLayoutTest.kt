@@ -83,4 +83,21 @@ class MenuLayoutTest {
         assertTrue("above the buttons", hh + band + arrow < t.cy[0] - t.radius)
         assertTrue("below the minimap", hh - band - arrow > lay.minimap[3])
     }
+
+    @Test
+    fun energyBarsSitUnderTheHullPipsPlayersProminent() {
+        for (l in arrayOf(lay, MenuLayout(1920, 1080, 2f))) {
+            val p = l.playerBar
+            val c = l.cpuBar
+            // Under the pips (which end at 13% of the height), inside the HUD band, left and right corners
+            for (r in arrayOf(p, c)) assertTrue(r[1] > l.height * 0.13f && r[3] <= l.height * MenuLayout.HUD_BOTTOM)
+            assertTrue(p[0] < l.width * 0.1f && c[2] > l.width * 0.9f)
+            // The player's bar is clearly bigger than the CPU's
+            assertTrue((p[2] - p[0]) > 1.5f * (c[2] - c[0]))
+            assertTrue((p[3] - p[1]) > 1.8f * (c[3] - c[1]))
+            // Clear of the minimap and above the pause button
+            assertTrue(p[2] < l.minimap[0] && c[0] > l.minimap[2])
+            assertTrue(c[3] < l.pauseY - l.pauseR)
+        }
+    }
 }

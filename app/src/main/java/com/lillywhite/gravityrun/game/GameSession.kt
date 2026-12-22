@@ -235,10 +235,13 @@ class GameSession(
                 EventType.HIT, EventType.RAM -> Sfx.HIT
                 EventType.DEATH -> Sfx.EXPLODE
                 EventType.ABSORBED -> Sfx.FIZZ
+                EventType.READY -> Sfx.READY
             }
             if (audible) {
                 if (side == Side.HUMAN && e.type[i] == EventType.HIT) shake(6.0, 0.15)
                 if (side == Side.HUMAN && e.type[i] == EventType.DEATH) shake(14.0, 0.4)
+                // The ready chime is only for the player's own blaster
+                if (s == Sfx.READY && side != Side.HUMAN) continue
                 // At most one sound of each kind per step
                 val bit = 1 shl s.ordinal
                 if (settings.sound && played and bit == 0) { sfx.play(s); played = played or bit }

@@ -80,7 +80,15 @@ always starts off screen, screens away. Pick on the title screen with the ARENA 
 remembered.
 
 ## Ships
-- Hull 5. Shot damage 1. Fire cooldown 0.3 s. Shots live 1.5 s (`shotLife`; about 630 u, under half a screen, so the sky never fills up) and fade out over the last 15% (`shotFadeFraction`). Up to 4 live shots per ship (`maxShotsPerShip`); all three are tunable in `Config.kt` (playtest 0.2.0: 3 s shots made the arena too crowded to fly). Thrust 220 u/s^2, turn 3.6 rad/s.
+- **Weapon energy** (playtest 0.2.0: "firing is too easy"): each ship's blaster has an energy bar
+  (`energyMax` 1.0). A shot costs `shotEnergy` 0.22, the bar refills at `energyRecharge` 0.28/s. If a shot
+  leaves too little for another, the blaster **locks out** until the bar is 100% full again (about 3 s after
+  4 quick shots). Firing about once every 0.8 s never locks out, so pacing your shots pays. The CPU obeys the
+  same rule; Pilot and Ace save the shot that would lock them out for a near-perfect aim, Cadet sprays.
+- HUD: the player's bar under the hull pips (top left, notched one notch per shot); the CPU's thin bar top
+  right. Ready = the side's shot colour; locked out = blinking hot orange with ink hazard stripes and
+  RECHARGING; when it's full again the bar flashes cream and a soft two-note chime plays (player only).
+- Hull 5. Shot damage 1. Minimum pause between shots (`fireCooldown`) 0.5 s (was 0.3 s). Shots live 1.5 s (`shotLife`; about 630 u, under half a screen, so the sky never fills up) and fade out over the last 15% (`shotFadeFraction`). Up to 4 live shots per ship (`maxShotsPerShip`); all three are tunable in `Config.kt` (playtest 0.2.0: 3 s shots made the arena too crowded to fly). Thrust 220 u/s^2, turn 3.6 rad/s.
 - Hit radius 28 units; sprites are drawn 1.35x larger (forgiving hitbox, readable at phone size). Ramming costs both 1 hull.
 - Human and alien ships share the same stats in milestone 1 (fairness first; asymmetry later, CEO call).
 
@@ -108,6 +116,6 @@ Reduce the foe's hull to 0 or let it crash into a planet. Both lost in the same 
 - **M2 feel:** particles/explosions, sound, screen shake, title screen, AI level picker, pause.
 - **Planets (CEO 2026-12-21):** multi-body gravity, planets with distinct looks, arena files, arena picker;
   playtest fixes: shorter fading bullets, a 4 x 4-screen world with a following camera, parallax, edge
-  markers and a minimap.
+  markers and a minimap, weapon energy with an overheat lockout.
 - **M3 content:** more ship pairs (one per side per bible), more arenas (moving moons), best-of-3 rounds.
 - **M4 release prep:** store name, icon, Play listing, performance pass on a mid-range phone (CEO-gated).

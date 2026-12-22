@@ -194,9 +194,88 @@ class MatchTest {
         m.shots.first { it.active && it.owner == Side.HUMAN }.life = 0.0
         m.step()
         m.human.cooldown = 0.0
+        m.human.energy = m.cfg.energyMax; m.human.overheated = false // this test is about the cap, not energy
         assertTrue("a slot frees when a shot expires", m.fire(m.human))
         val custom = Match(Config(maxShotsPerShip = 2))
         repeat(5) { custom.human.cooldown = 0.0; custom.fire(custom.human) }
         assertEquals(2, custom.shots.count { it.active && it.owner == Side.HUMAN })
+    }
+
+    @Test
+    fun eachShotCostsEnergyThatRechargesOverTime() {
+        val m = Match()
+        val cfg = m.cfg
+        assertEquals(cfg.energyMax, m.human.energy, 0.0)
+        m.human.heading = Math.PI
+        assertTrue(m.fire(m.human))
+        assertEquals(cfg.energyMax - cfg.shotEnergy, m.human.energy, 1e-9)
+        assertFalse(m.human.overheated)
+        run(m, 0.5)
+        assertEquals(cfg.energyMax - cfg.shotEnergy + cfg.energyRecharge * 0.5, m.human.energy, cfg.energyRecharge * cfg.dt * 2)
+        run(m, 5.0)
+        assertEquals("never above full", cfg.energyMax, m.human.energy, 0.0)
+    }
+
+    @Test
+    fun runningDryLocksTheBlasterUntilTheBarIsFull() {
+        val m = Match()
+        val cfg = m.cfg
+        m.human.heading = Math.PI
+        var shots = 0
+        while (!m.human.overheated) { m.human.cooldown = 0.0; assertTrue(m.fire(m.human)); shots++ }
+        assertEquals("4 quick shots empty it", 4, shots)
+        m.human.cooldown = 0.0
+        assertFalse("locked out", m.fire(m.human))
+        // Even once there is energy for a shot again, it stays locked until the bar is completely full
+        run(m, 1.0)
+        assertTrue(m.human.energy > cfg.shotEnergy)
+        m.human.cooldown = 0.0
+        assertFalse("still locked at ${m.human.energy}", m.fire(m.human))
+        var ready = 0
+        var firedLocked = 0
+        var t = 0.0
+        m.human.cooldown = 0.0
+        while (m.human.overheated && t < 10.0) {
+            m.human.controls.fire = true // holding the button doesn't help...
+            m.step(); t += cfg.dt
+            ready += m.events.count(EventType.READY)
+            if (m.events.count(EventType.READY) == 0) firedLocked += m.events.count(EventType.FIRE)
+        }
+        assertFalse(m.human.overheated)
+        assertEquals("no shot during the lockout", 0, firedLocked)
+        assertEquals("one READY cue", 1, ready)
+        // ...but the moment the bar is full (100%), the held button fires again
+        assertEquals(1, m.events.count(EventType.FIRE))
+        assertEquals(cfg.energyMax - cfg.shotEnergy, m.human.energy, 1e-9)
+        assertTrue("about 3 s of lockout in all (${t + 1.0} s)", t + 1.0 in 2.5..3.8)
+    }
+
+    @Test
+    fun holdingFireRespectsTheMinimumPauseAndPacedFireNeverLocksOut() {
+        val m = Match()
+        val cfg = m.cfg
+        assertTrue("longer pause between shots than the old 0.3 s", cfg.fireCooldown >= 0.5)
+        m.human.heading = Math.PI
+        m.human.controls.fire = true
+        val times = mutableListOf<Double>()
+        repeat((1.6 / cfg.dt).toInt()) {
+            m.step()
+            if (m.events.count(EventType.FIRE) > 0) times += m.time
+        }
+        for (i in 1 until times.size) assertTrue("gap ${times[i] - times[i - 1]}", times[i] - times[i - 1] >= cfg.fireCooldown - 1e-9)
+        assertEquals("0, 0.5, 1.0, 1.5 s", 4, times.size)
+
+        // One shot every 0.8 s: the recharge keeps up, no lockout in 20 s
+        val p = Match()
+        p.human.heading = Math.PI
+        var t = 0.0
+        var next = 0.0
+        while (t < 20.0) {
+            p.human.controls.fire = t >= next
+            p.step(); t += cfg.dt
+            if (p.events.count(EventType.FIRE) > 0) next = t + 0.8
+            assertFalse("paced fire never locks out (t $t)", p.human.overheated)
+            p.shots.forEach { it.active = false } // keep the shot-slot cap out of it
+        }
     }
 }

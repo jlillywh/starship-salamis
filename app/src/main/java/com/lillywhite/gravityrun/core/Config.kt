@@ -33,7 +33,17 @@ data class Config(
     val hull: Int = 5,
     val thrust: Double = 220.0,
     val turnRate: Double = 3.6,
-    val fireCooldown: Double = 0.3,
+    /** Minimum pause between two shots (s). Playtest 0.2.0: 0.3 s let you spray a barrage. */
+    val fireCooldown: Double = 0.5,
+    /**
+     * Weapon energy (playtest 0.2.0: "firing is too easy"). The bar holds [energyMax]; each shot costs
+     * [shotEnergy]; it refills at [energyRecharge] per second. When a shot leaves too little for another, the
+     * blaster locks out until the bar is completely full again. Defaults: 4 quick shots empty it, the lockout
+     * lasts about 3 s, and firing about once every 0.8 s never locks out.
+     */
+    val energyMax: Double = 1.0,
+    val shotEnergy: Double = 0.22,
+    val energyRecharge: Double = 0.28,
     val muzzleSpeed: Double = 420.0,
     /** Seconds a shot lives. Playtest 0.2.0: 3 s let shots loop the arena; 1.5 s ~ 630 u, under half a screen's width. */
     val shotLife: Double = 1.5,
