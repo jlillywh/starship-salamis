@@ -125,7 +125,7 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   buttons, a pause and frames drawn; crash report write/read/clear), `assembleDebug` OK. Not run on a device:
   none connected, emulator blocked (no kvm group). Release v0.8.1.
 
-- **M4 Fleet Battles** (CEO, 2026-12-22) (SHA_X): 4 ship types per side, each with its own profile and fixed
+- **M4 Fleet Battles** (CEO, 2026-12-22) (140b4e8): 4 ship types per side, each with its own profile and fixed
   special (Sunward Patrol: DART, COURSER, LANCER, BULWARK; Murk Bloom: SPORELING, LEECHMAW, BLINKER, WAILBELL),
   replacing the weapon pick. Bouts: the CPU picks first and is shown, the player counter-picks; the winner
   carries its hull and clip over; the side that destroys the other's whole fleet wins; a double knockout loses
