@@ -83,6 +83,15 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   passive-player duel measuring shots and hits per minute per level against set targets, Cadet keeps an energy
   reserve; the sitting-duck test gives Cadet 120 s to land a hit), `assembleDebug` OK, release v0.7.1.
 
+- **Playtest fix: firing obvious** (Jason's 0.7.1 playtest, 2026-12-22; d38d508): "I press shoot and it
+  doesn't seem to fire". Fire works for every weapon, every round, while thrusting (now tested). Found: FIRE's
+  inner edge counted as THRUST where the hit areas overlap (nearest button now wins), and the heavy weapons go
+  silent after 2 shots (lockout or seekers in flight) with no cue. FIRE button now carries the weapon icon and
+  an energy ring, RECHARGING when locked, a pulse per shot, a dud click and flash when a press can't fire, and
+  a "HOLD TO FIRE: <weapon>" hint at round start. Proof: 120/120 green (new: fire every weapon in rounds 1-2
+  while thrusting, FIRE's inner edge, dud press, no dud during the short pause, ring/RECHARGING render),
+  `assembleDebug` OK, previews/fire_button.png, release v0.7.2.
+
 ## Active
 - Planets art check done (bible v1.4): lava hot rim, clean ring tips, ARENA control with arrows, ice caps,
   tagline (267bc1e). Next art step: check MOON FIELD's smallest rock and the lava on a real phone.
@@ -114,6 +123,10 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 - OK to rename SHOCK HALO to JOLT RING? Details: "Halo" is a big game franchise name, so I changed it to stay clearly original.
 - Should the pick screen hide the ships behind it? Details: the artist notes the human ship shows through the 70% dimming under the "PICK YOUR WEAPON" label; easy either way.
 
+- Should the heavy weapons lock out less? Details: GRAVITY HOUND and RAY LANCE empty the bar in 2 shots, then
+  wait ~3.5 s; that is the energy rule working, but it is what made FIRE feel dead. Options: cheaper shots, or a
+  lockout only when the bar is truly empty. The button now shows it clearly; tuning is your call.
+
 ## Release
 - Public repo: https://github.com/jlillywh/starship-salamis (Jason approved, 2026-12-21). Published from a cleaned
   history, so all SHAs in this file are the public ones (local pre-publish SHAs are gone).
@@ -127,3 +140,4 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 - No Play Store until Jason says so.
 - v0.7.0 (pre-release): + M3 Weapons (4 weapons per side, counter web, pick screen); versionCode 7.
 - v0.7.1 (pre-release): + easier CPU levels (Easy beginner-friendly); versionCode 8. (Asked for as 0.6.1, but 0.7.0 was already out and Android won't install a lower version over it.)
+- v0.7.2 (pre-release): + obvious firing (FIRE button energy ring, RECHARGING, dud cue, weapon hint; FIRE/THRUST overlap fix); versionCode 9.
