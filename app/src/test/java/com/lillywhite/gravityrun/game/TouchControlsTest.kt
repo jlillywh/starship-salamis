@@ -49,4 +49,34 @@ class TouchControlsTest {
         t.read(c)
         assertTrue("SPECIAL and FIRE together", c.special && c.fire)
     }
+
+    @Test
+    fun theFireRingKeepsClearOfTheScreenEdges() {
+        // Artist HUD pass: the FIRE energy ring (1.17 r) used to sit ~12 px from the right and bottom edges
+        val f = TouchControls.Button.FIRE.ordinal
+        val ring = t.rad[f] * 1.17f
+        assertTrue("right edge clear", 2400 - (t.cx[f] + ring) >= 1080 * 0.04f)
+        assertTrue("bottom edge clear", 1080 - (t.cy[f] + ring) >= 1080 * 0.04f)
+    }
+
+    @Test
+    fun edgeMarkersSlideClearOfTheButtonsAndThePauseButton() {
+        // Artist HUD pass: the CPU arrow sat on the SPECIAL ring with its distance label hidden under the button
+        val out = FloatArray(2)
+        val s = TouchControls.Button.SPECIAL.ordinal
+        val px = 2300f; val py = 330f; val pr = 66f
+        val reach = 60f
+        // A marker on the right edge right where SPECIAL is, label pointing back into the screen
+        t.clearMarker(2360f, t.cy[s], reach, -100f, 0f, 60f, 1200f, 540f, px, py, pr, out)
+        assertFalse("arrow clear", t.covers(out[0], out[1], reach, px, py, pr))
+        assertFalse("label clear", t.covers(out[0] - 100f, out[1], 60f, px, py, pr))
+        assertTrue("it slid towards the middle, staying near the edge", out[1] < t.cy[s] && out[0] > 1800f)
+        // One already clear doesn't move
+        t.clearMarker(1200f, 120f, reach, 0f, 80f, 40f, 1200f, 540f, px, py, pr, out)
+        assertEquals(1200f, out[0], 0f); assertEquals(120f, out[1], 0f)
+        // Bottom-right corner, under every button: still ends somewhere visible and clear
+        t.clearMarker(2360f, 1040f, reach, -70f, -70f, 60f, 1200f, 540f, px, py, pr, out)
+        assertFalse(t.covers(out[0], out[1], reach, px, py, pr))
+        assertTrue(out[0] in 0f..2400f && out[1] in 0f..1080f)
+    }
 }

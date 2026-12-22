@@ -32,12 +32,14 @@ class TouchControls {
     fun layout(width: Int, height: Int) {
         val r = height * 0.105f
         val m = r * 0.35f
-        val y = height - r - m
+        // The FIRE energy ring (1.17 r) keeps about 12 dp clear of the screen edges (artist HUD pass, bible 1.8)
+        val edge = height * EDGE_CLEAR
+        val y = height - r - m - edge
         radius = r
         cx[Button.LEFT.ordinal] = m + r; cy[Button.LEFT.ordinal] = y
         cx[Button.RIGHT.ordinal] = m * 2 + r * 3; cy[Button.RIGHT.ordinal] = y
-        cx[Button.FIRE.ordinal] = width - m - r; cy[Button.FIRE.ordinal] = y
-        cx[Button.THRUST.ordinal] = width - m * 2 - r * 3; cy[Button.THRUST.ordinal] = y
+        cx[Button.FIRE.ordinal] = width - m - r - edge; cy[Button.FIRE.ordinal] = y
+        cx[Button.THRUST.ordinal] = width - m * 2 - r * 3 - edge; cy[Button.THRUST.ordinal] = y
         // SPECIAL sits above FIRE, clear of FIRE's energy ring: the same thumb slides up to it
         cx[Button.SPECIAL.ordinal] = cx[Button.FIRE.ordinal]; cy[Button.SPECIAL.ordinal] = y - r * SPECIAL_RISE
         for (i in 0 until 5) rad[i] = r
@@ -48,6 +50,40 @@ class TouchControls {
         /** SPECIAL's radius as a fraction of the main buttons', and its centre's height above FIRE's (radii). */
         const val SPECIAL_SIZE = 0.78f
         const val SPECIAL_RISE = 2.55f
+        /** Extra gap between the right-hand buttons' rings and the screen edges, as a fraction of height (~12 dp). */
+        const val EDGE_CLEAR = 0.033f
+    }
+
+    /**
+     * True if a disc at (x, y) of radius [reach] touches any button's drawn ring (1.17 x its radius) or the
+     * extra circle ([ox], [oy], [or]; e.g. the pause button).
+     */
+    fun covers(x: Float, y: Float, reach: Float, ox: Float = 0f, oy: Float = 0f, or: Float = 0f): Boolean {
+        for (i in 0 until 5) {
+            val d = rad[i] * 1.17f + reach
+            val dx = x - cx[i]; val dy = y - cy[i]
+            if (dx * dx + dy * dy < d * d) return true
+        }
+        if (or > 0f) { val d = or + reach; val dx = x - ox; val dy = y - oy; if (dx * dx + dy * dy < d * d) return true }
+        return false
+    }
+
+    /**
+     * Slides an edge marker at (x, y) (with its label at (x + lx, y + ly)) along the screen edge towards the
+     * screen's middle ([midX], [midY]) until neither the arrow ([reach]) nor its label ([labelReach]) touches a
+     * button or the extra circle, so the CPU's marker is never hidden (artist HUD pass). Result in [out].
+     */
+    fun clearMarker(x: Float, y: Float, reach: Float, lx: Float, ly: Float, labelReach: Float, midX: Float, midY: Float,
+                    ox: Float, oy: Float, or: Float, out: FloatArray) {
+        var px = x
+        var py = y
+        val step = radius * 0.05f + 1f
+        var n = 0
+        while (n++ < 2000 && (covers(px, py, reach, ox, oy, or) || covers(px + lx, py + ly, labelReach, ox, oy, or))) {
+            if (kotlin.math.abs(py - midY) > step) py += if (py > midY) -step else step
+            else px += if (px > midX) -step else step
+        }
+        out[0] = px; out[1] = py
     }
 
     fun pressed(b: Button) = ((touchMask or keyMask) and (1 shl b.ordinal)) != 0

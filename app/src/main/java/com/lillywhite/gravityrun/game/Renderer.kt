@@ -290,7 +290,7 @@ class Renderer(private val context: Context) {
                 if (lay != null) drawPick(canvas, s, lay)
             }
             Screen.PLAYING -> {
-                drawMarkers(canvas, m, cam, width, height)
+                drawMarkers(canvas, m, cam, width, height, controls, lay)
                 if (lay != null) drawMinimap(canvas, m, cam, lay, width, height)
                 drawHud(canvas, m, width)
                 if (lay != null) drawEnergy(canvas, m, lay)
@@ -337,7 +337,7 @@ class Renderer(private val context: Context) {
     private fun posMod(v: Double, m: Double) = v - m * kotlin.math.floor(v / m)
 
     /** Edge-of-screen arrows: a big one (with distance) for the CPU ship, small ones for nearby planets. */
-    private fun drawMarkers(c: Canvas, m: Match, cam: Camera, width: Int, height: Int) {
+    private fun drawMarkers(c: Canvas, m: Match, cam: Camera, width: Int, height: Int, t: TouchControls?, lay: MenuLayout?) {
         val hw = width / 2.0
         val hh = height / 2.0
         val insetX = dp(34f).toDouble()
@@ -351,8 +351,9 @@ class Renderer(private val context: Context) {
             val r = p.radius * scale
             if (surface > NEAR_PLANET) continue
             if (!edgeMarker(dx * scale, dy * scale, hw + r, hh + r, insetX, insetY, marker)) continue
-            arrow(c, width / 2f + marker[0].toFloat(), height / 2f + marker[1].toFloat(), marker[2], dp(8f), colMapPlanet[p.look.ordinal])
-            distance(c, surface, width / 2f + marker[0].toFloat(), height / 2f + marker[1].toFloat(), marker[2], dp(8f), dp(11f))
+            clear(t, lay, width / 2f + marker[0].toFloat(), height / 2f + marker[1].toFloat(), marker[2], dp(8f), dp(11f), width, height)
+            arrow(c, markerAt[0], markerAt[1], marker[2], dp(8f), colMapPlanet[p.look.ordinal])
+            distance(c, surface, markerAt[0], markerAt[1], marker[2], dp(8f), dp(11f))
         }
         val a = m.alien
         if (!a.alive) return
@@ -360,10 +361,21 @@ class Renderer(private val context: Context) {
         val dy = cam.offsetY(a.y)
         val pad = m.cfg.shipRadius * scale
         if (!edgeMarker(dx * scale, dy * scale, hw + pad, hh + pad, insetX, insetY, marker)) return
-        val x = width / 2f + marker[0].toFloat()
-        val y = height / 2f + marker[1].toFloat()
+        clear(t, lay, width / 2f + marker[0].toFloat(), height / 2f + marker[1].toFloat(), marker[2], dp(15f), dp(14f), width, height)
+        val x = markerAt[0]
+        val y = markerAt[1]
         arrow(c, x, y, marker[2], dp(15f), colHudAlien)
         distance(c, sqrt(dx * dx + dy * dy), x, y, marker[2], dp(15f), dp(14f))
+    }
+
+    private val markerAt = FloatArray(2)
+
+    /** Where an edge marker goes once slid clear of the buttons and the pause button (into [markerAt]). */
+    private fun clear(t: TouchControls?, lay: MenuLayout?, x: Float, y: Float, angle: Double, size: Float, textSize: Float, width: Int, height: Int) {
+        if (t == null) { markerAt[0] = x; markerAt[1] = y; return }
+        val back = size * 2.2f
+        t.clearMarker(x, y, size + dp(16f), -cos(angle).toFloat() * back, -sin(angle).toFloat() * back, textSize * 1.3f + dp(8f),
+            width / 2f, height / 2f, lay?.pauseX ?: 0f, lay?.pauseY ?: 0f, lay?.pauseR ?: 0f, markerAt)
     }
 
     /** A pulp arrowhead with an ink outline, pointing along [angle]. */
@@ -786,9 +798,10 @@ class Renderer(private val context: Context) {
         // Each side's locked-in weapon, as its icon beside the hull pips
         val sz = (h * 1.7f).toInt()
         val top = pad.toInt()
-        val hx = (pad + h * 4.4f).toInt()
+        text.textSize = h
+        val hx = (pad + text.measureText(shipName(m.human.type, Side.HUMAN)) + h * 0.5f).toInt()
         weaponIcon(m.human.weapon, Side.HUMAN)?.let { it.setBounds(hx, top, hx + sz, top + sz); it.draw(c) }
-        val ax = (width - pad - h * 4.4f).toInt() - sz
+        val ax = (width - pad - text.measureText(shipName(m.alien.type, Side.ALIEN)) - h * 0.5f).toInt() - sz
         weaponIcon(m.alien.weapon, Side.ALIEN)?.let { it.setBounds(ax, top, ax + sz, top + sz); it.draw(c) }
         // ...with the special shots left in its clip
         text.textSize = h * 0.8f
@@ -800,8 +813,8 @@ class Renderer(private val context: Context) {
         c.drawText(ammoText(m.ammoLeft(m.alien)), ax.toFloat() - h * 0.15f, top + sz * 0.85f, text)
     }
 
-    private val ammoTexts = Array(16) { "x$it" }
-    private fun ammoText(n: Int) = if (n in ammoTexts.indices) ammoTexts[n] else "x$n"
+    private val ammoTexts = Array(16) { "×$it" }
+    private fun ammoText(n: Int) = if (n in ammoTexts.indices) ammoTexts[n] else "×$n"
 
     private fun weaponIcon(k: WeaponKind, side: Side): Drawable? {
         val i = pickable.indexOf(k)
@@ -858,16 +871,20 @@ class Renderer(private val context: Context) {
             val cw = r[2] - r[0]
             val cardH = r[3] - r[1]
             val cx = (r[0] + r[2]) / 2
+            // Benched (alive, waiting behind a carried-over winner) reads half-lit; LOST is dim all over (bible 1.8)
+            val dim = if (usable) 255 else if (f.alive) 150 else 90
             val art = menuArtOf[key]!!
-            art.alpha = if (usable) 255 else 90
-            shipIcon(c, art, cx, r[1] + cardH * 0.17f, minOf(cw * 0.42f, cardH * 0.3f), faceLeft = false)
+            art.alpha = dim
+            shipIcon(c, art, cx, r[1] + cardH * 0.20f, cardH * 0.36f, faceLeft = false)
             art.alpha = 255
             text.typeface = black; text.textSkewX = -0.12f; text.textAlign = Paint.Align.CENTER
-            text.textSize = cardH * 0.085f; text.color = if (!usable) colHullEmpty else if (sel) colMenuSelected else colHudHuman
-            c.drawText(nameOf[key]!!, cx, r[1] + cardH * 0.41f, text)
+            text.textSize = cardH * 0.085f
+            text.color = if (sel) colMenuSelected else colHudHuman
+            text.alpha = dim
+            c.drawText(nameOf[key]!!, cx, r[1] + cardH * 0.45f, text)
             text.typeface = condensed; text.textSkewX = 0f
-            text.textSize = cardH * 0.056f; text.color = colHudText
-            var y = r[1] + cardH * 0.5f
+            text.textSize = cardH * 0.056f; text.color = colHudText; text.alpha = dim
+            var y = r[1] + cardH * 0.535f
             for (line in wrap(roleOf[key]!!, cw * 0.9f)) { c.drawText(line, cx, y, text); y += text.textSize * 1.12f }
             val wi = pickable.indexOf(f.type.special)
             val isz = (cardH * 0.075f).toInt()
@@ -876,22 +893,27 @@ class Renderer(private val context: Context) {
             val sw = text.measureText(special)
             val il = (cx - (sw + isz * 1.2f) / 2).toInt()
             val iy = (r[1] + cardH * 0.665f - isz * 0.8f).toInt()
+            iconHuman[wi].alpha = dim
             iconHuman[wi].setBounds(il, iy, il + isz, iy + isz); iconHuman[wi].draw(c)
-            text.textAlign = Paint.Align.LEFT
+            iconHuman[wi].alpha = 255
+            text.textAlign = Paint.Align.LEFT; text.alpha = dim
             c.drawText(special, il + isz * 1.2f, r[1] + cardH * 0.665f, text)
             text.textAlign = Paint.Align.CENTER
             val ph = cardH * 0.055f
             val pw = f.type.profile.hull * ph * 0.8f - ph * 0.2f
-            pips(c, f.hull, f.type.profile.hull, cx - pw / 2, r[1] + cardH * 0.72f, ph, colHudHuman, rightToLeft = false)
+            if (f.alive) pips(c, f.hull, f.type.profile.hull, cx - pw / 2, r[1] + cardH * 0.72f, ph, colHudHuman, rightToLeft = false)
+            else pips(c, 0, f.type.profile.hull, cx - pw / 2, r[1] + cardH * 0.72f, ph, colHudHuman, rightToLeft = false)
             text.typeface = condensed; text.textSize = cardH * 0.052f
             if (foe != null) {
                 strongWeak(f.type.special)?.let { (strong, weak) ->
-                    text.color = colWin; c.drawText(strong, cx, r[1] + cardH * 0.86f, text)
-                    text.color = colLose; c.drawText(weak, cx, r[1] + cardH * 0.94f, text)
+                    text.color = colWin; text.alpha = dim; c.drawText(strong, cx, r[1] + cardH * 0.86f, text)
+                    text.color = colLose; text.alpha = dim; c.drawText(weak, cx, r[1] + cardH * 0.94f, text)
                 }
+                text.alpha = 255
                 if (usable && Counters.strongVs(f.type.special) == foe.type.special) badge(c, r[2] - cw * 0.08f, r[1] + cardH * 0.02f, cardH * 0.08f)
             }
-            if (!f.alive) stamp(c, pickLost, cx, r[1] + cardH * 0.3f, cardH * 0.12f)
+            text.alpha = 255
+            if (!f.alive) stamp(c, pickLost, cx, r[1] + cardH * 0.25f, cardH * 0.12f)
         }
         pill(c, lay.lockIn, pickLaunch, selected = true, big = true)
     }
@@ -1249,13 +1271,33 @@ class Renderer(private val context: Context) {
         titleText(c, headline, width / 2f, height * 0.45f, height * (if (over) 0.13f else 0.15f), color)
         text.typeface = condensed; text.textSkewX = 0f; text.textAlign = Paint.Align.CENTER
         if (b.bout > 0) {
+            // Both fleets at a glance: human ships nose right left of centre, alien ships facing them; lost ships
+            // dim with a red slash (bible 1.8)
+            val box = dp(40f)
+            val gap = dp(8f)
+            val ry = height * 0.56f
+            for ((side, fleet) in listOf(Side.HUMAN to b.human, Side.ALIEN to b.alien)) {
+                for ((i, f) in fleet.ships.withIndex()) {
+                    val k = if (side == Side.HUMAN) fleet.ships.size - 1 - i else i
+                    val off = dp(24f) + box / 2 + k * (box + gap)
+                    val x = if (side == Side.HUMAN) width / 2f - off else width / 2f + off
+                    val art = menuArtOf[f.type.side.name + f.type.id]!!
+                    art.alpha = if (f.alive) 255 else 90
+                    shipIcon(c, art, x, ry, box, faceLeft = side == Side.ALIEN)
+                    art.alpha = 255
+                    if (!f.alive) {
+                        stroke.color = colLose; stroke.strokeWidth = dp(3f)
+                        c.drawLine(x - box * 0.4f, ry + box * 0.4f, x + box * 0.4f, ry - box * 0.4f, stroke)
+                    }
+                }
+            }
             text.textSize = height * 0.045f
             text.color = colTagline
-            c.drawText(context.getString(R.string.bout_fleets, b.human.remaining().size, b.alien.remaining().size), width / 2f, height * 0.56f, text)
+            c.drawText(context.getString(R.string.bout_fleets, b.human.remaining().size, b.alien.remaining().size), width / 2f, height * 0.635f, text)
         }
         text.textSize = height * 0.055f
         text.color = colHudText
-        c.drawText(if (b.bout > 0 && !over) boutNext else resultRestart, width / 2f, height * 0.66f, text)
+        c.drawText(if (b.bout > 0 && !over) boutNext else resultRestart, width / 2f, height * (if (b.bout > 0) 0.72f else 0.66f), text)
     }
 
     /** Pulp title lettering: ink offset shadow, ink outline, then the fill (bible "Screens"). */
@@ -1430,6 +1472,6 @@ class Renderer(private val context: Context) {
         /** How long a round shows which weapon FIRE uses (s; the last second fades). */
         const val FIRE_HINT_TIME = 4.0
         /** Edge markers are kept this fraction of the half-height away from the top and bottom edges. */
-        const val MARKER_INSET_Y = 0.6
+        const val MARKER_INSET_Y = 0.65
     }
 }
