@@ -113,6 +113,18 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   never fires an empty clip and keeps using the blaster; balance test: Ace vs Ace over 192 rounds, human win
   rate 0.497; Pilot vs Pilot 0.30, see GAME_DESIGN), `assembleDebug` OK, release v0.8.0.
 
+- **CRASH FIX v0.8.1** (Jason's phone, 2026-12-22; d68aeb3): root cause found and reproduced in a test:
+  SoundBank's per-sound volume table still had M2's 7 entries, so the first weapon sound (GLUE, SEEKER, BEAM,
+  BURST, DUD; ordinal 7+) threw ArrayIndexOutOfBounds on the game thread and killed the app. Latent since
+  v0.7.0 (likely also behind the 0.7.1 "doesn't seem to fire" report); in 0.8.0 the CPU's specials trigger it
+  within seconds. Fix: each Sfx carries its own volume (can't drift again). Crash guard: any uncaught
+  exception writes a short report (app/Android version, phone model, time, stack trace) to app storage; the
+  game shows "Something went wrong" with Send report (share sheet). Proof: 128/128 green (new: real SoundBank
+  plays every sound, failing with the old table at "Index 7 out of bounds for length 7"; full flow title >
+  pick > round 1 > result > round 2 > result for every special with sound on, random input on all five
+  buttons, a pause and frames drawn; crash report write/read/clear), `assembleDebug` OK. Not run on a device:
+  none connected, emulator blocked (no kvm group). Release v0.8.1.
+
 ## Active
 - Planets art check done (bible v1.4): lava hot rim, clean ring tips, ARENA control with arrows, ice caps,
   tagline (267bc1e). Next art step: check MOON FIELD's smallest rock and the lava on a real phone.
@@ -163,3 +175,4 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 - v0.7.2 (pre-release): + obvious firing (FIRE button energy ring, RECHARGING, dud cue, weapon hint; FIRE/THRUST overlap fix); versionCode 9.
 - v0.7.3 (pre-release): + fixed ammo for GRAVITY HOUND (4), RAY LANCE (7), JOLT RING (7); versionCode 10.
 - v0.8.0 (pre-release): + blaster + special (fixed clip) on two buttons, per-side ship profiles, Bangers title, CEO art answers; versionCode 11.
+- v0.8.1 (pre-release): crash fix (sound volume table) + crash guard with Send report; versionCode 12.
