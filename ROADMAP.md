@@ -66,6 +66,16 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   READY cue, minimum pause, paced fire never locks out, CPU never fires locked out and saves its last shot,
   Cadet spends freely, HUD bar layout, bar renders), `assembleDebug` OK, release v0.6.0.
 
+- **M3 Weapons** (CEO decision 2026-12-21; 7c1e750): one player ship, four weapons per side in a counter web
+  (BEAM > SEEKER > BURST > GLUE > BEAM; GAME_DESIGN "Weapons"). Human: GUM MORTAR, GRAVITY HOUND, RAY LANCE,
+  JOLT RING; alien: SPORE GOBS, LEECH SEEKER, GLARE BEAM, SHRIEK RING; same stats per side, all on weapon
+  energy. Pick screen before every round (alien weapon revealed, strong/weak hints, COUNTER! badge, LOCK IN;
+  both locked until the round ends). CPU: Cadet/Pilot random, Ace counters your last pick; per-weapon attack
+  logic, standoff arrival, planet detours. Artist: 8 icons, bible v1.6, alien effects differ by shape.
+  Proof: 115/115 green (new: counter cycle, energy/pause per weapon, glue slow, seeker homing and gravity bend,
+  beam hit/range/planet block, beam burns seekers, burst shove/pops, CPU pick, lock-in, Ace counter, CPU with
+  every weapon on every arena, hunt detour), `assembleDebug` OK, previews/pick.png, release v0.7.0.
+
 ## Active
 - Planets art check done (bible v1.4): lava hot rim, clean ring tips, ARENA control with arrows, ice caps,
   tagline (267bc1e). Next art step: check MOON FIELD's smallest rock and the lava on a real phone.
@@ -74,16 +84,11 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   AVD wants 16 GB RAM vs 7.8 GB). See Open CEO Questions.
 
 ## Next
-- **M3 Weapons (CEO decision 2026-12-21; ACTIVE next)**: one player ship, many weapons. 4 kinds (glue, seeker,
-  beam, burst) x human/alien versions in a counter web (GAME_DESIGN "Weapons"); pick screen before every
-  round (alien weapon revealed, player picks, both locked until the round ends); CPU picks at random, Ace
-  counters the player's last pick; every weapon uses weapon energy; artist icons + effects per weapon.
-  Tests: each weapon's mechanics, counter table, lock-in rule, CPU picks and uses each weapon. Ships as v0.7.0.
 - Artist pass on the new HUD pieces (edge arrows, distance labels, minimap, energy bars, overheat colours)
   and add them to the bible and manifest; feel check of camera lead/lag on a phone.
 0. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call; breaks open sessions).
 1. M2 tuning pass on a phone (thrust, gravity, CPU difficulty per level) once a phone is available.
-2. M4: moving moons, more arenas, best-of-3 rounds (ship pairs dropped: CEO chose one ship, many weapons).
+2. M4 (next milestone): moving moons, more arenas, best-of-3 rounds (ship pairs dropped: CEO chose one ship, many weapons).
 3. M5 release prep (CEO-gated): store listing, icon, performance pass on a mid-range phone.
 
 ## Open CEO Questions
@@ -98,6 +103,10 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 - OK with the new working tagline "TWO SHIPS. MANY WORLDS. NO MERCY."? Details: the old "ONE STAR..." no longer fit arenas with several planets; it's one string in `strings.xml`.
 - Keep the sun's wide brown outer halo, or shrink it to about 1.8x its radius? Details: the artist says it can read as solid ground, though only the bright core kills; shrinking it is a look change.
 
+- Should GUM MORTAR shoot gum (as built) rather than tar? Details: the artist drew gum balls; "tar" was the first idea.
+- OK to rename SHOCK HALO to JOLT RING? Details: "Halo" is a big game franchise name, so I changed it to stay clearly original.
+- Should the pick screen hide the ships behind it? Details: the artist notes the human ship shows through the 70% dimming under the "PICK YOUR WEAPON" label; easy either way.
+
 ## Release
 - Public repo: https://github.com/jlillywh/starship-salamis (Jason approved, 2026-12-21). Published from a cleaned
   history, so all SHAs in this file are the public ones (local pre-publish SHAs are gone).
@@ -109,3 +118,4 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 - v0.5.0 (pre-release): + big scrolling world, camera, parallax, edge markers, minimap; versionCode 5.
 - v0.6.0 (pre-release): + weapon energy with overheat lockout, 0.5 s minimum pause; versionCode 6.
 - No Play Store until Jason says so.
+- v0.7.0 (pre-release): + M3 Weapons (4 weapons per side, counter web, pick screen); versionCode 7.
