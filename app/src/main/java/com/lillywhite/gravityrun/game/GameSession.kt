@@ -2,6 +2,7 @@ package com.lillywhite.gravityrun.game
 
 import com.lillywhite.gravityrun.core.AiLevel
 import com.lillywhite.gravityrun.core.Arena
+import com.lillywhite.gravityrun.core.Camera
 import com.lillywhite.gravityrun.core.CpuPilot
 import com.lillywhite.gravityrun.core.EventType
 import com.lillywhite.gravityrun.core.Match
@@ -50,6 +51,8 @@ class GameSession(
     var match = Match(arena = arenas[settings.arena])
         private set
     val particles = Particles(match.cfg, seed)
+    /** Follows the player's ship (on the title, the attract duel's human-side ship). */
+    val camera = Camera(match.cfg).also { it.snap(match.human) }
     var cpu = CpuPilot(settings.level, seed)
         private set
     private val attractHuman = CpuPilot(AiLevel.ACE, seed + 1)
@@ -142,6 +145,7 @@ class GameSession(
                 // Keep the attract duel going forever
                 if (match.outcome != Outcome.PLAYING && match.overTime > 2.5) {
                     match.reset(); attractHuman.reset(); attractAlien.reset(); particles.clear()
+                    camera.snap(match.human)
                 }
             }
             Screen.PLAYING -> {
@@ -151,6 +155,7 @@ class GameSession(
                 // Only a tap made while the result screen is showing restarts
                 if (tapped && resultShowing()) {
                     match.reset(); cpu.reset(); particles.clear(); round++
+                    camera.snap(match.human)
                 }
                 input.read(match.human.controls)
                 cpu.control(match, match.alien)
@@ -173,6 +178,7 @@ class GameSession(
         settings.arena = Math.floorMod(index, arenas.size)
         match = Match(arena = arenas[settings.arena])
         attractHuman.reset(); attractAlien.reset(); particles.clear(); clearShake()
+        camera.snap(match.human)
     }
 
     /** New player round at the chosen skill. */
@@ -181,6 +187,7 @@ class GameSession(
         match.reset()
         particles.clear()
         clearShake()
+        camera.snap(match.human)
         round++
         screen = Screen.PLAYING
     }
@@ -192,6 +199,7 @@ class GameSession(
 
     fun toTitle() {
         match.reset(); attractHuman.reset(); attractAlien.reset(); particles.clear(); clearShake()
+        camera.snap(match.human)
         sfx.thrust(false)
         screen = Screen.TITLE
     }
@@ -215,6 +223,7 @@ class GameSession(
     private fun advance(audible: Boolean) {
         val dt = match.cfg.dt
         match.step()
+        camera.follow(match.human, dt)
         particles.react(match)
         particles.step(dt.toFloat())
         val e = match.events

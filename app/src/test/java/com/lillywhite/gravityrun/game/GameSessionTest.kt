@@ -189,7 +189,7 @@ class GameSessionTest {
         repeat(20) { s.tick(input) }
         assertEquals(Screen.PLAYING, s.screen)
         assertEquals("GIANT'S WAKE", s.match.arena.name)
-        assertEquals(3, s.match.arena.planets.size)
+        assertEquals(6, s.match.arena.planets.size)
     }
 
     @Test
@@ -215,5 +215,23 @@ class GameSessionTest {
         session.startGameSoon()
         session.tick(input)
         assertEquals(Screen.PLAYING, session.screen)
+    }
+
+    @Test
+    fun cameraFollowsThePlayerAndSnapsOnANewRound() {
+        val s = GameSession(seed = 3, arenas = Arenas.all())
+        s.startGame()
+        val cfg = s.match.cfg
+        val maxLead = cfg.camMaxLead * cfg.viewHeight
+        repeat((4.0 / cfg.dt).toInt()) {
+            s.tick(input)
+            if (s.match.human.alive) {
+                val off = kotlin.math.hypot(s.camera.offsetX(s.match.human.x), s.camera.offsetY(s.match.human.y))
+                assertTrue("player stays near the screen centre ($off)", off < maxLead + 60)
+            }
+        }
+        s.match.human.x = 100.0; s.match.human.y = 100.0
+        s.toTitle(); s.startGame()
+        assertTrue("new round: camera on the player at once", kotlin.math.hypot(s.camera.offsetX(s.match.human.x), s.camera.offsetY(s.match.human.y)) <= maxLead + 1e-6)
     }
 }

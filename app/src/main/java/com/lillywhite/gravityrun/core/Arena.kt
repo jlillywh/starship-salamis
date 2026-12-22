@@ -32,7 +32,7 @@ class ArenaFormatException(val line: Int, message: String) : IllegalArgumentExce
 
 /**
  * The arena file format: plain text, one command per line, `#` starts a comment, numbers in world units
- * (the arena is 1600 x 900, y points down):
+ * (the world is [Config.width] x [Config.height], 6400 x 3600 by default, y points down):
  * ```
  * name MOON FIELD
  * planet <sun|giant|rock|ice|lava> <x> <y> <radius> <gm>

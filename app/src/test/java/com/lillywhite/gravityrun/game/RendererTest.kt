@@ -46,6 +46,12 @@ class RendererTest {
         return bmp
     }
 
+    private val scale = h / 900f
+    private val spaceBg by lazy { RuntimeEnvironment.getApplication().getColor(com.lillywhite.gravityrun.R.color.space_bg) }
+    /** Screen position of a world point through the session's camera (no shake). */
+    private fun sx(s: GameSession, x: Double) = (w / 2 + s.camera.offsetX(x) * scale).toInt()
+    private fun sy(s: GameSession, y: Double) = (h / 2 + s.camera.offsetY(y) * scale).toInt()
+
     private fun play(s: GameSession, seconds: Double) = repeat((seconds / s.match.cfg.dt).toInt()) { s.tick(input) }
 
     @Test
@@ -65,14 +71,14 @@ class RendererTest {
             s.selectArena(i)
             s.startGame()
             play(s, 1.5)
-            val bmp = frame(s, File(app, "build/gallery/arena_${i + 1}.png"))
-            // Each planet's centre is drawn (not plain space)
-            val scale = h / 900f
-            val ox = (w - 1600 * scale) / 2
-            val bg = bmp.getPixel((ox + 5).toInt(), h / 2)
+            frame(s, File(app, "build/gallery/arena_${i + 1}.png"))
+            // Fly the camera to each planet in turn: its centre is drawn (not plain space)
             for (p in s.match.arena.planets) {
-                val px = bmp.getPixel((ox + p.x * scale).toInt(), (p.y * scale).toInt())
-                assertTrue("${s.match.arena.name}: planet at ${p.x},${p.y} drawn", px != bg)
+                s.match.human.x = p.x + p.radius + 150; s.match.human.y = p.y
+                s.match.human.vx = 0.0; s.match.human.vy = 0.0
+                s.camera.snap(s.match.human)
+                val bmp = frame(s, null)
+                assertTrue("${s.match.arena.name}: planet at ${p.x},${p.y} drawn", bmp.getPixel(sx(s, p.x), sy(s, p.y)) != spaceBg)
             }
         }
     }
@@ -80,20 +86,18 @@ class RendererTest {
     @Test
     fun midDuelWithAnExplosionAndSavesThePreview() {
         val s = session()
-        s.selectArena(1) // GIANT'S WAKE: the preview shows planets
+        s.selectArena(1) // GIANT'S WAKE: the preview shows the giant
         s.startGame()
         play(s, 2.5)
         assertTrue("both ships still flying for the preview", s.match.human.alive && s.match.alien.alive)
-        // Blow up an alien-coloured burst and a human-coloured burst near the ships for the shot
-        s.particles.alienExplosion(s.match.alien.x + 120, s.match.alien.y, 0.0, 0.0)
+        // Blow up an alien-coloured burst and a human-coloured burst near the player for the shot
+        s.particles.alienExplosion(s.match.human.x + 260, s.match.human.y - 120, 0.0, 0.0)
         s.particles.hitSparks(s.match.human.x, s.match.human.y, Side.HUMAN)
         repeat(12) { s.particles.step(1f / 120f) }
         val bmp = frame(s, File(root, "previews/latest.png"))
-        // The giant is drawn where it sits (not plain space)
-        val scale = h / 900f
-        val giant = s.match.arena.planets[0]
-        val ox = (w - 1600 * scale) / 2
-        assertNotEquals(bmp.getPixel((ox + giant.x * scale).toInt(), (giant.y * scale).toInt()), bmp.getPixel(w / 2, 5))
+        // The camera keeps the player's ship near the centre, and it is drawn there
+        assertTrue(kotlin.math.abs(sx(s, s.match.human.x) - w / 2) < w / 4 && kotlin.math.abs(sy(s, s.match.human.y) - h / 2) < h / 4)
+        assertTrue(bmp.getPixel(sx(s, s.match.human.x), sy(s, s.match.human.y)) != spaceBg)
     }
 
     @Test
@@ -131,31 +135,34 @@ class RendererTest {
     }
 
     @Test
-    fun explosionsResultAndWrapDraw() {
+    fun explosionsResultWrapAndCpuMarkerDraw() {
         val s = session()
         s.startGame()
-        s.particles.humanExplosion(500.0, 450.0, 0.0, 0.0)
-        s.particles.alienExplosion(1100.0, 450.0, 0.0, 0.0)
+        val m = s.match
+        s.particles.humanExplosion(m.human.x - 300, m.human.y, 0.0, 0.0)
+        s.particles.alienExplosion(m.human.x + 300, m.human.y, 0.0, 0.0)
         repeat(18) { s.particles.step(1f / 120f) }
         frame(s, File(app, "build/gallery/explosions.png"))
 
-        // Ships across edges: drawn on both sides
-        val m = s.match
-        m.human.x = 8.0; m.human.y = 300.0
-        m.alien.x = 1595.0; m.alien.y = 895.0
-        val bmp = frame(s, File(app, "build/gallery/wrap.png"))
-        // Pixels near the opposite edges hold ship art, not plain space
-        val scale = h / 900f
-        val ox = (w - 1600 * scale) / 2
-        // The human sits 8 u right of the left edge; its copy must show just inside the right edge
-        val arenaRight = (ox + 1600 * scale).toInt()
-        val y = (300 * scale).toInt()
-        val bg = bmp.getPixel(arenaRight - 60, y - 60)
-        assertTrue("human copy at the right edge", (arenaRight - 20 until arenaRight - 3).any { bmp.getPixel(it, y) != bg })
-        assertTrue("nothing drawn in the letterbox bar", (arenaRight + 5 until arenaRight + 40).all { bmp.getPixel(it, y) == bmp.getPixel(w - 2, y) })
+        // Across the world's seam: the player just right of x = 0, the alien just left of x = width.
+        // The camera shows both, side by side
+        m.human.x = 8.0; m.human.y = 300.0; m.human.vx = 0.0; m.human.vy = 0.0
+        m.alien.x = m.cfg.width - 90; m.alien.y = 300.0
+        s.camera.snap(m.human)
+        var bmp = frame(s, File(app, "build/gallery/wrap.png"))
+        assertTrue("alien drawn left of the player across the seam", sx(s, m.alien.x) < sx(s, m.human.x))
+        assertTrue(bmp.getPixel(sx(s, m.alien.x), sy(s, m.alien.y)) != spaceBg)
+        assertTrue(bmp.getPixel(sx(s, m.human.x), sy(s, m.human.y)) != spaceBg)
+
+        // The CPU far off to the right: an alien-coloured arrow on the right edge, at the player's height
+        m.alien.x = m.human.x + 2500; m.alien.y = m.human.y
+        bmp = frame(s, File(app, "build/gallery/cpu_marker.png"))
+        val alienCol = RuntimeEnvironment.getApplication().getColor(com.lillywhite.gravityrun.R.color.hud_alien)
+        val y = h / 2 + (s.camera.offsetY(m.alien.y) * scale).toInt()
+        assertTrue("marker near the right edge", (w * 3 / 4 until w).any { bmp.getPixel(it, y) == alienCol })
 
         m.alien.vx = 0.0; m.alien.vy = 0.0
-        m.alien.x = 1000.0; m.alien.y = 450.0
+        m.alien.x = m.arena.planets[0].x + m.arena.planets[0].radius + 30; m.alien.y = m.arena.planets[0].y
         m.physics.prime(m.alien)
         var guard = 0
         while (m.outcome == Outcome.PLAYING && guard++ < 2000) s.tick(input)

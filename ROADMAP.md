@@ -49,6 +49,14 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   (brakes above max(380 u/s, 1.6x orbit speed)) and attacks within 0.85 of shot reach. Proof: 83/83 green
   (new: lifetime expiry, fade, cap of 4, CPU braking), `assembleDebug` OK, release v0.4.0.
 
+- **Playtest fix: big world + following camera** (Jason's 0.2.0 playtest, 2026-12-21): a 4 x 4-screen
+  toroidal world (6400 x 3600, tunable in `Config`), fixed zoom (ships keep their size), camera centred on the
+  player with look-ahead and smoothing, three-layer parallax starfield, edge arrows with distance for the CPU
+  ship and nearby planets, top-centre minimap; the three arenas re-laid for the big world (CPU starts screens
+  away); CPU gains a HUNT mode. Proof: 92/92 green (new: camera centring, look-ahead, seam crossing, world
+  copies, marker direction, minimap offsets, CPU hunt, session camera, marker band; renderer tests project
+  through the camera), `assembleDebug` OK, previews refreshed, release v0.5.0.
+
 ## Active
 - Planets art check done (bible v1.4): lava hot rim, clean ring tips, ARENA control with arrows, ice caps,
   tagline (267bc1e). Next art step: check MOON FIELD's smallest rock and the lava on a real phone.
@@ -57,6 +65,8 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   AVD wants 16 GB RAM vs 7.8 GB). See Open CEO Questions.
 
 ## Next
+- Artist pass on the new HUD pieces (edge arrows, distance labels, minimap) and add them to the bible and
+  manifest; feel check of camera lead/lag on a phone.
 0. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call; breaks open sessions).
 1. M2 tuning pass on a phone (thrust, gravity, CPU difficulty per level) once a phone is available.
 2. M3: more ship pairs (one per side per bible), moving moons, more arenas, best-of-3 rounds.
@@ -82,4 +92,5 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 - v0.2.0-test (pre-release, posted by Jason): M2 debug build.
 - v0.3.0 (pre-release): Planets & multi-body gravity + M2 finish, `starship-salamis-0.3.0-debug.apk`, versionCode 3.
 - v0.4.0 (pre-release): planets build + shorter, fading bullets (cap 4), `starship-salamis-0.4.0-debug.apk`, versionCode 4.
+- v0.5.0 (pre-release): + big scrolling world, camera, parallax, edge markers, minimap; versionCode 5.
 - No Play Store until Jason says so.

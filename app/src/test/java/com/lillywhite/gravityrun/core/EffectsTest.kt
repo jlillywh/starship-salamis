@@ -84,18 +84,4 @@ class EffectsTest {
         while (m.human.alive && guard++ < 1000) { m.step(); p.react(m) }
         assertEquals(1, p.count(ParticleKind.POP_HUMAN))
     }
-
-    @Test
-    fun wrapGhostsCoverEdgesAndCorners() {
-        val out = DoubleArray(6)
-        assertEquals("middle: no copies", 0, wrapGhosts(800.0, 450.0, 40.0, 1600.0, 900.0, out))
-        assertEquals(1, wrapGhosts(10.0, 450.0, 40.0, 1600.0, 900.0, out))
-        assertEquals("near the left edge: a copy one width to the right", 1600.0, out[0], 0.0)
-        assertEquals(1, wrapGhosts(800.0, 890.0, 40.0, 1600.0, 900.0, out))
-        assertEquals("near the bottom: a copy one height up", -900.0, out[1], 0.0)
-        assertEquals("corner: 3 copies (4 drawn in all)", 3, wrapGhosts(1590.0, 5.0, 40.0, 1600.0, 900.0, out))
-        assertEquals(-1600.0, out[0], 0.0); assertEquals(0.0, out[1], 0.0)
-        assertEquals(0.0, out[2], 0.0); assertEquals(900.0, out[3], 0.0)
-        assertEquals(-1600.0, out[4], 0.0); assertEquals(900.0, out[5], 0.0)
-    }
 }

@@ -9,23 +9,27 @@ import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import com.lillywhite.gravityrun.R
 import com.lillywhite.gravityrun.core.AiLevel
+import com.lillywhite.gravityrun.core.Camera
 import com.lillywhite.gravityrun.core.Config
 import com.lillywhite.gravityrun.core.Match
 import com.lillywhite.gravityrun.core.Outcome
 import com.lillywhite.gravityrun.core.ParticleKind
 import com.lillywhite.gravityrun.core.Particles
+import com.lillywhite.gravityrun.core.PlanetLook
 import com.lillywhite.gravityrun.core.Ship
 import com.lillywhite.gravityrun.core.shotAlpha
 import com.lillywhite.gravityrun.core.Side
-import com.lillywhite.gravityrun.core.wrapGhosts
+import com.lillywhite.gravityrun.core.edgeMarker
+import com.lillywhite.gravityrun.core.minimapOffset
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Draws a [GameSession] in the art bible's look (art/ART_BIBLE.md): navy space, starfield, the star,
- * ships (twice when crossing an edge), shots, effects, HUD, touch buttons, the result overlay, the title
- * screen and the pause panel. All paints and paths are made once; nothing is allocated per frame.
+ * Draws a [GameSession] in the art bible's look (art/ART_BIBLE.md) through the player's [Camera]: navy
+ * space, a parallax starfield, planets, ships, shots, effects (the world drawn once per wrapped copy that
+ * shows), edge markers for the CPU ship and nearby planets, the minimap, HUD, touch buttons, the result
+ * overlay, the title screen and the pause panel. Paints and paths are made once; nothing is allocated per frame.
  */
 class Renderer(private val context: Context) {
     private fun col(id: Int) = context.getColor(id)
@@ -115,15 +119,18 @@ class Renderer(private val context: Context) {
     private val arrowHead = Path()
     private val arc = RectF()
     private val rect = RectF()
-    private val ghost = DoubleArray(6)
+    private val copies = DoubleArray(8)
+    private val marker = DoubleArray(3)
 
-    // Starfield in world units, seeded so every frame (and every screenshot) is the same
-    private val starsDim: FloatArray
-    private val starsBright: FloatArray
+    // Parallax starfield: three seeded layers, each a tile of STAR_TILE_W x STAR_TILE_H view units repeated
+    // across the screen and scrolled at a fraction of the camera's motion (far layers move least)
+    private val starLayers: Array<FloatArray>
+
+    /** Distance labels "0.1k".."9.9k" (world units / 1000), made once so markers don't build strings per frame. */
+    private val distLabels = Array(100) { String.format(java.util.Locale.US, "%.1fk", it / 10.0) }
+    private val colMapPlanet = IntArray(PlanetLook.values().size)
 
     private var scale = 1f
-    private var ox = 0f
-    private var oy = 0f
 
     init {
         star(burst, 10, 1f, 0.5f)
@@ -142,19 +149,13 @@ class Renderer(private val context: Context) {
         arrowHead.moveTo(0f, -1f); arrowHead.lineTo(1.2f, 0f); arrowHead.lineTo(0f, 1f); arrowHead.close()
 
         val rng = java.util.Random(1930)
-        val cfg = Config()
-        fun stars(n: Int): FloatArray {
-            val out = FloatArray(n * 2)
-            var i = 0
-            while (i < n) {
-                val x = rng.nextFloat() * cfg.width.toFloat()
-                val y = rng.nextFloat() * cfg.height.toFloat()
-                out[i * 2] = x; out[i * 2 + 1] = y; i++
-            }
-            return out
-        }
-        starsDim = stars(200)
-        starsBright = stars(18)
+        fun stars(n: Int) = FloatArray(n * 2) { i -> rng.nextFloat() * (if (i % 2 == 0) STAR_TILE_W else STAR_TILE_H) }
+        starLayers = arrayOf(stars(170), stars(60), stars(14))
+        colMapPlanet[PlanetLook.SUN.ordinal] = col(R.color.star_mid)
+        colMapPlanet[PlanetLook.GIANT.ordinal] = col(R.color.planet_giant_1)
+        colMapPlanet[PlanetLook.ROCK.ordinal] = col(R.color.planet_rock_1)
+        colMapPlanet[PlanetLook.ICE.ordinal] = col(R.color.planet_ice_1)
+        colMapPlanet[PlanetLook.LAVA.ordinal] = col(R.color.planet_lava_3)
     }
 
     private fun star(p: Path, points: Int, outer: Float, inner: Float) {
@@ -171,33 +172,36 @@ class Renderer(private val context: Context) {
     fun render(canvas: Canvas, s: GameSession, width: Int, height: Int, controls: TouchControls?) {
         val m = s.match
         val cfg = m.cfg
-        scale = minOf(width / cfg.width.toFloat(), height / cfg.height.toFloat())
-        ox = (width - cfg.width.toFloat() * scale) / 2
-        oy = (height - cfg.height.toFloat() * scale) / 2
-        // Letterbox bars in ink, the arena in deep space with a thin rim, so its edges (where ships wrap)
-        // are visible on screens wider than 16:9
-        canvas.drawColor(ink)
-        val aw = cfg.width.toFloat() * scale
-        val ah = cfg.height.toFloat() * scale
-        fill.color = spaceBg
-        canvas.drawRect(ox, oy, ox + aw, oy + ah, fill)
+        val cam = s.camera
+        // Fixed zoom: the screen always spans viewHeight world units top to bottom (same ship size as the
+        // old one-screen arena); wider phones simply see more to the sides
+        scale = height / cfg.viewHeight.toFloat()
+        val halfW = width / 2.0 / scale
+        val halfH = height / 2.0 / scale
+        canvas.drawColor(spaceBg)
+        drawStarfield(canvas, cam, width, height)
 
-        // World layer (the only layer that shakes), clipped to the arena
+        // World layer (the only layer that shakes): camera centre at the screen centre
         canvas.save()
-        canvas.clipRect(ox, oy, ox + aw, oy + ah)
-        canvas.translate(ox + (s.shakeX * scale).toFloat(), oy + (s.shakeY * scale).toFloat())
+        canvas.translate(width / 2f + (s.shakeX * scale).toFloat(), height / 2f + (s.shakeY * scale).toFloat())
         canvas.scale(scale, scale)
-        drawStarfield(canvas)
+        canvas.translate(-cam.x.toFloat(), -cam.y.toFloat())
         val art = planetArt.let { if (it != null && it.arena === m.arena) it else PlanetArt(m.arena, m.physics, cfg.thrust, planetColors).also { a -> planetArt = a } }
-        art.drawRings(canvas)
-        art.draw(canvas, m.time)
-        drawShots(canvas, m)
-        drawShip(canvas, m, m.human, shipHuman)
-        drawShip(canvas, m, m.alien, shipAlien)
-        drawParticles(canvas, s.particles)
+        // The world wraps: draw it once per copy that overlaps the view (2-4 copies near a seam), with a margin
+        // for gravity rings and big planets
+        val n = cam.worldCopies(halfW + WORLD_MARGIN, halfH + WORLD_MARGIN, copies)
+        for (k in 0 until n) {
+            canvas.save()
+            canvas.translate(copies[k * 2].toFloat(), copies[k * 2 + 1].toFloat())
+            art.drawRings(canvas)
+            art.draw(canvas, m.time)
+            drawShots(canvas, m)
+            drawShip(canvas, m, m.human, shipHuman)
+            drawShip(canvas, m, m.alien, shipAlien)
+            drawParticles(canvas, s.particles)
+            canvas.restore()
+        }
         canvas.restore()
-        stroke.color = colHullEmpty; stroke.strokeWidth = dp(2f)
-        canvas.drawRect(ox, oy, ox + aw, oy + ah, stroke)
 
         val lay = s.layout
         when (s.screen) {
@@ -207,12 +211,15 @@ class Renderer(private val context: Context) {
                 if (lay != null) drawTitle(canvas, s, lay)
             }
             Screen.PLAYING -> {
+                drawMarkers(canvas, m, cam, width, height)
+                if (lay != null) drawMinimap(canvas, m, cam, lay, width, height)
                 drawHud(canvas, m, width)
                 if (controls != null) drawButtons(canvas, controls)
                 if (s.resultShowing()) drawResult(canvas, m, width, height)
                 else if (lay != null) drawPauseButton(canvas, lay)
             }
             Screen.PAUSED -> {
+                if (lay != null) drawMinimap(canvas, m, cam, lay, width, height)
                 drawHud(canvas, m, width)
                 fill.color = colScrim
                 canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
@@ -221,13 +228,128 @@ class Renderer(private val context: Context) {
         }
     }
 
-    private fun drawStarfield(c: Canvas) {
-        starPaint.color = colStarfield
-        starPaint.strokeWidth = 1.6f
-        c.drawPoints(starsDim, starPaint)
-        starPaint.color = colStarfieldBright
-        starPaint.strokeWidth = 3.2f
-        c.drawPoints(starsBright, starPaint)
+    private fun drawStarfield(c: Canvas, cam: Camera, width: Int, height: Int) {
+        val vw = width / scale
+        val vh = height / scale
+        c.save()
+        c.scale(scale, scale)
+        for (l in starLayers.indices) {
+            val f = PARALLAX[l]
+            starPaint.color = if (l == 2) colStarfieldBright else colStarfield
+            starPaint.strokeWidth = STAR_SIZE[l]
+            // Scroll by a fraction of the camera's (unwrapped) travel; repeat the tile to cover the screen
+            val ox = -posMod(cam.travelX * f, STAR_TILE_W.toDouble()).toFloat()
+            val oy = -posMod(cam.travelY * f, STAR_TILE_H.toDouble()).toFloat()
+            var ty = oy
+            while (ty < vh) {
+                var tx = ox
+                while (tx < vw) {
+                    c.save(); c.translate(tx, ty); c.drawPoints(starLayers[l], starPaint); c.restore()
+                    tx += STAR_TILE_W
+                }
+                ty += STAR_TILE_H
+            }
+        }
+        c.restore()
+    }
+
+    private fun posMod(v: Double, m: Double) = v - m * kotlin.math.floor(v / m)
+
+    /** Edge-of-screen arrows: a big one (with distance) for the CPU ship, small ones for nearby planets. */
+    private fun drawMarkers(c: Canvas, m: Match, cam: Camera, width: Int, height: Int) {
+        val hw = width / 2.0
+        val hh = height / 2.0
+        val insetX = dp(34f).toDouble()
+        // Markers stay in the band between the HUD/minimap at the top and the flight buttons at the bottom
+        val insetY = hh * MARKER_INSET_Y
+        for (i in m.arena.planets.indices) {
+            val p = m.arena.planets[i]
+            val dx = cam.offsetX(p.x)
+            val dy = cam.offsetY(p.y)
+            val surface = sqrt(dx * dx + dy * dy) - p.radius
+            val r = p.radius * scale
+            if (surface > NEAR_PLANET) continue
+            if (!edgeMarker(dx * scale, dy * scale, hw + r, hh + r, insetX, insetY, marker)) continue
+            arrow(c, width / 2f + marker[0].toFloat(), height / 2f + marker[1].toFloat(), marker[2], dp(8f), colMapPlanet[p.look.ordinal])
+            distance(c, surface, width / 2f + marker[0].toFloat(), height / 2f + marker[1].toFloat(), marker[2], dp(8f), dp(11f))
+        }
+        val a = m.alien
+        if (!a.alive) return
+        val dx = cam.offsetX(a.x)
+        val dy = cam.offsetY(a.y)
+        val pad = m.cfg.shipRadius * scale
+        if (!edgeMarker(dx * scale, dy * scale, hw + pad, hh + pad, insetX, insetY, marker)) return
+        val x = width / 2f + marker[0].toFloat()
+        val y = height / 2f + marker[1].toFloat()
+        arrow(c, x, y, marker[2], dp(15f), colHudAlien)
+        distance(c, sqrt(dx * dx + dy * dy), x, y, marker[2], dp(15f), dp(14f))
+    }
+
+    /** A pulp arrowhead with an ink outline, pointing along [angle]. */
+    private fun arrow(c: Canvas, x: Float, y: Float, angle: Double, size: Float, color: Int) {
+        c.save()
+        c.translate(x, y)
+        c.rotate(Math.toDegrees(angle).toFloat())
+        c.scale(size, size * 0.8f)
+        c.translate(-0.6f, 0f)
+        fill.color = color
+        c.drawPath(arrowHead, fill)
+        stroke.color = ink; stroke.strokeWidth = 2.5f / size
+        c.drawPath(arrowHead, stroke)
+        c.restore()
+        stroke.strokeWidth = 1f
+    }
+
+    /** "1.8k"-style distance label just behind an arrow (towards the screen centre). */
+    private fun distance(c: Canvas, d: Double, x: Float, y: Float, angle: Double, size: Float, textSize: Float) {
+        val k = (d / 100).toInt().coerceIn(0, distLabels.size - 1)
+        val back = size * 2.2f
+        text.typeface = condensed; text.textSkewX = 0f
+        text.textAlign = Paint.Align.CENTER
+        text.textSize = textSize
+        text.color = colHudText
+        c.drawText(distLabels[k], x - cos(angle).toFloat() * back, y - sin(angle).toFloat() * back + textSize * 0.35f, text)
+    }
+
+    /** The whole world in the top-centre box, centred on the camera (so the player is always in the middle). */
+    private fun drawMinimap(c: Canvas, m: Match, cam: Camera, lay: MenuLayout, width: Int, height: Int) {
+        val r = lay.minimap
+        val mw = r[2] - r[0]
+        val mh = r[3] - r[1]
+        val cx = (r[0] + r[2]) / 2
+        val cy = (r[1] + r[3]) / 2
+        val cfg = m.cfg
+        rect.set(r[0], r[1], r[2], r[3])
+        fill.color = colPanel
+        c.drawRoundRect(rect, dp(6f), dp(6f), fill)
+        c.save()
+        c.clipRect(rect)
+        // The part of the world on screen right now
+        val vw = (width / scale / cfg.width * mw).toFloat()
+        val vh = (height / scale / cfg.height * mh).toFloat()
+        stroke.color = colHullEmpty; stroke.strokeWidth = dp(1f)
+        c.drawRect(cx - vw / 2, cy - vh / 2, cx + vw / 2, cy + vh / 2, stroke)
+        for (p in m.arena.planets) {
+            val x = cx + minimapOffset(cam.offsetX(p.x), cfg.width, mw.toDouble()).toFloat()
+            val y = cy + minimapOffset(cam.offsetY(p.y), cfg.height, mh.toDouble()).toFloat()
+            fill.color = colMapPlanet[p.look.ordinal]
+            c.drawCircle(x, y, maxOf(dp(2f), (p.radius / cfg.width * mw).toFloat()), fill)
+        }
+        // Ships keep the HUD's shape cue: human square, alien dot
+        val u = dp(3f)
+        if (m.human.alive) {
+            val x = cx + minimapOffset(cam.offsetX(m.human.x), cfg.width, mw.toDouble()).toFloat()
+            val y = cy + minimapOffset(cam.offsetY(m.human.y), cfg.height, mh.toDouble()).toFloat()
+            fill.color = colHudHuman; c.drawRect(x - u, y - u, x + u, y + u, fill)
+        }
+        if (m.alien.alive) {
+            val x = cx + minimapOffset(cam.offsetX(m.alien.x), cfg.width, mw.toDouble()).toFloat()
+            val y = cy + minimapOffset(cam.offsetY(m.alien.y), cfg.height, mh.toDouble()).toFloat()
+            fill.color = colHudAlien; c.drawCircle(x, y, u * 1.1f, fill)
+        }
+        c.restore()
+        stroke.color = colTagline; stroke.strokeWidth = dp(1.5f)
+        c.drawRoundRect(rect, dp(6f), dp(6f), stroke)
     }
 
     private fun drawShots(c: Canvas, m: Match) {
@@ -238,10 +360,6 @@ class Renderer(private val context: Context) {
             if (a <= 0) continue
             shotAlphaByte = a
             drawShot(c, s.x.toFloat(), s.y.toFloat(), s.vx, s.vy, s.owner, r.toFloat())
-            val n = wrapGhosts(s.x, s.y, r * 3, m.cfg.width, m.cfg.height, ghost)
-            for (g in 0 until n) {
-                drawShot(c, (s.x + ghost[g * 2]).toFloat(), (s.y + ghost[g * 2 + 1]).toFloat(), s.vx, s.vy, s.owner, r.toFloat())
-            }
         }
         shotAlphaByte = 255
     }
@@ -270,14 +388,10 @@ class Renderer(private val context: Context) {
 
     private fun drawShip(c: Canvas, m: Match, s: Ship, art: Drawable) {
         if (!s.alive) return // its explosion is in the particles
-        val rad = m.cfg.shipRadius
         // Bible: the hit ship blinks to 40% alpha twice in 0.2 s
         val blink = s.sinceHit < 0.2 && (s.sinceHit * 20).toInt() % 2 == 0
         art.alpha = if (blink) 102 else 255
         shipAt(c, m, s, art, s.x.toFloat(), s.y.toFloat())
-        // Drawn again at the opposite edge while crossing it (same sprite, full opacity)
-        val n = wrapGhosts(s.x, s.y, rad * SPRITE_SCALE * 1.5, m.cfg.width, m.cfg.height, ghost)
-        for (g in 0 until n) shipAt(c, m, s, art, (s.x + ghost[g * 2]).toFloat(), (s.y + ghost[g * 2 + 1]).toFloat())
     }
 
     private fun shipAt(c: Canvas, m: Match, s: Ship, art: Drawable, x: Float, y: Float) {
@@ -389,7 +503,7 @@ class Renderer(private val context: Context) {
     }
 
     private fun pips(c: Canvas, hull: Int, max: Int, x0: Float, y: Float, h: Float, color: Int, rightToLeft: Boolean) {
-        // Narrow enough to stay inside a 20:9 letterbox bar. Human pips are squares, alien pips round dots:
+        // Compact so they stay in the corner. Human pips are squares, alien pips round dots:
         // a shape cue that doesn't depend on colour (bible)
         val w = h * 0.6f
         val gap = h * 0.2f
@@ -627,5 +741,17 @@ class Renderer(private val context: Context) {
 
         /** Ships are drawn this much larger than their hit circle (a forgiving hitbox, and readable on a phone). */
         const val SPRITE_SCALE = 1.35
+
+        /** World units around the view still drawn (gravity rings and big planets reach in from off screen). */
+        const val WORLD_MARGIN = 450.0
+        /** Parallax: how much of the camera's motion each star layer follows (far, middle, near), and dot sizes. */
+        val PARALLAX = floatArrayOf(0.15f, 0.35f, 0.6f)
+        val STAR_SIZE = floatArrayOf(1.6f, 2.2f, 3.2f)
+        const val STAR_TILE_W = 1800f
+        const val STAR_TILE_H = 1000f
+        /** Planets whose surface is within this many world units get a small edge marker when off screen. */
+        const val NEAR_PLANET = 2400.0
+        /** Edge markers are kept this fraction of the half-height away from the top and bottom edges. */
+        const val MARKER_INSET_Y = 0.6
     }
 }

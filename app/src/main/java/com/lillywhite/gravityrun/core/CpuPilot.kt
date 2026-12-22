@@ -27,12 +27,13 @@ enum class AiLevel(
     ACE(0.05, 0.05, 1.8, 72.0, 0.02, checksLineOfFire = true, bendsShots = true),
 }
 
-enum class AiMode { EVADE, ATTACK, CRUISE }
+enum class AiMode { EVADE, ATTACK, HUNT, CRUISE }
 
 /**
  * The CPU pilot: a small rule-based brain. [decide] is deterministic for a given seed and state.
  * Priorities: 1 survive (don't crash into any planet), 2 aim with lead and fire (Pilot checks its line of
- * fire, Ace bends shots around planets), 3 keep a healthy orbit around the planet pulling hardest.
+ * fire, Ace bends shots around planets), 3 hunt a foe that is out of range (the world is several screens
+ * across), 4 keep a healthy orbit around the planet pulling hardest.
  */
 class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
     private val rng = java.util.Random(seed)
@@ -138,7 +139,27 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
             }
         }
 
-        // 3. Cruise: hold a healthy orbit around whichever planet pulls hardest here
+        // 3. Hunt: the foe is out of range (maybe screens away): fly towards it at a steady speed, steering the
+        // velocity (not just the nose) so gravity and old momentum get cancelled out
+        if (foe.alive) {
+            val dx = ph.wrapDx(me.x, foe.x)
+            val dy = ph.wrapDy(me.y, foe.y)
+            val d = sqrt(dx * dx + dy * dy).coerceAtLeast(1e-6)
+            mode = AiMode.HUNT
+            wantFire = false
+            val ex = dx / d * HUNT_SPEED - me.vx
+            val ey = dy / d * HUNT_SPEED - me.vy
+            if (sqrt(ex * ex + ey * ey) > HUNT_SLACK) {
+                targetHeading = atan2(ey, ex)
+                wantThrust = true
+            } else {
+                targetHeading = atan2(dy, dx)
+                wantThrust = false
+            }
+            return
+        }
+
+        // 4. Cruise: hold a healthy orbit around whichever planet pulls hardest here
         mode = AiMode.CRUISE
         wantFire = false
         val home = ph.dominantPlanet(me.x, me.y)
@@ -261,6 +282,9 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         const val MAX_SPEED = 380.0
         /** ... or than this many times the local circular-orbit speed, whichever is higher. */
         const val MAX_SPEED_ORBITS = 1.6
+        /** Hunt: cruising speed towards a far-away foe (u/s, under [MAX_SPEED]) and the velocity error it accepts. */
+        const val HUNT_SPEED = 300.0
+        const val HUNT_SLACK = 40.0
         /** Ace's bent-shot search: headings up to +/- BEND_SPAN rad around the lead, in BEND_STEPS steps per side. */
         const val BEND_SPAN = 0.6
         const val BEND_STEPS = 6

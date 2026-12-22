@@ -2,8 +2,23 @@ package com.lillywhite.gravityrun.core
 
 /** Every tuning number of a match in one place (see GAME_DESIGN.md). World units; seconds. */
 data class Config(
-    val width: Double = 1600.0,
-    val height: Double = 900.0,
+    /**
+     * The world: a toroidal (wrap-around) field about 4 x 4 screens (playtest 0.2.0: "much larger, not zoomed
+     * out"). Arena files are laid out for this size and checked against it.
+     */
+    val width: Double = 6400.0,
+    val height: Double = 3600.0,
+    /**
+     * One screen at the game's fixed zoom: the camera always shows [viewHeight] world units top to bottom
+     * (wider phones see more to the sides), so ships keep the on-screen size they had in the one-screen arena.
+     */
+    val viewWidth: Double = 1600.0,
+    val viewHeight: Double = 900.0,
+    /** Camera look-ahead: it leads the ship by its velocity times this (s), up to [camMaxLead] x viewHeight. */
+    val camLead: Double = 0.6,
+    val camMaxLead: Double = 0.22,
+    /** Camera smoothing time constant (s): how quickly it catches up with the ship plus look-ahead. */
+    val camLag: Double = 0.25,
     /** Gravitational parameter G*M of the star. A circular orbit at r = 250 takes about 8 s. */
     val gm: Double = 9.6e6,
     /** Softening length as a fraction of each planet's radius: keeps the pull finite near the centre. */
@@ -20,7 +35,7 @@ data class Config(
     val turnRate: Double = 3.6,
     val fireCooldown: Double = 0.3,
     val muzzleSpeed: Double = 420.0,
-    /** Seconds a shot lives. Playtest 0.2.0: 3 s let shots loop the arena; 1.5 s ~ 630 u, under half the width. */
+    /** Seconds a shot lives. Playtest 0.2.0: 3 s let shots loop the arena; 1.5 s ~ 630 u, under half a screen's width. */
     val shotLife: Double = 1.5,
     /** Last fraction of a shot's life over which it fades out, so players see it is about to vanish. */
     val shotFadeFraction: Double = 0.15,

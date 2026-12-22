@@ -188,4 +188,24 @@ class CpuPilotTest {
         assertTrue("alive", m.alien.alive)
         assertTrue("braked under the cap (${CpuPilot.speedOf(m.alien)})", CpuPilot.speedOf(m.alien) < CpuPilot.MAX_SPEED + 20)
     }
+
+    @Test
+    fun cpuHuntsAFoeScreensAway() {
+        // The world is several screens across: a far-off foe is hunted, not ignored
+        val rock = Planet(3200.0, 1800.0, 30.0, 1.0e6, PlanetLook.ROCK)
+        val m = Match(arena = Arena("FAR", listOf(rock), SpawnSpec.At(5600.0, 600.0, 0.0, 0.0), SpawnSpec.At(800.0, 2900.0, 0.0, 0.0)))
+        val ai = CpuPilot(AiLevel.PILOT, seed = 3)
+        ai.decide(m, m.alien, m.human)
+        assertEquals(AiMode.HUNT, ai.mode)
+        fun gap() = kotlin.math.hypot(m.physics.wrapDx(m.alien.x, m.human.x), m.physics.wrapDy(m.alien.y, m.human.y))
+        val start = gap()
+        var t = 0.0
+        while (t < 20.0 && ai.mode != AiMode.ATTACK) {
+            m.human.vx = 0.0; m.human.vy = 0.0 // a parked target
+            ai.control(m, m.alien); m.step(); t += m.cfg.dt
+        }
+        assertTrue("closes in and attacks within 20 s (gap ${gap()} from $start, t $t)", ai.mode == AiMode.ATTACK)
+        assertTrue(m.alien.alive)
+        assertTrue("never faster than the governor allows", CpuPilot.speedOf(m.alien) < CpuPilot.MAX_SPEED + 30)
+    }
 }

@@ -49,16 +49,20 @@ class MenuLayoutTest {
     }
 
     @Test
-    fun pauseButtonMovesIntoTheSideBarOnWidePhonesSoItNeverHidesAShip() {
-        // 20:9: the arena is 1920 px wide, centred; the button sits in the right bar, below the HUD
-        val arenaRight = (2400 + 1080 * 16f / 9f) / 2
-        assertTrue(lay.pauseInBar)
-        assertTrue(lay.pauseX - lay.pauseR > arenaRight)
-        assertTrue(lay.pauseY - lay.pauseR > 1080 * MenuLayout.HUD_BOTTOM)
-        // 16:9: no bar, so it stays top centre
-        val tv = MenuLayout(1920, 1080, 2f)
-        assertFalse(tv.pauseInBar)
-        assertEquals(960f, tv.pauseX, 0f)
+    fun pauseButtonUnderTheAlienHudAndMinimapTopCentre() {
+        for (l in arrayOf(lay, MenuLayout(1920, 1080, 2f))) {
+            // Right edge, below the HUD's hull pips
+            assertTrue(l.pauseX + l.pauseR <= l.width)
+            assertTrue(l.pauseX > l.width * 0.85f)
+            assertTrue(l.pauseY - l.pauseR > l.height * MenuLayout.HUD_BOTTOM)
+            // Minimap: centred, in the world's 16:9 aspect, clear of both HUD corners and the pause button
+            val m = l.minimap
+            assertEquals(l.width / 2f, (m[0] + m[2]) / 2, 0.5f)
+            assertEquals(16f / 9f, (m[2] - m[0]) / (m[3] - m[1]), 0.01f)
+            assertTrue(m[0] > l.width * 0.3f && m[2] < l.width * 0.7f)
+            assertTrue(m[3] < l.height * 0.3f)
+            assertTrue(m[2] < l.pauseX - l.pauseR)
+        }
     }
 
     @Test
@@ -68,5 +72,15 @@ class MenuLayoutTest {
         // ...not even its touch target's edge reaches a flight button
         val fire = TouchControls.Button.FIRE.ordinal
         assertTrue(t.cy[fire] - t.radius * 1.3f > lay.pauseY + 24f * density * 1.15f)
+    }
+
+    @Test
+    fun edgeMarkersStayBetweenTheMinimapAndTheFlightButtons() {
+        val t = TouchControls().apply { layout(2400, 1080) }
+        val hh = 540f
+        val band = hh * (1 - Renderer.MARKER_INSET_Y.toFloat())
+        val arrow = 15f * density // the CPU marker's size
+        assertTrue("above the buttons", hh + band + arrow < t.cy[0] - t.radius)
+        assertTrue("below the minimap", hh - band - arrow > lay.minimap[3])
     }
 }

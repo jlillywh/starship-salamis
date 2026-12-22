@@ -16,18 +16,20 @@ class ArenaFileTest {
     }
 
     @Test
-    fun loneStarFileIsTheClassicDuel() {
+    fun loneStarHasItsStarInTheMiddleOfTheBigWorld() {
+        // The big-world LONE STAR: the heaviest body is a sun at the world's centre (like the code's classic
+        // arena), the player starts in orbit around it and the CPU starts out of sight, screens away
+        val cfg = Config()
         val file = Arenas.named("LONE STAR")
-        val classic = Arena.classic()
-        val ph1 = Physics(Config(), file)
-        val ph2 = Physics(Config(), classic)
+        val star = file.planets[0]
+        assertEquals(PlanetLook.SUN, star.look)
+        assertEquals(cfg.cx, star.x, 0.0); assertEquals(cfg.cy, star.y, 0.0)
+        assertTrue(file.planets.all { it.gm <= star.gm })
+        assertEquals(0, (file.human as SpawnSpec.Orbit).planet)
+        val ph = Physics(cfg, file)
         val a = Body(); val b = Body()
-        for ((s1, s2) in listOf(file.human to classic.human, file.alien to classic.alien)) {
-            ph1.spawn(s1, a); ph2.spawn(s2, b)
-            assertEquals(b.x, a.x, 1e-9); assertEquals(b.y, a.y, 1e-9)
-            assertEquals(b.vx, a.vx, 1e-9); assertEquals(b.vy, a.vy, 1e-9)
-        }
-        assertEquals(classic.planets[0].gm, file.planets[0].gm, 0.0)
+        ph.spawn(file.human, a); ph.spawn(file.alien, b)
+        assertTrue("CPU starts off screen", kotlin.math.hypot(ph.wrapDx(a.x, b.x), ph.wrapDy(a.y, b.y)) > cfg.viewWidth)
     }
 
     @Test

@@ -32,8 +32,23 @@ weird alien ship. Orbit, slingshot, and curve your shots around the star to land
   (a "reduce motion" setting exists, no UI yet).
 - Sound is synthesized in code at start-up (no sample files): two blaster voices, hit, explosion,
   fizz, menu click and a looping thrust roar.
-- The arena keeps 16:9; wider phones get ink side bars. Ships and shots crossing an edge are drawn on
-  both sides.
+
+## World and camera (playtest 0.2.0: "much larger, not zoomed out")
+- The world is about **4 x 4 screens** (6400 x 3600 world units, `Config.width/height`) and wraps at the
+  edges (a torus), with the planets spread across it.
+- **Fixed zoom:** the screen always spans 900 world units top to bottom (`Config.viewHeight`), so ships keep
+  the on-screen size they had in the one-screen arena; wider phones see more to the sides. No letterbox bars.
+- **Camera:** centred on the player's ship, leading it by velocity x 0.6 s (capped at 0.22 screen heights,
+  `camLead`/`camMaxLead`) so you see more of where you're going, and smoothed with a 0.25 s time constant
+  (`camLag`) so it glides. It snaps on a new round. Our own design: a lead-then-ease follow, nothing more.
+- **Parallax starfield:** three star layers that scroll at 15%, 35% and 60% of the camera's motion, so
+  speed and direction are felt even in empty space.
+- **Edge markers:** when the CPU ship is off screen, a big alien-green arrow on the screen edge points at it
+  with its distance (e.g. "1.8k" = 1800 u); planets within 2400 u of their surface get small arrows in their
+  own colour. Markers stay between the HUD and the flight buttons.
+- **Minimap** (top centre): the whole world, centred on the player, with planets, both ships (human square,
+  alien dot, as in the HUD) and the current view's outline.
+- Across the wrap seam the world is simply drawn again next to itself (1-4 copies), so nothing pops.
 
 ## Gravity model (planets, multi-body)
 - Each arena holds 1-8 fixed planets. The scale is compressed: planets are big and close together
@@ -57,13 +72,15 @@ planet <sun|giant|rock|ice|lava> <x> <y> <radius> <gm>
 human orbit <planet> <radius> <angle deg>      # or: human at <x> <y> <vx> <vy>
 alien orbit <planet> <radius> <angle deg>
 ```
-The parser rejects unplayable layouts with a line number (planets out of the arena or closer than a 60 u
-gap, spawns inside or touching a planet). Shipped: **LONE STAR** (the original single star), **GIANT'S
-WAKE** (a ringed giant with a rock and an ice moon), **MOON FIELD** (a small sun and four moons). Pick
-on the title screen with the ARENA button; the choice is remembered.
+The parser rejects unplayable layouts with a line number (planets outside the world or closer than a 60 u
+gap, spawns inside or touching a planet). Coordinates are for the 6400 x 3600 world. Shipped: **LONE
+STAR** (a big star in the middle, three far-off rocks), **GIANT'S WAKE** (a ringed giant and five small
+worlds), **MOON FIELD** (a small sun with four moons, plus a giant and two moons out in the dark). The CPU
+always starts off screen, screens away. Pick on the title screen with the ARENA button; the choice is
+remembered.
 
 ## Ships
-- Hull 5. Shot damage 1. Fire cooldown 0.3 s. Shots live 1.5 s (`shotLife`; about 630 u, under half the arena, so they fade before they can loop it) and fade out over the last 15% (`shotFadeFraction`). Up to 4 live shots per ship (`maxShotsPerShip`); all three are tunable in `Config.kt` (playtest 0.2.0: 3 s shots made the arena too crowded to fly). Thrust 220 u/s^2, turn 3.6 rad/s.
+- Hull 5. Shot damage 1. Fire cooldown 0.3 s. Shots live 1.5 s (`shotLife`; about 630 u, under half a screen, so the sky never fills up) and fade out over the last 15% (`shotFadeFraction`). Up to 4 live shots per ship (`maxShotsPerShip`); all three are tunable in `Config.kt` (playtest 0.2.0: 3 s shots made the arena too crowded to fly). Thrust 220 u/s^2, turn 3.6 rad/s.
 - Hit radius 28 units; sprites are drawn 1.35x larger (forgiving hitbox, readable at phone size). Ramming costs both 1 hull.
 - Human and alien ships share the same stats in milestone 1 (fairness first; asymmetry later, CEO call).
 
@@ -73,7 +90,10 @@ The AI is a pure function `decide(world, me, foe) -> (turn, thrust, fire)`, unit
    climb away from that planet (outward + prograde around it) and thrust.
 2. **Aim:** point at the lead-predicted foe position (straight-line lead, corrected by its own muzzle speed).
 3. **Fire:** when the aim error is under the level's tolerance and the cooldown is ready.
-4. **Cruise:** hold an orbit around whichever planet pulls hardest; never thrust down into a planet.
+4. **Speed governor:** above max(380 u/s, 1.6 x local orbit speed) it brakes, so slingshots never run away.
+5. **Hunt:** a foe beyond shot reach (0.85 x 630 u) is chased at about 300 u/s, steering its velocity (not
+   just its nose) towards the foe so gravity and old momentum are cancelled.
+6. **Cruise:** (foe gone) hold an orbit around whichever planet pulls hardest; never thrust down into a planet.
 - **Using planets:** Pilot simulates its shot and holds fire if a planet is in the way; Ace searches
   headings and bends shots around planets onto the target.
 - Levels: **Cadet** (slow reactions, wide aim error, rarely fires), **Pilot** (default, milestone 1),
@@ -86,6 +106,8 @@ Reduce the foe's hull to 0 or let it crash into a planet. Both lost in the same 
 - **M1 playable:** one human ship vs one CPU alien, gravity well, curving shots, hits/damage, win/lose
   screen, restart, touch controls, unit tests (physics + AI), debug APK.
 - **M2 feel:** particles/explosions, sound, screen shake, title screen, AI level picker, pause.
-- **Planets (CEO 2026-12-21):** multi-body gravity, planets with distinct looks, arena files, arena picker.
+- **Planets (CEO 2026-12-21):** multi-body gravity, planets with distinct looks, arena files, arena picker;
+  playtest fixes: shorter fading bullets, a 4 x 4-screen world with a following camera, parallax, edge
+  markers and a minimap.
 - **M3 content:** more ship pairs (one per side per bible), more arenas (moving moons), best-of-3 rounds.
 - **M4 release prep:** store name, icon, Play listing, performance pass on a mid-range phone (CEO-gated).
