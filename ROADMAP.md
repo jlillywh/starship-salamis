@@ -125,6 +125,20 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   buttons, a pause and frames drawn; crash report write/read/clear), `assembleDebug` OK. Not run on a device:
   none connected, emulator blocked (no kvm group). Release v0.8.1.
 
+- **M4 Fleet Battles** (CEO, 2026-12-22) (SHA_X): 4 ship types per side, each with its own profile and fixed
+  special (Sunward Patrol: DART, COURSER, LANCER, BULWARK; Murk Bloom: SPORELING, LEECHMAW, BLINKER, WAILBELL),
+  replacing the weapon pick. Bouts: the CPU picks first and is shown, the player counter-picks; the winner
+  carries its hull and clip over; the side that destroys the other's whole fleet wins; a double knockout loses
+  both ships and a match where both fleets empty together is a draw. Fleet pick screen (COUNTER!, LOST stamp,
+  "fights on"), bout and match result screens, ship names on the HUD; artist made 8 ship silhouettes (bible
+  1.7, `art/previews/fleet_ships.png`). Done-when checks all met:
+  - Types in `Config.humanFleet / alienFleet`; a bout flies the chosen type's numbers (FleetTest).
+  - Carry-over, elimination (both sides), lost ships can't be re-picked, no softlock on double knockouts,
+    endBout safe twice or early, CPU picks only living ships and the Ace counters a known ship (FleetTest, 9 tests).
+  - Balance: Ace vs Ace over all 16 pairings x 12 bouts, human bout win rate 0.482 (BalanceTest).
+  - Full flow: title > pick > bouts > match result > a new battle, drawn every frame (CrashSmokeTest).
+  Tests: 139/139 pass (was 128), `assembleDebug` OK. Not run on a device. Release v0.9.0.
+
 ## Active
 - Planets art check done (bible v1.4): lava hot rim, clean ring tips, ARENA control with arrows, ice caps,
   tagline (267bc1e). Next art step: check MOON FIELD's smallest rock and the lava on a real phone.
@@ -133,23 +147,9 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   AVD wants 16 GB RAM vs 7.8 GB). See Open CEO Questions.
 
 ## Next
-1. **M4 Fleet Battles** (CEO, 2026-12-22; Next #1, before the HUD artist pass). Each side has a fleet of 4
-   ship types; each type has fixed weaponry (blaster + its own special), replacing the per-round weapon pick.
-   A match is a series of 1-v-1 bouts: the CPU picks its ship first and it is shown, then Jason picks a
-   counter from his remaining ships. The bout winner carries over with its hull and special clip as left; the
-   loser's ship is gone. The side that destroys the other's whole fleet wins. All names, looks and numbers
-   our own (Sunward Patrol: DART, COURSER, LANCER, BULWARK; Murk Bloom: SPORELING, LEECHMAW, BLINKER,
-   WAILBELL), nothing copied from any other game. Done when:
-   - [ ] Ship types with their own profile and special in `Config.kt`; the bout uses the chosen type's numbers.
-   - [ ] Carry-over test: the winner starts the next bout with the hull and clip it ended with.
-   - [ ] Elimination test: destroying the last ship wins the match; a lost ship can't be picked again.
-   - [ ] CPU fleet choice test: picks only living ships; Ace counters a known human ship.
-   - [ ] No-softlock test: both ships dying together removes both; the match still ends (draw when both fleets
-         are empty) and never waits on a pick that can't be made.
-   - [ ] Balance test: Ace vs Ace over every type pairing stays 45-55% human bout wins.
-   - [ ] Fleet pick screen (alien ship revealed, counter badge, lost ships crossed out, carried hull shown),
-         bout and match result screens; artist ship-type silhouettes (8) in the bible and manifest.
-   - [ ] Full flow smoke test (title > pick > bouts > match result) green; APK released.
+1. M4 Fleet Battles follow-ups: per-type tuning (by type the LANCER wins 0.31 and LEECHMAW is strongest; the
+   overall 0.482 is in band), artist in-game check of the 8 types at 2400x1080, a pick-screen preview with a
+   lost and a carried ship.
 2. Artist pass on the new HUD pieces (edge arrows, distance labels, minimap, energy bars, overheat colours,
    SPECIAL button) and add them to the bible and manifest; feel check of camera lead/lag on a phone.
 3. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call; breaks open sessions).
@@ -158,7 +158,12 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 6. M6 release prep (CEO-gated): store listing, icon, performance pass on a mid-range phone.
 
 ## Open CEO Questions
-- None open. (Rule: each open question is a single yes/no where Yes = the PM's recommendation.)
+(Rule: each open question is a single yes/no where Yes = the PM's recommendation.)
+- Keep every ship's hit size the same, even though the DART and SPORELING are drawn smaller? Details: one hit
+  size keeps balance simple; shrinking the scouts would make them harder to hit and need retuning.
+- Approve the BLINKER's look (one big eye on a neck)? Details: see `art/previews/fleet_ships.png`.
+- Show lost ships on the pick screen dimmed with a red LOST stamp, as built? Details: the art bible suggested a
+  flat ink silhouette; the stamp reads more clearly at phone size.
 
 ## Decisions (CEO batch a9a7d7f2, 2026-12-22)
 - Q1 theme names "Sunward Patrol" / "The Murk Bloom": YES; alien eye stays acid-green; OFL "Bangers" bundled for titles (licence in `app/src/main/assets/fonts/OFL-Bangers.txt`). Done (c8936c2).
@@ -193,3 +198,4 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 - v0.7.3 (pre-release): + fixed ammo for GRAVITY HOUND (4), RAY LANCE (7), JOLT RING (7); versionCode 10.
 - v0.8.0 (pre-release): + blaster + special (fixed clip) on two buttons, per-side ship profiles, Bangers title, CEO art answers; versionCode 11.
 - v0.8.1 (pre-release): crash fix (sound volume table) + crash guard with Send report; versionCode 12.
+- v0.9.0 (pre-release): + M4 Fleet Battles (4 ship types per side, bouts with carry-over, fleet pick screen); versionCode 13.

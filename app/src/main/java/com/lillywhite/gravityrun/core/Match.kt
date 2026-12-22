@@ -23,6 +23,10 @@ class Controls {
 }
 
 class Ship(val side: Side) : Body() {
+    /** This ship's performance (thrust, turn, hull, blaster); set by its [type] in a fleet battle. */
+    var profile = ShipProfile(thrust = 220.0, turnRate = 3.6, hull = 5, recharge = 0.28, blasterPause = 0.4)
+    /** Fleet battles: the ship type flying this bout (null in a bare duel). */
+    var type: ShipType? = null
     /** Radians; 0 = +x, increasing towards +y (screen-down, so clockwise on screen). */
     var heading = 0.0
     var hull = 0
@@ -85,8 +89,8 @@ fun shotAlpha(life: Double, total: Double, cfg: Config): Double {
 /** One duel in one [arena]: two ships, their shots, the rules and the outcome. Fixed-step and allocation-free. */
 class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
     val physics = Physics(cfg, arena)
-    val human = Ship(Side.HUMAN)
-    val alien = Ship(Side.ALIEN)
+    val human = Ship(Side.HUMAN).also { it.profile = cfg.humanShip }
+    val alien = Ship(Side.ALIEN).also { it.profile = cfg.alienShip }
     val shots = Array(2 * (cfg.maxShotsPerShip + maxOf(cfg.weapons.glueMaxLive, cfg.weapons.seekerMaxLive))) { Shot() }
     var outcome = Outcome.PLAYING
         private set
@@ -112,7 +116,7 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
     private fun place(s: Ship, spec: SpawnSpec) {
         physics.spawn(spec, s)
         s.heading = kotlin.math.atan2(s.vy, s.vx)
-        s.hull = cfg.ship(s.side).hull
+        s.hull = s.profile.hull
         s.alive = true
         s.cooldown = 0.0
         s.energy = cfg.energyMax
@@ -157,7 +161,7 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
     private fun stepShip(s: Ship, dt: Double) {
         if (!s.alive) return
         val c = s.controls
-        val prof = cfg.ship(s.side)
+        val prof = s.profile
         s.heading += c.turn * prof.turnRate * dt
         if (s.heading > PI) s.heading -= 2 * PI else if (s.heading < -PI) s.heading += 2 * PI
         s.thrusting = c.thrust
@@ -227,7 +231,7 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         if (!canAfford(s)) return false
         val k = cfg.primary
         if (!launch(s, k, EventType.FIRE)) return false
-        s.cooldown = cfg.cooldownOf(k, s.side)
+        s.cooldown = cfg.cooldownOf(k, s.profile)
         val cost = cfg.energyCost(k)
         s.energy -= cost
         if (s.energy < cost - 1e-9) s.overheated = true

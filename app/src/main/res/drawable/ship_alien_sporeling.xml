@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ALIEN side, theme The Murk Bloom, fleet type SPORELING (special SPORE GOBS): lopsided puffball of spore sacs. Generated from art/src/ship_alien_sporeling.svg. Nose points +x, centred at (32,32), fits r=28. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp" android:height="64dp"
+    android:viewportWidth="64" android:viewportHeight="64">
+    <!-- sac_rear_top -->
+    <path android:fillColor="#9A36B8" android:strokeColor="#15101F" android:strokeWidth="2.5"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M29.5,23.5 C29.5,27.09 26.59,30 23,30 C19.41,30 16.5,27.09 16.5,23.5 C16.5,19.91 19.41,17 23,17 C26.59,17 29.5,19.91 29.5,23.5 Z" />
+    <!-- sac_rear_low -->
+    <path android:fillColor="#5E1F78" android:strokeColor="#15101F" android:strokeWidth="2.5"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M26.5,39.5 C26.5,42.26 24.26,44.5 21.5,44.5 C18.74,44.5 16.5,42.26 16.5,39.5 C16.5,36.74 18.74,34.5 21.5,34.5 C24.26,34.5 26.5,36.74 26.5,39.5 Z" />
+    <!-- sac_low -->
+    <path android:fillColor="#9A36B8" android:strokeColor="#15101F" android:strokeWidth="2.5"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M40,44 C40,47.59 37.09,50.5 33.5,50.5 C29.91,50.5 27,47.59 27,44 C27,40.41 29.91,37.5 33.5,37.5 C37.09,37.5 40,40.41 40,44 Z" />
+    <!-- sac_top -->
+    <path android:fillColor="#9A36B8" android:strokeColor="#15101F" android:strokeWidth="2.5"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M46,18.5 C46,20.99 43.99,23 41.5,23 C39.01,23 37,20.99 37,18.5 C37,16.01 39.01,14 41.5,14 C43.99,14 46,16.01 46,18.5 Z" />
+    <!-- sac_main -->
+    <path android:fillColor="#9A36B8" android:strokeColor="#15101F" android:strokeWidth="2.5"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M45.5,30.5 C45.5,36.3 40.8,41 35,41 C29.2,41 24.5,36.3 24.5,30.5 C24.5,24.7 29.2,20 35,20 C40.8,20 45.5,24.7 45.5,30.5 Z" />
+    <!-- glow_rear -->
+    <path android:fillColor="#C6F03A" android:strokeColor="#15101F" android:strokeWidth="2.5"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M24,22.5 C24,23.6 23.1,24.5 22,24.5 C20.9,24.5 20,23.6 20,22.5 C20,21.4 20.9,20.5 22,20.5 C23.1,20.5 24,21.4 24,22.5 Z" />
+    <!-- glow_low -->
+    <path android:fillColor="#C6F03A" android:strokeColor="#15101F" android:strokeWidth="2.5"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M34.3,46 C34.3,46.99 33.49,47.8 32.5,47.8 C31.51,47.8 30.7,46.99 30.7,46 C30.7,45.01 31.51,44.2 32.5,44.2 C33.49,44.2 34.3,45.01 34.3,46 Z" />
+    <!-- eye -->
+    <path android:fillColor="#F2FFD6" android:strokeColor="#15101F" android:strokeWidth="2.5"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M45,29 C45,31.76 42.54,34 39.5,34 C36.46,34 34,31.76 34,29 C34,26.24 36.46,24 39.5,24 C42.54,24 45,26.24 45,29 Z" />
+    <!-- iris -->
+    <path android:fillColor="#C6F03A" android:strokeColor="#15101F" android:strokeWidth="2.5"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M44.2,29 C44.2,30.77 42.77,32.2 41,32.2 C39.23,32.2 37.8,30.77 37.8,29 C37.8,27.23 39.23,25.8 41,25.8 C42.77,25.8 44.2,27.23 44.2,29 Z" />
+    <!-- pupil -->
+    <path android:fillColor="#15101F" android:strokeColor="#15101F" android:strokeWidth="2.5"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M42.4,29 C42.4,30.22 42.04,31.2 41.6,31.2 C41.16,31.2 40.8,30.22 40.8,29 C40.8,27.78 41.16,26.8 41.6,26.8 C42.04,26.8 42.4,27.78 42.4,29 Z" />
+</vector>

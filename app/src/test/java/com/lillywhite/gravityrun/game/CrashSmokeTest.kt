@@ -9,6 +9,7 @@ import com.lillywhite.gravityrun.core.Outcome
 import com.lillywhite.gravityrun.core.Sfx
 import com.lillywhite.gravityrun.core.WeaponKind
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -95,6 +96,54 @@ class CrashSmokeTest {
             }
         }
         bank.release()
+    }
+
+    @Test
+    fun aWholeFleetBattleRunsToItsEndAndANewOneStarts() {
+        // M4: bout after bout (the CPU's random thumbs on the player's ship) until one fleet is gone; every bout
+        // has a pick, a launch and a result, no bout waits on a pick that can't be made, at most 7 bouts
+        val w = 2400
+        val h = 1080
+        val renderer = Renderer(ctx)
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val rng = java.util.Random(5)
+        val input = TouchControls().apply { layout(w, h) }
+        val s = GameSession(Settings(level = AiLevel.PILOT), seed = 17, arenas = Arenas.all()).apply {
+            layout = MenuLayout(w, h, ctx.resources.displayMetrics.density)
+        }
+        val lay = s.layout!!
+        var ticks = 0
+        fun tick() { s.tick(input); if (++ticks % 24 == 0) renderer.render(canvas, s, w, h, input) }
+        fun tap(r: FloatArray) { input.tap((r[0] + r[2]) / 2, (r[1] + r[3]) / 2); tick() }
+        tap(lay.fly); repeat(30) { tick() }
+        var bouts = 0
+        while (s.battle.outcome == Outcome.PLAYING) {
+            assertEquals("bout ${bouts + 1} pick", Screen.PICK, s.screen)
+            renderer.render(canvas, s, w, h, input)
+            tap(lay.cards[rng.nextInt(4)]) // a lost ship's card does nothing; a carried winner flies anyway
+            tap(lay.lockIn)
+            assertEquals("bout ${bouts + 1} launches", Screen.PLAYING, s.screen)
+            bouts++
+            assertTrue("a fleet battle takes at most 7 bouts", bouts <= 7)
+            var t = 0.0
+            while (!s.resultShowing() && t < 150.0) {
+                if (ticks % 30 == 0) for (b in TouchControls.Button.values()) input.setKey(b, rng.nextInt(3) == 0)
+                tick(); t += s.match.cfg.dt
+            }
+            for (b in TouchControls.Button.values()) input.setKey(b, false)
+            assertTrue("bout $bouts ends", s.resultShowing())
+            assertFalse("settled", s.battle.inBout)
+            renderer.render(canvas, s, w, h, input)
+            if (s.battle.outcome != Outcome.PLAYING) break
+            input.tap(w / 2f, h / 2f); tick()
+        }
+        assertTrue("one whole fleet is gone", s.battle.human.defeated || s.battle.alien.defeated)
+        assertEquals(bouts, s.battle.bout)
+        input.tap(w / 2f, h / 2f); tick() // tap: a fresh battle
+        assertEquals(Screen.PICK, s.screen)
+        assertEquals(0, s.battle.bout)
+        assertEquals(4, s.battle.human.remaining().size)
     }
 
     @Test

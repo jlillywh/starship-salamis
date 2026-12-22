@@ -76,6 +76,25 @@ data class Config(
     val beamAmmo: Int = 5,
     val burstAmmo: Int = 5,
 
+    /**
+     * Fleet battles (CEO, 2026-12-22): each side's four ship types, each with its own profile and fixed special.
+     * The all-rounders (COURSER, LEECHMAW) fly the standard [humanShip] / [alienShip]; the others trade speed
+     * for toughness around them. Paired by special (DART/SPORELING glue, COURSER/LEECHMAW seeker, LANCER/BLINKER
+     * beam, BULWARK/WAILBELL burst), each pair keeps the standard human-vs-alien trade, checked by BalanceTest.
+     */
+    val humanFleet: List<ShipType> = listOf(
+        ShipType("dart", Side.HUMAN, WeaponKind.GLUE, ShipProfile(thrust = 265.0, turnRate = 4.5, hull = 5, recharge = 0.30, blasterPause = 0.36)),
+        ShipType("courser", Side.HUMAN, WeaponKind.SEEKER, humanShip),
+        ShipType("lancer", Side.HUMAN, WeaponKind.BEAM, ShipProfile(thrust = 225.0, turnRate = 3.8, hull = 6, recharge = 0.28, blasterPause = 0.42)),
+        ShipType("bulwark", Side.HUMAN, WeaponKind.BURST, ShipProfile(thrust = 200.0, turnRate = 3.3, hull = 6, recharge = 0.26, blasterPause = 0.5)),
+    ),
+    val alienFleet: List<ShipType> = listOf(
+        ShipType("sporeling", Side.ALIEN, WeaponKind.GLUE, ShipProfile(thrust = 225.0, turnRate = 3.1, hull = 6, recharge = 0.30, blasterPause = 0.46)),
+        ShipType("leechmaw", Side.ALIEN, WeaponKind.SEEKER, alienShip),
+        ShipType("blinker", Side.ALIEN, WeaponKind.BEAM, ShipProfile(thrust = 190.0, turnRate = 2.7, hull = 7, recharge = 0.28, blasterPause = 0.52)),
+        ShipType("wailbell", Side.ALIEN, WeaponKind.BURST, ShipProfile(thrust = 180.0, turnRate = 2.5, hull = 6, recharge = 0.26, blasterPause = 0.52)),
+    ),
+
     /** CPU skill tuning per level (see [AiSkill]); Cadet = Easy, Pilot = Normal, Ace = Hard. */
     val aiCadet: AiSkill = AiSkill(
         thinkInterval = 0.15, fireTolerance = 0.12, lookAhead = 1.4, caution = 64.0, aimNoise = 0.3,
@@ -103,6 +122,8 @@ data class Config(
     }
 
     fun ship(side: Side): ShipProfile = if (side == Side.HUMAN) humanShip else alienShip
+
+    fun fleet(side: Side): List<ShipType> = if (side == Side.HUMAN) humanFleet else alienFleet
 
     fun skill(level: AiLevel): AiSkill = when (level) {
         AiLevel.CADET -> aiCadet

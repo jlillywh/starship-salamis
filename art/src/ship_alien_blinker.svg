@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Starship Salamis: ALIEN ship type BLINKER, theme The Murk Bloom. Source of truth for app/src/main/res/drawable/ship_alien_blinker.xml. Original design. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <path id="tendril" fill="#5E1F78" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M16,40 C13,43 13,47 10,46 C11,51 17,50 21,44 Z"/>
+  <path id="body" fill="#9A36B8" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M28,33 C29,25 24,22 18,24 C12,26 10,33 12,39 C14,45 21,46 25,42 C27,40 27.5,37 28,33 Z"/>
+  <path id="pod" fill="#5E1F78" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M20,22 C20,24.21 18.21,26 16,26 C13.79,26 12,24.21 12,22 C12,19.79 13.79,18 16,18 C18.21,18 20,19.79 20,22 Z"/>
+  <path id="pod_glow" fill="#C6F03A" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M17,21.5 C17,22.33 16.33,23 15.5,23 C14.67,23 14,22.33 14,21.5 C14,20.67 14.67,20 15.5,20 C16.33,20 17,20.67 17,21.5 Z"/>
+  <path id="neck" fill="#5E1F78" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M24,29 C28,25 33,25 36,27 C36,30 36,33 36,36 C32,34 28,35 25,38 Z"/>
+  <path id="socket" fill="#9A36B8" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M56.5,31 C56.5,38.18 50.46,44 43,44 C35.54,44 29.5,38.18 29.5,31 C29.5,23.82 35.54,18 43,18 C50.46,18 56.5,23.82 56.5,31 Z"/>
+  <path id="eye" fill="#F2FFD6" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M54.5,31 C54.5,36.52 49.8,41 44,41 C38.2,41 33.5,36.52 33.5,31 C33.5,25.48 38.2,21 44,21 C49.8,21 54.5,25.48 54.5,31 Z"/>
+  <path id="iris" fill="#C6F03A" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M53,31 C53,34.87 49.87,38 46,38 C42.13,38 39,34.87 39,31 C39,27.13 42.13,24 46,24 C49.87,24 53,27.13 53,31 Z"/>
+  <path id="pupil" fill="#15101F" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M49.5,31 C49.5,33.76 48.6,36 47.5,36 C46.4,36 45.5,33.76 45.5,31 C45.5,28.24 46.4,26 47.5,26 C48.6,26 49.5,28.24 49.5,31 Z"/>
+  <path id="lid" fill="#5E1F78" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M32,25 C34,16 47,14 54,22 C50,21 44,20 38,22 C35,23 33,24 32,25 Z"/>
+</svg>

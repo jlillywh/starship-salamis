@@ -10,10 +10,12 @@ import com.lillywhite.gravityrun.core.Outcome
 import com.lillywhite.gravityrun.core.Particles
 import com.lillywhite.gravityrun.core.Sfx
 import com.lillywhite.gravityrun.core.Side
+import com.lillywhite.gravityrun.core.FleetBattle
+import com.lillywhite.gravityrun.core.FleetShip
 import com.lillywhite.gravityrun.core.WeaponKind
-import com.lillywhite.gravityrun.core.chooseCpuWeapon
+import com.lillywhite.gravityrun.core.chooseCpuShip
 
-/** PICK: before every round, the alien's weapon is shown and the player picks theirs (M3). */
+/** PICK: before every bout of a fleet battle, the alien's ship is shown and the player picks theirs (M4). */
 enum class Screen { TITLE, PICK, PLAYING, PAUSED }
 
 /** What the player can change; saved by the activity between launches. */
@@ -81,14 +83,17 @@ class GameSession(
     private var shakeDur = 1.0
     private val rng = java.util.Random(seed xor 0x5a1a)
 
-    /** Pick screen: the alien's weapon for the coming round, and the player's current choice. */
-    var alienPick = WeaponKind.PICKABLE[0]
+    /** The fleet battle being played (a fresh one per FLY!; on the title, an unused one). */
+    var battle = FleetBattle(match.cfg)
         private set
-    var humanPick = WeaponKind.PICKABLE[0]
+    /** Pick screen: the player's highlighted ship (their carried-over winner if they have one in play). */
+    var humanChoice: FleetShip = battle.human.ships[0]
         private set
-    /** What the player locked in last round (the Ace counters it). */
-    var lastHumanPick: WeaponKind? = null
-        private set
+    /** The alien's ship for the coming bout (shown on the pick screen). */
+    val alienShip: FleetShip? get() = battle.alienShip
+    /** Specials of the two ships on the pick screen (each ship type has its own fixed special). */
+    val alienPick: WeaponKind get() = battle.alienShip?.type?.special ?: WeaponKind.PICKABLE[0]
+    val humanPick: WeaponKind get() = humanChoice.type.special
     private val pickRng = java.util.Random(seed xor 0x77)
     private val attractRng = java.util.Random(seed xor 0x3c)
     init { attractWeapons(); match.reset(); camera.snap(match.human) }
@@ -177,7 +182,7 @@ class GameSession(
             Screen.PICK -> {
                 if (tapped && lay != null) when (val hit = lay.hitPick(tx, ty)) {
                     MenuHit.PICK_0, MenuHit.PICK_1, MenuHit.PICK_2, MenuHit.PICK_3 -> {
-                        pickWeapon(WeaponKind.PICKABLE[hit.ordinal - MenuHit.PICK_0.ordinal]); click()
+                        if (pickShip(hit.ordinal - MenuHit.PICK_0.ordinal)) click() else dud()
                     }
                     MenuHit.LOCK_IN -> { click(); lockIn() }
                     else -> {}
@@ -188,7 +193,7 @@ class GameSession(
                     click(); screen = Screen.PAUSED; sfx.thrust(false); return
                 }
                 // Only a tap made while the result screen is showing restarts
-                if (tapped && resultShowing()) { openPick(); return }
+                if (tapped && resultShowing()) { if (battle.outcome == Outcome.PLAYING) openPick() else startGame(); return }
                 input.read(match.human.controls)
                 // A fresh press that can't fire (recharging, or every shot already out) gets a dud click and
                 // a flash on the button, so a silent button never looks broken (playtest 0.7.1)
@@ -202,6 +207,8 @@ class GameSession(
                 specialWasDown = sDown
                 cpu.control(match, match.alien)
                 advance(audible = true)
+                // The moment the bout is decided, the battle settles it (the winner's hull and clip as they are now)
+                if (battle.inBout && match.outcome != Outcome.PLAYING) battle.endBout(match)
                 dudFlash = (dudFlash - match.cfg.dt).coerceAtLeast(0.0)
                 specialDudFlash = (specialDudFlash - match.cfg.dt).coerceAtLeast(0.0)
                 if (dud) dudFlash = DUD_FLASH
@@ -230,19 +237,27 @@ class GameSession(
         camera.snap(match.human)
     }
 
-    /** FLY!: on to the pick screen for the first round. */
-    fun startGame() = openPick()
+    /** FLY!: a new fleet battle, on to the pick screen for its first bout. */
+    fun startGame() {
+        battle = FleetBattle(match.cfg)
+        humanChoice = battle.human.ships[0]
+        openPick()
+    }
 
     /**
-     * Before every round: the CPU chooses its weapon (Cadet/Pilot at random, Ace countering the player's last
-     * pick) and it is shown; the player's choice starts on last round's pick.
+     * Before every bout: if the CPU needs a ship it chooses first (Cadet/Pilot at random, Ace countering the
+     * player's carried-over winner) and it is shown; the player's choice is their winner if it carried over,
+     * else their last pick if still alive, else their first living ship. If the battle is already over it
+     * starts a new one, so the pick screen never waits on a choice that can't be made.
      */
     fun openPick() {
+        if (battle.outcome != Outcome.PLAYING) { startGame(); return }
+        if (battle.inBout) battle.endBout(match) // a bout left unsettled (quit mid-way) can't block the next
         cpu = CpuPilot(settings.level, seed + round)
-        alienPick = chooseCpuWeapon(settings.level, pickRng, lastHumanPick)
-        humanPick = lastHumanPick ?: WeaponKind.PICKABLE[0]
-        match.human.weapon = humanPick
-        match.alien.weapon = alienPick
+        if (battle.needsPick(Side.ALIEN)) {
+            chooseCpuShip(settings.level, pickRng, battle.alien.ships, battle.humanShip?.type)?.let { battle.choose(Side.ALIEN, it) }
+        }
+        humanChoice = battle.humanShip ?: humanChoice.takeIf { it.alive } ?: battle.human.remaining().first()
         match.reset()
         particles.clear()
         clearShake()
@@ -251,21 +266,26 @@ class GameSession(
         screen = Screen.PICK
     }
 
-    /** Choose a weapon on the pick screen. Ignored anywhere else: weapons are locked for the whole round. */
-    fun pickWeapon(k: WeaponKind): Boolean {
-        if (screen != Screen.PICK || k !in WeaponKind.PICKABLE) return false
-        humanPick = k
-        match.human.weapon = k
+    /**
+     * Choose ship [index] of the player's fleet on the pick screen. Only while picking, only a living ship, and
+     * not when the player's winner carried over (it fights on).
+     */
+    fun pickShip(index: Int): Boolean {
+        if (screen != Screen.PICK || index !in battle.human.ships.indices) return false
+        val f = battle.human.ships[index]
+        if (!battle.canChoose(Side.HUMAN, f)) return false
+        humanChoice = f
         return true
     }
 
-    /** LOCK IN: both weapons are fixed until the round is won or lost; the round starts. */
+    /** Choose the player's ship that carries special [k] (tests and tools). */
+    fun pickWeapon(k: WeaponKind): Boolean = pickShip(battle.human.ships.indexOfFirst { it.type.special == k })
+
+    /** LAUNCH: both ships (and so their weapons) are fixed until the bout is won or lost; the bout starts. */
     fun lockIn(): Boolean {
         if (screen != Screen.PICK) return false
-        match.human.weapon = humanPick
-        match.alien.weapon = alienPick
-        lastHumanPick = humanPick
-        match.reset()
+        if (battle.needsPick(Side.HUMAN) && !battle.choose(Side.HUMAN, humanChoice)) return false
+        if (!battle.startBout(match)) return false
         cpu.reset()
         particles.clear()
         clearShake()
@@ -276,16 +296,22 @@ class GameSession(
         return true
     }
 
-    /** Shortcut for tests and tools: pick screen, choose [weapon], lock in. */
+    /** Shortcut for tests and tools: a new fleet battle, the ship carrying [weapon], launch. */
     fun startRound(weapon: WeaponKind = WeaponKind.PICKABLE[0]) {
-        openPick(); pickWeapon(weapon); lockIn()
+        startGame(); pickWeapon(weapon); lockIn()
     }
 
-    /** The attract duel shows off a random weapon on each side. */
+    /** The attract duel shows off a random ship type on each side. */
     private fun attractWeapons() {
-        match.human.weapon = WeaponKind.PICKABLE[attractRng.nextInt(WeaponKind.PICKABLE.size)]
-        match.alien.weapon = WeaponKind.PICKABLE[attractRng.nextInt(WeaponKind.PICKABLE.size)]
+        val cfg = match.cfg
+        for (s in arrayOf(match.human, match.alien)) {
+            val types = cfg.fleet(s.side)
+            val t = types[attractRng.nextInt(types.size)]
+            s.type = t; s.profile = t.profile; s.weapon = t.special
+        }
     }
+
+    private fun dud() { if (settings.sound) sfx.play(Sfx.DUD) }
 
     companion object {
         /** How long FLY! shows pressed before launching (art bible "Screens"). */

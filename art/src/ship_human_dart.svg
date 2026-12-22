@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Starship Salamis: HUMAN ship type DART, theme Sunward Patrol. Source of truth for app/src/main/res/drawable/ship_human_dart.xml. Original design. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <path id="fin_top" fill="#2F5BE0" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M28,28.5 L17.5,19 L12.5,20.5 L16,28.5 Z"/>
+  <path id="fin_bottom" fill="#2F5BE0" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M28,35.5 L17.5,45 L12.5,43.5 L16,35.5 Z"/>
+  <path id="nozzle" fill="#3B4160" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M17,29 L12,28 L12,36 L17,35 Z"/>
+  <path id="hull" fill="#F4ECD8" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M55,32 L42,27 L19,27 L16,29.5 L16,34.5 L19,37 L42,37 Z"/>
+  <path id="nose_tip" fill="#2F5BE0" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M55,32 L46,28.5 L46,35.5 Z"/>
+  <path id="canopy" fill="#BFE6FF" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M40,32 L37,29.5 L26,29.5 L26,34.5 L37,34.5 Z"/>
+</svg>

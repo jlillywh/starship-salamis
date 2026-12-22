@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HUMAN side, theme Sunward Patrol, fleet type DART (special GUM MORTAR): slim needle scout with tiny swept fins. Generated from art/src/ship_human_dart.svg. Nose points +x, centred at (32,32), fits r=28. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp" android:height="64dp"
+    android:viewportWidth="64" android:viewportHeight="64">
+    <!-- fin_top -->
+    <path android:fillColor="#2F5BE0" android:strokeColor="#15101F" android:strokeWidth="2.5"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M28,28.5 L17.5,19 L12.5,20.5 L16,28.5 Z" />
+    <!-- fin_bottom -->
+    <path android:fillColor="#2F5BE0" android:strokeColor="#15101F" android:strokeWidth="2.5"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M28,35.5 L17.5,45 L12.5,43.5 L16,35.5 Z" />
+    <!-- nozzle -->
+    <path android:fillColor="#3B4160" android:strokeColor="#15101F" android:strokeWidth="2.5"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M17,29 L12,28 L12,36 L17,35 Z" />
+    <!-- hull -->
+    <path android:fillColor="#F4ECD8" android:strokeColor="#15101F" android:strokeWidth="2.5"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M55,32 L42,27 L19,27 L16,29.5 L16,34.5 L19,37 L42,37 Z" />
+    <!-- nose_tip -->
+    <path android:fillColor="#2F5BE0" android:strokeColor="#15101F" android:strokeWidth="2.5"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M55,32 L46,28.5 L46,35.5 Z" />
+    <!-- canopy -->
+    <path android:fillColor="#BFE6FF" android:strokeColor="#15101F" android:strokeWidth="2.5"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M40,32 L37,29.5 L26,29.5 L26,34.5 L37,34.5 Z" />
+</vector>

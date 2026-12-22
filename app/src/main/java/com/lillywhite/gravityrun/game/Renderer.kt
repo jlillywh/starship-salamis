@@ -20,6 +20,8 @@ import com.lillywhite.gravityrun.core.Ship
 import com.lillywhite.gravityrun.core.shotAlpha
 import com.lillywhite.gravityrun.core.Side
 import com.lillywhite.gravityrun.core.Counters
+import com.lillywhite.gravityrun.core.FleetShip
+import com.lillywhite.gravityrun.core.ShipType
 import com.lillywhite.gravityrun.core.Shot
 import com.lillywhite.gravityrun.core.WeaponKind
 import com.lillywhite.gravityrun.core.cooldownOf
@@ -48,6 +50,22 @@ class Renderer(private val context: Context) {
     private val spaceBg = col(R.color.space_bg)
     private val shipHuman: Drawable = context.getDrawable(R.drawable.ship_human)!!.mutate()
     private val shipAlien: Drawable = context.getDrawable(R.drawable.ship_alien)!!.mutate()
+    /** Fleet ship types: art `ship_<side>_<id>`, name `ship_<id>`, role `role_<id>` (falls back to the side's ship). */
+    private val cfg0 = Config()
+    private fun res(type: String, name: String) = context.resources.getIdentifier(name, type, context.packageName)
+    private fun typeArt(t: ShipType): Drawable {
+        val id = res("drawable", "ship_" + t.side.name.lowercase() + "_" + t.id)
+        return if (id != 0) context.getDrawable(id)!!.mutate() else (if (t.side == Side.HUMAN) context.getDrawable(R.drawable.ship_human) else context.getDrawable(R.drawable.ship_alien))!!.mutate()
+    }
+    private fun typeStr(prefix: String, t: ShipType): String = res("string", prefix + t.id).let { if (it != 0) str(it) else t.id.uppercase() }
+    private val allTypes = cfg0.humanFleet + cfg0.alienFleet
+    private val artOf = HashMap<String, Drawable>().apply { for (t in allTypes) put(t.side.name + t.id, typeArt(t)) }
+    /** A second copy of each ship's art for the menus (the world copy's alpha blinks on hits). */
+    private val menuArtOf = HashMap<String, Drawable>().apply { for (t in allTypes) put(t.side.name + t.id, typeArt(t)) }
+    private val nameOf = HashMap<String, String>().apply { for (t in allTypes) put(t.side.name + t.id, typeStr("ship_", t)) }
+    private val roleOf = HashMap<String, String>().apply { for (t in allTypes) put(t.side.name + t.id, typeStr("role_", t)) }
+    private fun shipArt(s: Ship): Drawable = s.type?.let { artOf[it.side.name + it.id] } ?: if (s.side == Side.HUMAN) shipHuman else shipAlien
+    private fun shipName(t: ShipType?, side: Side): String = t?.let { nameOf[it.side.name + it.id] } ?: if (side == Side.HUMAN) hudHuman else hudAlien
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -81,19 +99,23 @@ class Renderer(private val context: Context) {
         .mapIndexed { i, d -> d + " " + str(R.string.pick_ammo).format(Config().ammoOf(WeaponKind.PICKABLE[i])) }
         .toTypedArray()
     private val hudEmpty = str(R.string.hud_empty)
-    /** "STRONG vs <alien weapon>" / "WEAK vs ..." for each human card, made once. */
-    private val strongLine = Array(4) { i -> context.getString(R.string.pick_strong, nameAlien[pickable.indexOf(Counters.strongVs(pickable[i])!!)]) }
-    private val weakLine = Array(4) { i -> context.getString(R.string.pick_weak, nameAlien[pickable.indexOf(Counters.weakVs(pickable[i])!!)]) }
-    private val pickAlienBrings = str(R.string.pick_alien_brings)
-    private val pickYourWeapon = str(R.string.pick_your_weapon)
+    private val pickYourShip = str(R.string.pick_your_ship)
+    private val pickLost = str(R.string.pick_lost)
+    private val pickLaunch = str(R.string.pick_launch)
     private val pickCounter = str(R.string.pick_counter)
-    private val pickLockIn = str(R.string.pick_lock_in)
     /** Word-wrapped descriptions, cached per text and width (built on first draw, not per frame). */
     private val wrapped = HashMap<String, List<String>>()
     private val resultWin = str(R.string.result_win)
     private val resultLose = str(R.string.result_lose)
     private val resultDraw = str(R.string.result_draw)
     private val resultRestart = str(R.string.result_restart)
+    private val boutWon = str(R.string.bout_won)
+    private val boutLost = str(R.string.bout_lost)
+    private val boutDraw = str(R.string.bout_draw)
+    private val boutNext = str(R.string.bout_next)
+    private val matchWin = str(R.string.match_win)
+    private val matchLose = str(R.string.match_lose)
+    private val matchDraw = str(R.string.match_draw)
     private val titleGame = str(R.string.title_game)
     private val titleTagline = str(R.string.title_tagline)
     private val titleSkill = str(R.string.title_cpu_skill)
@@ -247,8 +269,8 @@ class Renderer(private val context: Context) {
             drawBursts(canvas, m)
             drawShots(canvas, m)
             drawBeams(canvas, m)
-            drawShip(canvas, m, m.human, shipHuman)
-            drawShip(canvas, m, m.alien, shipAlien)
+            drawShip(canvas, m, m.human, shipArt(m.human))
+            drawShip(canvas, m, m.alien, shipArt(m.alien))
             drawParticles(canvas, s.particles)
             canvas.restore()
         }
@@ -273,7 +295,7 @@ class Renderer(private val context: Context) {
                 drawHud(canvas, m, width)
                 if (lay != null) drawEnergy(canvas, m, lay)
                 if (controls != null) drawButtons(canvas, controls, s)
-                if (s.resultShowing()) drawResult(canvas, m, width, height)
+                if (s.resultShowing()) drawResult(canvas, s, width, height)
                 else if (lay != null) drawPauseButton(canvas, lay)
             }
             Screen.PAUSED -> {
@@ -755,12 +777,12 @@ class Renderer(private val context: Context) {
         text.textSize = h
         text.textAlign = Paint.Align.LEFT
         text.color = colHudHuman
-        c.drawText(hudHuman, pad, pad + h, text)
-        pips(c, m.human.hull, m.cfg.humanShip.hull, pad, pad + h * 1.5f, h, colHudHuman, rightToLeft = false)
+        c.drawText(shipName(m.human.type, Side.HUMAN), pad, pad + h, text)
+        pips(c, m.human.hull, m.human.profile.hull, pad, pad + h * 1.5f, h, colHudHuman, rightToLeft = false)
         text.textAlign = Paint.Align.RIGHT
         text.color = colHudAlien
-        c.drawText(hudAlien, width - pad, pad + h, text)
-        pips(c, m.alien.hull, m.cfg.alienShip.hull, width - pad, pad + h * 1.5f, h, colHudAlien, rightToLeft = true)
+        c.drawText(shipName(m.alien.type, Side.ALIEN), width - pad, pad + h, text)
+        pips(c, m.alien.hull, m.alien.profile.hull, width - pad, pad + h * 1.5f, h, colHudAlien, rightToLeft = true)
         // Each side's locked-in weapon, as its icon beside the hull pips
         val sz = (h * 1.7f).toInt()
         val top = pad.toInt()
@@ -787,54 +809,129 @@ class Renderer(private val context: Context) {
         return (if (side == Side.HUMAN) iconHuman else iconAlien)[i]
     }
 
-    /** Pick screen: the alien's weapon revealed at the top, the player's four cards, LOCK IN (bible "Weapons"). */
+    /**
+     * Fleet pick screen (M4): the alien's ship for this bout revealed at the top (art, name, special, hull), the
+     * player's four ships below. Lost ships are greyed and stamped LOST; a carried-over winner shows its hull and
+     * clip as left and is the only one that can fly; the ship whose special beats the alien's gets COUNTER!.
+     */
     private fun drawPick(c: Canvas, s: GameSession, lay: MenuLayout) {
         val h = lay.height.toFloat()
         val w = lay.width.toFloat()
-        label(c, pickAlienBrings, w / 2, lay.pickHeaderY, h * 0.04f, colTagline)
-        // The alien's card: icon on the left, name and description on the right, alien-green border
+        val b = s.battle
+        val foe = b.alienShip
+        label(c, context.getString(R.string.pick_alien_sends, b.bout + 1), w / 2, lay.pickHeaderY, h * 0.04f, colTagline)
         val ac = lay.alienCard
-        val ai = pickable.indexOf(s.alienPick)
         card(c, ac, colHudAlien, selected = false)
         val ch = ac[3] - ac[1]
-        val isz = (ch * 0.78f).toInt()
-        val il = (ac[0] + ch * 0.12f).toInt()
-        val it0 = (ac[1] + ch * 0.11f).toInt()
-        iconAlien[ai].setBounds(il, it0, il + isz, it0 + isz); iconAlien[ai].draw(c)
-        val tx = il + isz + ch * 0.15f
-        text.typeface = black; text.textSkewX = -0.12f; text.textAlign = Paint.Align.LEFT
-        text.textSize = ch * 0.3f; text.color = colHudAlien
-        c.drawText(nameAlien[ai], tx, ac[1] + ch * 0.45f, text)
-        text.typeface = condensed; text.textSkewX = 0f
-        text.textSize = ch * 0.17f; text.color = colHudText
-        c.drawText(weaponDesc[ai], tx, ac[1] + ch * 0.75f, text)
+        if (foe != null) {
+            val key = foe.type.side.name + foe.type.id
+            val isz = ch * 0.84f
+            val icx = ac[0] + ch * 0.12f + isz / 2
+            val icy = (ac[1] + ac[3]) / 2
+            shipIcon(c, menuArtOf[key]!!, icx, icy, isz, faceLeft = true)
+            val tx = ac[0] + ch * 0.24f + isz
+            text.typeface = black; text.textSkewX = -0.12f; text.textAlign = Paint.Align.LEFT
+            text.textSize = ch * 0.27f; text.color = colHudAlien
+            c.drawText(nameOf[key]!!, tx, ac[1] + ch * 0.34f, text)
+            text.typeface = condensed; text.textSkewX = 0f
+            text.textSize = ch * 0.15f; text.color = colHudText
+            c.drawText(roleOf[key]!!, tx, ac[1] + ch * 0.55f, text)
+            val ai = pickable.indexOf(foe.type.special)
+            text.color = colHudAlien
+            c.drawText(context.getString(R.string.pick_special, nameAlien[ai], s.match.cfg.ammoOf(foe.type.special) - foe.ammoUsed), tx, ac[1] + ch * 0.74f, text)
+            pips(c, foe.hull, foe.type.profile.hull, ac[2] - ch * 0.12f, ac[1] + ch * 0.8f, ch * 0.12f, colHudAlien, rightToLeft = true)
+        }
+        text.typeface = condensed; text.textSkewX = 0f; text.textAlign = Paint.Align.RIGHT
+        text.textSize = ch * 0.13f; text.color = colHudAlien
+        c.drawText(context.getString(R.string.pick_fleet_left, b.alien.remaining().size, b.alien.ships.size), ac[2] - ch * 0.12f, ac[1] + ch * 0.25f, text)
 
-        label(c, pickYourWeapon, w / 2, lay.pickLabelY, h * 0.04f, colTagline)
-        for (i in 0 until 4) {
+        val carried = b.humanShip
+        val header = if (carried != null) context.getString(R.string.pick_fights_on, nameOf[carried.type.side.name + carried.type.id]) else pickYourShip
+        label(c, header, w / 2, lay.pickLabelY, h * 0.04f, colTagline)
+        for (i in 0 until minOf(4, b.human.ships.size)) {
+            val f = b.human.ships[i]
+            val key = f.type.side.name + f.type.id
             val r = lay.cards[i]
-            val sel = s.humanPick == pickable[i]
-            card(c, r, colHudHuman, selected = sel)
+            val sel = f === s.humanChoice && f.alive
+            val usable = f.alive && (carried == null || carried === f)
+            card(c, r, if (usable) colHudHuman else colHullEmpty, selected = sel)
             val cw = r[2] - r[0]
             val cardH = r[3] - r[1]
-            val sz = (minOf(cw * 0.36f, cardH * 0.3f)).toInt()
-            val l = ((r[0] + r[2]) / 2 - sz / 2).toInt()
-            val top = (r[1] + cardH * 0.06f).toInt()
-            iconHuman[i].setBounds(l, top, l + sz, top + sz); iconHuman[i].draw(c)
             val cx = (r[0] + r[2]) / 2
+            val art = menuArtOf[key]!!
+            art.alpha = if (usable) 255 else 90
+            shipIcon(c, art, cx, r[1] + cardH * 0.17f, minOf(cw * 0.42f, cardH * 0.3f), faceLeft = false)
+            art.alpha = 255
             text.typeface = black; text.textSkewX = -0.12f; text.textAlign = Paint.Align.CENTER
-            text.textSize = cardH * 0.085f; text.color = if (sel) colMenuSelected else colHudHuman
-            c.drawText(nameHuman[i], cx, r[1] + cardH * 0.47f, text)
+            text.textSize = cardH * 0.085f; text.color = if (!usable) colHullEmpty else if (sel) colMenuSelected else colHudHuman
+            c.drawText(nameOf[key]!!, cx, r[1] + cardH * 0.41f, text)
             text.typeface = condensed; text.textSkewX = 0f
-            text.textSize = cardH * 0.062f; text.color = colHudText
-            var y = r[1] + cardH * 0.58f
-            for (line in wrap(weaponDesc[i], cw * 0.88f)) { c.drawText(line, cx, y, text); y += text.textSize * 1.15f }
-            text.textSize = cardH * 0.058f
-            text.color = colWin; c.drawText(strongLine[i], cx, r[1] + cardH * 0.84f, text)
-            text.color = colLose; c.drawText(weakLine[i], cx, r[1] + cardH * 0.93f, text)
-            // The card that beats the alien's weapon gets a tilted COUNTER! badge
-            if (Counters.strongVs(pickable[i]) == s.alienPick) badge(c, r[2] - cw * 0.08f, r[1] + cardH * 0.02f, cardH * 0.08f)
+            text.textSize = cardH * 0.056f; text.color = colHudText
+            var y = r[1] + cardH * 0.5f
+            for (line in wrap(roleOf[key]!!, cw * 0.9f)) { c.drawText(line, cx, y, text); y += text.textSize * 1.12f }
+            val wi = pickable.indexOf(f.type.special)
+            val isz = (cardH * 0.075f).toInt()
+            text.textSize = cardH * 0.056f; text.color = colHudHuman
+            val special = nameHuman[wi] + " ×" + (s.match.cfg.ammoOf(f.type.special) - f.ammoUsed)
+            val sw = text.measureText(special)
+            val il = (cx - (sw + isz * 1.2f) / 2).toInt()
+            val iy = (r[1] + cardH * 0.665f - isz * 0.8f).toInt()
+            iconHuman[wi].setBounds(il, iy, il + isz, iy + isz); iconHuman[wi].draw(c)
+            text.textAlign = Paint.Align.LEFT
+            c.drawText(special, il + isz * 1.2f, r[1] + cardH * 0.665f, text)
+            text.textAlign = Paint.Align.CENTER
+            val ph = cardH * 0.055f
+            val pw = f.type.profile.hull * ph * 0.8f - ph * 0.2f
+            pips(c, f.hull, f.type.profile.hull, cx - pw / 2, r[1] + cardH * 0.72f, ph, colHudHuman, rightToLeft = false)
+            text.typeface = condensed; text.textSize = cardH * 0.052f
+            if (foe != null) {
+                strongWeak(f.type.special)?.let { (strong, weak) ->
+                    text.color = colWin; c.drawText(strong, cx, r[1] + cardH * 0.86f, text)
+                    text.color = colLose; c.drawText(weak, cx, r[1] + cardH * 0.94f, text)
+                }
+                if (usable && Counters.strongVs(f.type.special) == foe.type.special) badge(c, r[2] - cw * 0.08f, r[1] + cardH * 0.02f, cardH * 0.08f)
+            }
+            if (!f.alive) stamp(c, pickLost, cx, r[1] + cardH * 0.3f, cardH * 0.12f)
         }
-        pill(c, lay.lockIn, pickLockIn, selected = true, big = true)
+        pill(c, lay.lockIn, pickLaunch, selected = true, big = true)
+    }
+
+    /** "STRONG vs <alien ship>" / "WEAK vs <alien ship>" for a human special, by the alien ship carrying the matching special. */
+    private fun strongWeak(k: WeaponKind): Pair<String, String>? {
+        val strong = Counters.strongVs(k) ?: return null
+        val weak = Counters.weakVs(k) ?: return null
+        fun alienNamed(w: WeaponKind) = cfg0.alienFleet.firstOrNull { it.special == w }?.let { nameOf[it.side.name + it.id] } ?: ""
+        val key = k.name
+        return strongWeakCache.getOrPut(key) {
+            context.getString(R.string.pick_strong, alienNamed(strong)) to context.getString(R.string.pick_weak, alienNamed(weak))
+        }
+    }
+    private val strongWeakCache = HashMap<String, Pair<String, String>>()
+
+    /** A ship's art centred at (x, y) in a box [size] wide, nose right (human) or left (alien, facing the player). */
+    private fun shipIcon(c: Canvas, art: Drawable, x: Float, y: Float, size: Float, faceLeft: Boolean) {
+        c.save()
+        c.translate(x, y)
+        if (faceLeft) c.rotate(180f)
+        val half = (size / 2).toInt()
+        art.setBounds(-half, -half, half, half)
+        art.draw(c)
+        c.restore()
+    }
+
+    /** A tilted ink-and-red rubber stamp over a card (LOST). */
+    private fun stamp(c: Canvas, word: String, x: Float, y: Float, size: Float) {
+        c.save()
+        c.translate(x, y)
+        c.rotate(-12f)
+        text.typeface = black; text.textSkewX = -0.1f; text.textAlign = Paint.Align.CENTER; text.textSize = size
+        val tw = text.measureText(word)
+        rect.set(-tw / 2 - size * 0.4f, -size * 0.85f, tw / 2 + size * 0.4f, size * 0.35f)
+        fill.color = ink; c.drawRoundRect(rect, size * 0.2f, size * 0.2f, fill)
+        stroke.color = colLose; stroke.strokeWidth = dp(3f); c.drawRoundRect(rect, size * 0.2f, size * 0.2f, stroke)
+        text.color = colLose; c.drawText(word, 0f, 0f, text)
+        text.typeface = condensed; text.textSkewX = 0f
+        c.restore()
     }
 
     /** A pick-screen card: panel fill, ink outline, a side-coloured inner rule; selected = yellow outline + shadow. */
@@ -1134,21 +1231,31 @@ class Renderer(private val context: Context) {
         }
     }
 
-    private fun drawResult(c: Canvas, m: Match, width: Int, height: Int) {
+    /** Bout result (BOUT WON / SHIP LOST / BOTH DESTROYED), or the match result once a fleet is gone, plus fleets left. */
+    private fun drawResult(c: Canvas, s: GameSession, width: Int, height: Int) {
+        val m = s.match
+        val b = s.battle
         fill.color = colScrim
         c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
+        val over = b.bout > 0 && b.outcome != Outcome.PLAYING
+        val outcome = if (over) b.outcome else m.outcome
         val headline: String
         val color: Int
-        when (m.outcome) {
-            Outcome.HUMAN_WINS -> { headline = resultWin; color = colWin }
-            Outcome.ALIEN_WINS -> { headline = resultLose; color = colLose }
-            else -> { headline = resultDraw; color = colHudText }
+        when (outcome) {
+            Outcome.HUMAN_WINS -> { headline = if (over) matchWin else if (b.bout > 0) boutWon else resultWin; color = colWin }
+            Outcome.ALIEN_WINS -> { headline = if (over) matchLose else if (b.bout > 0) boutLost else resultLose; color = colLose }
+            else -> { headline = if (over) matchDraw else if (b.bout > 0) boutDraw else resultDraw; color = colHudText }
         }
-        titleText(c, headline, width / 2f, height * 0.48f, height * 0.16f, color)
-        text.typeface = condensed; text.textSkewX = 0f
+        titleText(c, headline, width / 2f, height * 0.45f, height * (if (over) 0.13f else 0.15f), color)
+        text.typeface = condensed; text.textSkewX = 0f; text.textAlign = Paint.Align.CENTER
+        if (b.bout > 0) {
+            text.textSize = height * 0.045f
+            text.color = colTagline
+            c.drawText(context.getString(R.string.bout_fleets, b.human.remaining().size, b.alien.remaining().size), width / 2f, height * 0.56f, text)
+        }
         text.textSize = height * 0.055f
         text.color = colHudText
-        c.drawText(resultRestart, width / 2f, height * 0.62f, text)
+        c.drawText(if (b.bout > 0 && !over) boutNext else resultRestart, width / 2f, height * 0.66f, text)
     }
 
     /** Pulp title lettering: ink offset shadow, ink outline, then the fill (bible "Screens"). */

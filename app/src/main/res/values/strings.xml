@@ -50,4 +50,36 @@
     <string name="pick_weak">WEAK vs %1$s</string>
     <string name="pick_counter">COUNTER!</string>
     <string name="pick_lock_in">LOCK IN</string>
+    <!-- M4 fleet battles: ship types (names and roles original; art bible "Fleet ship types") -->
+    <string name="ship_dart">DART</string>
+    <string name="ship_courser">COURSER</string>
+    <string name="ship_lancer">LANCER</string>
+    <string name="ship_bulwark">BULWARK</string>
+    <string name="ship_sporeling">SPORELING</string>
+    <string name="ship_leechmaw">LEECHMAW</string>
+    <string name="ship_blinker">BLINKER</string>
+    <string name="ship_wailbell">WAILBELL</string>
+    <string name="role_dart">Scout: the fastest and nimblest</string>
+    <string name="role_courser">All-rounder: quick, steady hull</string>
+    <string name="role_lancer">Gunship: a touch slower, hits hard</string>
+    <string name="role_bulwark">Heavy: slow to turn, tough hull</string>
+    <string name="role_sporeling">Spore scout: the quickest bloom</string>
+    <string name="role_leechmaw">All-rounder: heavy and patient</string>
+    <string name="role_blinker">Gunship: one great burning eye</string>
+    <string name="role_wailbell">Heavy: a slow bell that shoves back</string>
+    <string name="pick_alien_sends">BOUT %1$d: THE MURK BLOOM SENDS</string>
+    <string name="pick_your_ship">PICK YOUR SHIP</string>
+    <string name="pick_fights_on">YOUR %1$s FIGHTS ON</string>
+    <string name="pick_lost">LOST</string>
+    <string name="pick_launch">LAUNCH!</string>
+    <string name="pick_fleet_left">FLEET %1$d/%2$d</string>
+    <string name="pick_special">SPECIAL: %1$s ×%2$d</string>
+    <string name="bout_won">BOUT WON!</string>
+    <string name="bout_lost">SHIP LOST!</string>
+    <string name="bout_draw">BOTH DESTROYED!</string>
+    <string name="bout_next">TAP FOR THE NEXT BOUT</string>
+    <string name="bout_fleets">YOUR FLEET %1$d · ALIEN FLEET %2$d</string>
+    <string name="match_win">FLEET VICTORY!</string>
+    <string name="match_lose">FLEET DESTROYED!</string>
+    <string name="match_draw">MUTUAL DESTRUCTION!</string>
 </resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Starship Salamis: HUMAN ship type LANCER, theme Sunward Patrol. Source of truth for app/src/main/res/drawable/ship_human_lancer.xml. Original design. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <path id="fin_top" fill="#2F5BE0" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M39,25 L31,12 L25,12.5 L27,25 Z"/>
+  <path id="fin_bottom" fill="#2F5BE0" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M39,39 L31,52 L25,51.5 L27,39 Z"/>
+  <path id="nozzle" fill="#3B4160" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M14,27 L9,25.5 L9,38.5 L14,37 Z"/>
+  <path id="boom" fill="#F4ECD8" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M43,29.5 L53,29.5 L53,34.5 L43,34.5 Z"/>
+  <path id="lance_tip" fill="#2F5BE0" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M58.5,32 L51,27 L51,37 Z"/>
+  <path id="hull" fill="#F4ECD8" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M46,32 L40,25 L16,25 L14,27.5 L14,36.5 L16,39 L40,39 Z"/>
+  <path id="nose_band" fill="#2F5BE0" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M46,32 L40,25 L37,25 L37,39 L40,39 Z"/>
+  <path id="porthole" fill="#2F5BE0" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M34.5,32 C34.5,34.49 32.49,36.5 30,36.5 C27.51,36.5 25.5,34.49 25.5,32 C25.5,29.51 27.51,27.5 30,27.5 C32.49,27.5 34.5,29.51 34.5,32 Z"/>
+  <path id="porthole_glass" fill="#BFE6FF" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M32.2,32 C32.2,33.22 31.22,34.2 30,34.2 C28.78,34.2 27.8,33.22 27.8,32 C27.8,30.78 28.78,29.8 30,29.8 C31.22,29.8 32.2,30.78 32.2,32 Z"/>
+</svg>

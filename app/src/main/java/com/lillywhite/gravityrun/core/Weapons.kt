@@ -95,9 +95,9 @@ fun Config.energyCost(k: WeaponKind) = when (k) {
     WeaponKind.BURST -> weapons.burstEnergy
 }
 
-/** Minimum pause after using [k] (the blaster's is per ship: [cooldownOf] gives the player's, see [ShipProfile.blasterPause]). */
-fun Config.cooldownOf(k: WeaponKind, side: Side = Side.HUMAN) = when (k) {
-    WeaponKind.BOLT -> ship(side).blasterPause
+/** Minimum pause after using [k] (the blaster's is per ship: [ShipProfile.blasterPause]; default the standard human's). */
+fun Config.cooldownOf(k: WeaponKind, profile: ShipProfile = humanShip) = when (k) {
+    WeaponKind.BOLT -> profile.blasterPause
     WeaponKind.GLUE -> weapons.glueCooldown
     WeaponKind.SEEKER -> weapons.seekerCooldown
     WeaponKind.BEAM -> weapons.beamCooldown

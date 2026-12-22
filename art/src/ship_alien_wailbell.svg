@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Starship Salamis: ALIEN ship type WAILBELL, theme The Murk Bloom. Source of truth for app/src/main/res/drawable/ship_alien_wailbell.xml. Original design. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <path id="frill_1" fill="#5E1F78" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M24,15 C18,13 15,19 11,17 C11,22 16,21 23,20 Z"/>
+  <path id="frill_2" fill="#9A36B8" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M23,25 C15,23 12,30 6.5,28 C8,34 14,33 23,31 Z"/>
+  <path id="frill_3" fill="#5E1F78" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M23,35 C15,35 13,42 7.5,40.5 C10,46 16,45 23,40 Z"/>
+  <path id="frill_4" fill="#9A36B8" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M24,45 C19,47 18,51 14.5,50.5 C16,54 21,53 26,49 Z"/>
+  <path id="bell" fill="#9A36B8" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M23,10 C42,4 58,15 57.5,31 C57,47 43,59 24,53 C27,49 22,46 25,42 C21,38 26,34 22,30 C26,25 21,21 25,17 C22,15 22,12 23,10 Z"/>
+  <path id="mantle" fill="#5E1F78" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M31,10 C37,20 38,42 32,55 C29,54 27,54 24,53 C27,49 22,46 25,42 C21,38 26,34 22,30 C26,25 21,21 25,17 C22,15 22,12 23,10 C26,9 28,9.5 31,10 Z"/>
+  <path id="glow_top" fill="#C6F03A" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M45.3,15.5 C45.3,16.77 44.27,17.8 43,17.8 C41.73,17.8 40.7,16.77 40.7,15.5 C40.7,14.23 41.73,13.2 43,13.2 C44.27,13.2 45.3,14.23 45.3,15.5 Z"/>
+  <path id="eye_big" fill="#F2FFD6" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M53,26 C53,28.65 50.76,30.8 48,30.8 C45.24,30.8 43,28.65 43,26 C43,23.35 45.24,21.2 48,21.2 C50.76,21.2 53,23.35 53,26 Z"/>
+  <path id="iris_big" fill="#C6F03A" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M52.1,26 C52.1,27.55 50.85,28.8 49.3,28.8 C47.75,28.8 46.5,27.55 46.5,26 C46.5,24.45 47.75,23.2 49.3,23.2 C50.85,23.2 52.1,24.45 52.1,26 Z"/>
+  <path id="eye_small" fill="#F2FFD6" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M49.6,39 C49.6,40.88 47.99,42.4 46,42.4 C44.01,42.4 42.4,40.88 42.4,39 C42.4,37.12 44.01,35.6 46,35.6 C47.99,35.6 49.6,37.12 49.6,39 Z"/>
+  <path id="iris_small" fill="#C6F03A" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M48.9,39 C48.9,40.05 48.05,40.9 47,40.9 C45.95,40.9 45.1,40.05 45.1,39 C45.1,37.95 45.95,37.1 47,37.1 C48.05,37.1 48.9,37.95 48.9,39 Z"/>
+</svg>

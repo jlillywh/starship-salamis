@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Starship Salamis: HUMAN ship type BULWARK, theme Sunward Patrol. Source of truth for app/src/main/res/drawable/ship_human_bulwark.xml. Original design. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <path id="fin_top" fill="#2F5BE0" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M39,22 L35,8.5 L21,9.5 L17,22 Z"/>
+  <path id="fin_bottom" fill="#2F5BE0" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M39,42 L35,55.5 L21,54.5 L17,42 Z"/>
+  <path id="nozzle_top" fill="#3B4160" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M14,24 L8.5,22.5 L8.5,30.5 L14,29.5 Z"/>
+  <path id="nozzle_bottom" fill="#3B4160" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M14,40 L8.5,41.5 L8.5,33.5 L14,34.5 Z"/>
+  <path id="hull" fill="#F4ECD8" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M51,32 L45,21.5 L18,21.5 L14,25 L14,39 L18,42.5 L45,42.5 Z"/>
+  <path id="nose_cap" fill="#2F5BE0" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M51,32 L45,21.5 L45,42.5 Z"/>
+  <path id="collar" fill="#2F5BE0" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M43,18 L38,18 L38,46 L43,46 Z"/>
+  <path id="porthole" fill="#2F5BE0" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M33,32 C33,35.31 30.31,38 27,38 C23.69,38 21,35.31 21,32 C21,28.69 23.69,26 27,26 C30.31,26 33,28.69 33,32 Z"/>
+  <path id="porthole_glass" fill="#BFE6FF" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M30,32 C30,33.66 28.66,35 27,35 C25.34,35 24,33.66 24,32 C24,30.34 25.34,29 27,29 C28.66,29 30,30.34 30,32 Z"/>
+</svg>

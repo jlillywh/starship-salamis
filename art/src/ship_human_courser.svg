@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Starship Salamis: HUMAN ship type COURSER, theme Sunward Patrol. Source of truth for app/src/main/res/drawable/ship_human_courser.xml. Original design. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <path id="fin_top" fill="#2F5BE0" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M31,23 L20,12 L13,14 L16,24 Z"/>
+  <path id="fin_bottom" fill="#2F5BE0" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M31,41 L20,52 L13,50 L16,40 Z"/>
+  <path id="nozzle" fill="#3B4160" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M15,26 L9,24 L9,40 L15,38 Z"/>
+  <path id="hull" fill="#F4ECD8" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M58,32 C53,24 45,22 35,22 L15,23 C12,26 12,38 15,41 L35,42 C45,42 53,40 58,32 Z"/>
+  <path id="nose_cone" fill="#2F5BE0" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M58,32 C55,27 51,24 46,23 C48.5,27 48.5,37 46,41 C51,40 55,37 58,32 Z"/>
+  <path id="stripe" fill="#2F5BE0" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M22,23 L26,23 L26,41 L22,41 Z"/>
+  <path id="porthole" fill="#2F5BE0" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M41.5,32 C41.5,35.04 39.04,37.5 36,37.5 C32.96,37.5 30.5,35.04 30.5,32 C30.5,28.96 32.96,26.5 36,26.5 C39.04,26.5 41.5,28.96 41.5,32 Z"/>
+  <path id="porthole_glass" fill="#BFE6FF" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M38.8,32 C38.8,33.55 37.55,34.8 36,34.8 C34.45,34.8 33.2,33.55 33.2,32 C33.2,30.45 34.45,29.2 36,29.2 C37.55,29.2 38.8,30.45 38.8,32 Z"/>
+</svg>

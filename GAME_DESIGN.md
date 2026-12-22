@@ -5,8 +5,8 @@ Named by Jason on 2026-12-21 (formerly the working title "Gravity Run"). App id
 are kept in one place each. The repo folder is still `gravity-run` until a quiet moment to rename it.
 
 ## Pitch
-A 2D top-down space duel around a star whose gravity pulls ships **and** shots. One human rocket vs one
-weird alien ship. Orbit, slingshot, and curve your shots around the star to land hits.
+A 2D top-down space duel around a star whose gravity pulls ships **and** shots. A fleet of human rockets vs a fleet
+of weird alien ships, fought one duel at a time. Orbit, slingshot, and curve your shots around the star to land hits.
 
 ## Core loop
 1. Round starts: the two ships on opposite sides of the star, each with a nudge of orbital speed.
@@ -120,10 +120,38 @@ remembered.
   both (its own 1 s pause between shots hides the quicker blaster) the human wins 0.30; a real player holding
   FIRE gets the full rate, which is why the Ace is the balance reference.
 
-## Weapons (CEO decision 2026-12-21: one ship, many weapons)
-One ship per side, no roster. Before every round a **pick screen** reveals the alien's weapon; the player
-then picks a counter-weapon, and both are **locked in until the round is won or lost**. A new round (tap
-after the result) goes back to the pick screen with a fresh alien choice.
+## Fleet battles (CEO decision 2026-12-22, M4; replaces the per-round weapon pick)
+Each side has a **fleet of 4 ship types**. Each type has fixed weaponry: the blaster every ship carries plus
+its own special (no weapon pick any more). A **match** is a series of 1-v-1 **bouts**:
+1. Before a bout, every side with no ship in play picks one of its living ships. The CPU picks first and its
+   ship is shown (name, role, special and clip, hull), then the player picks, so counter-picking stays.
+   Cadet and Pilot pick at random; the Ace sends the ship whose special beats the player's known ship.
+2. The bout plays like a duel. The **winner carries over** into the next bout with the hull and special clip
+   it ended with (blaster energy refills); the loser's ship is lost. Both destroyed together = both lost.
+3. The side that destroys the other's **whole fleet** wins the match (both fleets gone together = draw).
+   A match takes 4 to 7 bouts. Tap after the match result starts a new battle.
+
+Pick screen: the alien's ship at the top with its fleet count; the player's 4 cards (ship art, name, role,
+special with shots left, hull pips, STRONG vs / WEAK vs the alien ship whose special it beats / loses to).
+COUNTER! marks the card that beats the alien; lost ships are dimmed and stamped LOST; a carried-over winner
+is the only card that can fly ("YOUR DART FIGHTS ON"). Results: BOUT WON / SHIP LOST / BOTH DESTROYED with
+both fleets' counts, then FLEET VICTORY / FLEET DESTROYED / MUTUAL DESTRUCTION. The HUD shows the ship names.
+
+| Sunward Patrol | Special | Thrust | Turn | Hull | Blaster pause | The Murk Bloom | Special | Thrust | Turn | Hull | Blaster pause |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| DART (scout) | GUM MORTAR | 265 | 4.5 | 5 | 0.36 | SPORELING (scout) | SPORE GOBS | 225 | 3.1 | 6 | 0.46 |
+| COURSER (all-rounder) | GRAVITY HOUND | 240 | 4.1 | 5 | 0.40 | LEECHMAW (all-rounder) | LEECH SEEKER | 200 | 2.8 | 6 | 0.50 |
+| LANCER (gunship) | RAY LANCE | 225 | 3.8 | 6 | 0.42 | BLINKER (gunship) | GLARE BEAM | 190 | 2.7 | 7 | 0.52 |
+| BULWARK (heavy) | JOLT RING | 200 | 3.3 | 6 | 0.50 | WAILBELL (heavy) | SHRIEK RING | 180 | 2.5 | 6 | 0.52 |
+
+All numbers in `Config.humanFleet / alienFleet` (recharge 0.26-0.30 bar/s). Balance (BalanceTest): Ace vs
+Ace over all 16 type pairings, 12 bouts each, spawns swapped: human bout win rate 0.482 (target 45-55%).
+Single pairings swing widely (that is the counter web at work), but by type the LANCER (0.31) is weakest
+and LEECHMAW strongest; a per-type tuning pass on a phone is on the roadmap.
+
+## Weapons (CEO decision 2026-12-21; since M4 each ship type carries one fixed special)
+M3 had one ship per side and a per-round weapon pick; M4 fleet battles replaced that (above). The weapon
+kinds, counter web and numbers below are unchanged.
 
 Four weapon **kinds**, each in a human and an alien version: same mechanics and numbers on both sides
 (the two ships stay equal), different names and looks. Every weapon draws on the weapon-energy bar.
@@ -185,7 +213,8 @@ The AI is a pure function `decide(world, me, foe) -> (turn, thrust, fire)`, unit
   about 65 shots and 64 hits. A defensive JOLT/SHRIEK RING at an incoming shot is a reflex (no reaction delay).
 
 ## Win condition
-Reduce the foe's hull to 0 or let it crash into a planet. Both lost in the same step = draw.
+A bout: reduce the foe's hull to 0 or let it crash into a planet (both lost in the same step = both ships
+lost). The match: destroy the other side's whole fleet.
 
 ## Milestones
 - **M1 playable:** one human ship vs one CPU alien, gravity well, curving shots, hits/damage, win/lose
@@ -196,5 +225,7 @@ Reduce the foe's hull to 0 or let it crash into a planet. Both lost in the same 
   markers and a minimap, weapon energy with an overheat lockout.
 - **M3 weapons (CEO 2026-12-21):** one ship per side; 4 weapon kinds x 2 sides in a counter web; pick
   screen with the alien's weapon revealed first; weapons locked in per round; weapon icons and effects.
-- **M4 content:** more arenas (moving moons), best-of-3 rounds.
-- **M5 release prep:** store name, icon, Play listing, performance pass on a mid-range phone (CEO-gated).
+- **M4 fleet battles (CEO 2026-12-22):** 4 ship types per side with fixed specials, bouts with carry-over,
+  elimination win, fleet pick screen, 8 ship silhouettes.
+- **M5 content:** more arenas (moving moons).
+- **M6 release prep:** store name, icon, Play listing, performance pass on a mid-range phone (CEO-gated).

@@ -57,6 +57,52 @@ class BalanceTest {
         assertTrue("balanced: human win rate $rate within 45-55%", rate in 0.45..0.55)
     }
 
+    /**
+     * M4 fleet battles: every human type against every alien type (16 pairings), each flying its own profile and
+     * special, Ace vs Ace with swapped spawns. Neither fleet may win more bouts; per pairing results are printed.
+     */
+    private fun fleetBoutRate(cfg: Config, perPair: Int, seed: Long, show: Boolean = false): Double {
+        var score = 0.0
+        var n = 0
+        val arenas = Arenas.all()
+        for ((hi, ht) in cfg.humanFleet.withIndex()) for ((ai, at) in cfg.alienFleet.withIndex()) {
+            var pair = 0.0
+            for (i in 0 until perPair) {
+                val k = (hi * 4 + ai) * perPair + i
+                val base = arenas[k % arenas.size]
+                val arena = if (i % 2 == 0) base else swapped(base)
+                val m = Match(cfg, arena)
+                for ((s, t) in listOf(m.human to ht, m.alien to at)) { s.type = t; s.profile = t.profile; s.weapon = t.special }
+                m.reset()
+                val h = CpuPilot(LEVEL, seed = seed * 7 + 100L + k)
+                val a = CpuPilot(LEVEL, seed = seed * 7 + 500L + k)
+                var t = 0.0
+                while (t < ROUND_LIMIT && m.outcome == Outcome.PLAYING) { h.control(m, m.human); a.control(m, m.alien); m.step(); t += cfg.dt }
+                val r = when (m.outcome) {
+                    Outcome.HUMAN_WINS -> 1.0
+                    Outcome.ALIEN_WINS -> 0.0
+                    Outcome.DRAW -> 0.5
+                    Outcome.PLAYING -> {
+                        val hf = m.human.hull.toDouble() / ht.profile.hull
+                        val af = m.alien.hull.toDouble() / at.profile.hull
+                        if (hf > af + 1e-9) 1.0 else if (af > hf + 1e-9) 0.0 else 0.5
+                    }
+                }
+                pair += r; score += r; n++
+            }
+            if (show) println("  ${ht.id} vs ${at.id}: %.2f".format(pair / perPair))
+        }
+        return score / n
+    }
+
+    @Test
+    fun noFleetWinsMoreBoutsOverEveryTypePairing() {
+        val cfg = Config()
+        val rate = (fleetBoutRate(cfg, PER_PAIR, 2026, show = true) + fleetBoutRate(cfg, PER_PAIR, 2027)) / 2
+        println("fleet bouts: human win rate %.3f over ${16 * PER_PAIR * 2} Ace-vs-Ace bouts".format(rate))
+        assertTrue("balanced fleets: human bout win rate $rate within 45-55%", rate in 0.45..0.55)
+    }
+
     @Test
     fun sweep() {
         if (System.getenv("GR_BALANCE_SWEEP") == null) return
@@ -74,6 +120,8 @@ class BalanceTest {
 
     companion object {
         const val ROUNDS = 96
+        /** Bouts per type pairing per seed in the fleet balance test (16 pairings, 2 seeds). */
+        const val PER_PAIR = 6
         private val DEBUG = System.getenv("GR_BALANCE_DEBUG") != null
         const val ROUND_LIMIT = 120.0
         /** Both ships flown by the Ace: no artificial pauses, closest to a skilled player. */

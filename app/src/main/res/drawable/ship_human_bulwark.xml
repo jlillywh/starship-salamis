@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HUMAN side, theme Sunward Patrol, fleet type BULWARK (special JOLT RING): heavy: broad hull, wide fins, collar, twin nozzles. Generated from art/src/ship_human_bulwark.svg. Nose points +x, centred at (32,32), fits r=28. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp" android:height="64dp"
+    android:viewportWidth="64" android:viewportHeight="64">
+    <!-- fin_top -->
+    <path android:fillColor="#2F5BE0" android:strokeColor="#15101F" android:strokeWidth="2.5"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M39,22 L35,8.5 L21,9.5 L17,22 Z" />
+    <!-- fin_bottom -->
+    <path android:fillColor="#2F5BE0" android:strokeColor="#15101F" android:strokeWidth="2.5"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M39,42 L35,55.5 L21,54.5 L17,42 Z" />
+    <!-- nozzle_top -->
+    <path android:fillColor="#3B4160" android:strokeColor="#15101F" android:strokeWidth="2.5"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M14,24 L8.5,22.5 L8.5,30.5 L14,29.5 Z" />
+    <!-- nozzle_bottom -->
+    <path android:fillColor="#3B4160" android:strokeColor="#15101F" android:strokeWidth="2.5"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M14,40 L8.5,41.5 L8.5,33.5 L14,34.5 Z" />
+    <!-- hull -->
+    <path android:fillColor="#F4ECD8" android:strokeColor="#15101F" android:strokeWidth="2.5"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M51,32 L45,21.5 L18,21.5 L14,25 L14,39 L18,42.5 L45,42.5 Z" />
+    <!-- nose_cap -->
+    <path android:fillColor="#2F5BE0" android:strokeColor="#15101F" android:strokeWidth="2.5"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M51,32 L45,21.5 L45,42.5 Z" />
+    <!-- collar -->
+    <path android:fillColor="#2F5BE0" android:strokeColor="#15101F" android:strokeWidth="2.5"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M43,18 L38,18 L38,46 L43,46 Z" />
+    <!-- porthole -->
+    <path android:fillColor="#2F5BE0" android:strokeColor="#15101F" android:strokeWidth="2.5"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M33,32 C33,35.31 30.31,38 27,38 C23.69,38 21,35.31 21,32 C21,28.69 23.69,26 27,26 C30.31,26 33,28.69 33,32 Z" />
+    <!-- porthole_glass -->
+    <path android:fillColor="#BFE6FF" android:strokeColor="#15101F" android:strokeWidth="2.5"
+        android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M30,32 C30,33.66 28.66,35 27,35 C25.34,35 24,33.66 24,32 C24,30.34 25.34,29 27,29 C28.66,29 30,30.34 30,32 Z" />
+</vector>

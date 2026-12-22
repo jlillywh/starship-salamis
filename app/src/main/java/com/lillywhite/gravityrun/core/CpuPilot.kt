@@ -86,7 +86,7 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         }
         // Between decisions: steer towards the chosen heading every step
         val err = angleDiff(targetHeading, me.heading)
-        val deadband = match.cfg.ship(me.side).turnRate * match.cfg.dt
+        val deadband = me.profile.turnRate * match.cfg.dt
         c.turn = if (err > deadband) 1 else if (err < -deadband) -1 else 0
         c.thrust = wantThrust && abs(err) < 0.6
         // Reaction delay: the clock runs from the moment it wants to shoot, not from a perfect aim, so its aim
@@ -270,10 +270,10 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
      * that turns or thrusts slower than the reference (the heavy alien needs more warning to get clear).
      */
     private fun lookAhead(cfg: Config, me: Ship) =
-        cfg.skill(level).lookAhead * (REF_TURN / cfg.ship(me.side).turnRate).coerceAtLeast(1.0)
+        cfg.skill(level).lookAhead * (REF_TURN / me.profile.turnRate).coerceAtLeast(1.0)
 
     private fun caution(cfg: Config, me: Ship) =
-        cfg.skill(level).caution * (REF_THRUST / cfg.ship(me.side).thrust).coerceAtLeast(1.0)
+        cfg.skill(level).caution * (REF_THRUST / me.profile.thrust).coerceAtLeast(1.0)
 
     /**
      * Tries an attack with weapon [k]: if the foe is within its reach, sets mode, heading and the fire wish and
@@ -350,7 +350,7 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
      * [SAFE_BURN] s and checks it against our caution, so hunting or closing in never drops us into a well.
      */
     private fun safeToThrust(match: Match, me: Ship, heading: Double): Boolean {
-        val dv = match.cfg.ship(me.side).thrust * SAFE_BURN
+        val dv = me.profile.thrust * SAFE_BURN
         val keep = threat
         val c = closestApproach(match.physics, me, lookAhead(match.cfg, me), me.vx + kotlin.math.cos(heading) * dv, me.vy + kotlin.math.sin(heading) * dv)
         threat = keep

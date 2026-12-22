@@ -61,7 +61,7 @@ class GameSessionTest {
         assertEquals(Screen.PLAYING, session.screen)
         assertEquals(1, session.round)
         assertEquals(AiLevel.ACE, session.cpu.level)
-        assertTrue("fresh round", m.time < 0.05 && m.human.hull == m.cfg.humanShip.hull)
+        assertTrue("fresh round", m.time < 0.05 && m.human.hull == m.human.profile.hull)
     }
 
     @Test
@@ -286,20 +286,40 @@ class GameSessionTest {
         ticks(Renderer.OVERLAY_DELAY + 0.1)
         tapAt(5f, 5f)
         assertEquals(Screen.PICK, session.screen)
-        assertEquals(WeaponKind.BEAM, session.humanPick)
-        assertTrue(session.pickWeapon(WeaponKind.BURST))
-        tapRect(lay.lockIn)
-        assertEquals(WeaponKind.BURST, m.human.weapon)
+        if (session.battle.humanShip != null) {
+            // The LANCER won: it fights on, no other ship can be chosen
+            assertEquals(WeaponKind.BEAM, session.humanPick)
+            assertFalse(session.pickWeapon(WeaponKind.BURST))
+            tapRect(lay.lockIn)
+            assertEquals(WeaponKind.BEAM, m.human.weapon)
+        } else {
+            // The LANCER was lost: its card can't be picked again, a living ship is chosen instead
+            assertFalse(session.pickWeapon(WeaponKind.BEAM))
+            assertTrue(session.humanPick != WeaponKind.BEAM)
+            assertTrue(session.pickWeapon(WeaponKind.BURST))
+            tapRect(lay.lockIn)
+            assertEquals(WeaponKind.BURST, m.human.weapon)
+        }
     }
 
     @Test
-    fun theAceCountersYourLastWeaponAndBackLeavesThePickScreen() {
+    fun theAceCountersYourCarriedShipAndBackLeavesThePickScreen() {
         session.settings.level = AiLevel.ACE
-        session.openPick()
+        session.startGame()
         session.pickWeapon(WeaponKind.SEEKER)
         session.lockIn()
-        session.openPick() // next round
-        assertEquals("Ace brings the counter to a seeker", Counters.counterOf(WeaponKind.SEEKER), session.alienPick)
+        // The COURSER wins its bout: it carries over, and the Ace sends the ship that counters it
+        m.alien.x = m.arena.planets[0].x; m.alien.y = m.arena.planets[0].y
+        session.tick(input)
+        assertEquals(Outcome.HUMAN_WINS, m.outcome)
+        ticks(Renderer.OVERLAY_DELAY + 0.1)
+        tapAt(5f, 5f)
+        assertEquals(Screen.PICK, session.screen)
+        assertEquals(WeaponKind.SEEKER, session.humanPick)
+        val counter = Counters.counterOf(WeaponKind.SEEKER)
+        val counterAlive = session.battle.alien.ships.first { it.type.special == counter }.alive
+        if (counterAlive) assertEquals("Ace brings the counter to a seeker", counter, session.alienPick)
+        else assertTrue("its counter was the ship just lost: another living ship", session.alienShip!!.alive)
         session.requestBack(); session.tick(input)
         assertEquals(Screen.TITLE, session.screen)
     }
