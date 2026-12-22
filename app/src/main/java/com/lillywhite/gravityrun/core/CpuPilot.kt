@@ -87,14 +87,15 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         // Same weapon-energy rule as the player: nothing while locked out or short of energy; a careful pilot
         // saves the shot that would lock it out for a near-certain aim
         var tolerance = aimTolerance
-        if (level.managesEnergy && match.lastShot(me)) tolerance *= LAST_SHOT_AIM
+        // Fixed ammo (no recharge): a careful pilot spends every round as if it were its last
+        if (level.managesEnergy && (match.lastShot(me) || match.cfg.usesAmmo(me.weapon))) tolerance *= LAST_SHOT_AIM
         // Reaction delay: the clock runs from the moment it wants to shoot, not from a perfect aim, so its aim
         // error still shows in where the shot goes
         lockedOn = if (wantFire) lockedOn + match.cfg.dt else 0.0
         val linedUp = wantFire && abs(err) < tolerance
-        c.fire = linedUp && match.canAfford(me) && me.cooldown == 0.0 &&
+        c.fire = linedUp && !match.fireBlocked(me) && me.cooldown == 0.0 &&
             (lockedOn >= reactionNeed || reflex) && sinceShot >= sk.fireInterval &&
-            me.energy >= sk.energyFloor * match.cfg.energyMax
+            (match.cfg.usesAmmo(me.weapon) || me.energy >= sk.energyFloor * match.cfg.energyMax)
         if (c.fire) {
             sinceShot = 0.0
             lockedOn = 0.0
@@ -141,7 +142,9 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         // 2. Attack, depending on the weapon locked in for this round
         aimTolerance = sk.fireTolerance
         reflex = false
-        val defend = me.weapon == WeaponKind.BURST && projectileNear(match, me, cfg.weapons.burstRadius * BURST_DEFEND)
+        // (with fixed ammo, Pilot and Ace keep their last rounds for the foe rather than for stray shots)
+        val defend = me.weapon == WeaponKind.BURST && projectileNear(match, me, cfg.weapons.burstRadius * BURST_DEFEND) &&
+            (!level.managesEnergy || match.ammoLeft(me) > DEFEND_RESERVE)
         reflex = defend
         if (foe.alive) {
             val dx = ph.wrapDx(me.x, foe.x)
@@ -466,6 +469,8 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         const val HUNT_SLACK = 40.0
         /** Energy-managing levels fire the shot that would lock them out only within this fraction of their aim tolerance. */
         const val LAST_SHOT_AIM = 0.5
+        /** Ring rounds Pilot/Ace keep back from defensive bursts. */
+        const val DEFEND_RESERVE = 2
         /** Seeker: launches at a foe within this range when its nose is within [SEEKER_AIM] rad. */
         const val SEEKER_RANGE = 1500.0
         const val SEEKER_AIM = 0.35

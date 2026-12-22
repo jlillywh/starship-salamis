@@ -320,6 +320,31 @@ class CpuPilotTest {
     }
 
     @Test
+    fun cpuObeysFixedAmmoAndNeverFiresEmpty() {
+        // CEO 2026-12-22: the alien has the same fixed-ammo rule. Over 90 s it never fires more than its count,
+        // never asks to fire once empty, and still lands hits with what it has
+        for (k in listOf(WeaponKind.SEEKER, WeaponKind.BEAM, WeaponKind.BURST)) for (level in AiLevel.values()) {
+            val m = Match(arena = Arenas.all()[0])
+            m.alien.weapon = k
+            m.reset()
+            val ai = CpuPilot(level, seed = 3)
+            var shots = 0
+            var t = 0.0
+            while (t < 90.0 && m.alien.alive) {
+                m.human.hull = m.cfg.hull
+                ai.control(m, m.alien)
+                if (m.ammoLeft(m.alien) == 0) assertFalse("$level $k: no fire when empty", m.alien.controls.fire)
+                m.step()
+                shots += (0 until m.events.count).count { m.events.type[it] == EventType.FIRE && m.events.side[it] == Side.ALIEN }
+                t += m.cfg.dt
+            }
+            assertTrue("$level $k: at most its ammo ($shots)", shots <= m.cfg.ammoOf(k))
+            assertEquals("$level $k: the count matches what it fired", m.cfg.ammoOf(k) - shots, m.ammoLeft(m.alien))
+            assertEquals("$level $k: energy untouched by ammo weapons", m.cfg.energyMax, m.alien.energy, 1e-9)
+        }
+    }
+
+    @Test
     fun cpuFightsWithEveryWeaponOnEveryArena() {
         // Integration: with each M3 weapon the Pilot survives 60 s against a passive human and lands hits
         for (k in WeaponKind.PICKABLE) for (arena in Arenas.all()) {

@@ -331,18 +331,24 @@ class GameSessionTest {
 
     @Test
     fun aPressThatCannotFireClicksAndFlashesTheButton() {
-        session.startRound(WeaponKind.SEEKER)
-        sfx.played.clear()
         fun press() { input.setKey(TouchControls.Button.FIRE, true); session.tick(input); input.setKey(TouchControls.Button.FIRE, false); session.tick(input) }
+        // Energy weapon, locked out: dud
+        session.startRound(WeaponKind.GLUE)
+        sfx.played.clear()
         press()
         assertFalse("a shot that fires is no dud", Sfx.DUD in sfx.played)
-        ticks(m.cfg.cooldownOf(WeaponKind.SEEKER) + 0.05)
-        press()
-        assertTrue("two seekers empty the bar", m.human.overheated)
-        assertFalse(Sfx.DUD in sfx.played)
-        ticks(0.2)
+        m.human.energy = 0.1; m.human.overheated = true
+        ticks(0.5)
         press()
         assertTrue("pressing while recharging gives a dud click", Sfx.DUD in sfx.played)
+        // Ammo weapon, every round spent: dud too
+        session.startRound(WeaponKind.SEEKER)
+        sfx.played.clear()
+        repeat(m.cfg.seekerAmmo) { press(); m.shots.forEach { it.active = false }; ticks(m.cfg.cooldownOf(WeaponKind.SEEKER) + 0.05) }
+        assertEquals("one shot per press", 0, m.ammoLeft(m.human))
+        assertFalse(Sfx.DUD in sfx.played)
+        press()
+        assertTrue("pressing when empty gives a dud click", Sfx.DUD in sfx.played)
         assertTrue("...and flashes the button", session.dudFlash > 0)
         ticks(GameSession.DUD_FLASH + 0.05)
         assertEquals(0.0, session.dudFlash, 1e-9)

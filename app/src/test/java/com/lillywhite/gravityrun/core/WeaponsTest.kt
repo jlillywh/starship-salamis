@@ -25,7 +25,7 @@ class WeaponsTest {
 
     private fun run(m: Match, seconds: Double, each: () -> Unit = {}) = repeat((seconds / cfg.dt).toInt()) { each(); m.step() }
 
-    private fun arm(@Suppress("UNUSED_PARAMETER") m: Match, s: Ship, k: WeaponKind) { s.weapon = k; s.energy = cfg.energyMax; s.overheated = false; s.cooldown = 0.0 }
+    private fun arm(@Suppress("UNUSED_PARAMETER") m: Match, s: Ship, k: WeaponKind) { s.weapon = k; s.energy = cfg.energyMax; s.overheated = false; s.cooldown = 0.0; s.ammoUsed = 0 }
 
     @Test
     fun counterWebIsAFourCycleWithOneStrongAndOneWeakEach() {
@@ -52,8 +52,9 @@ class WeaponsTest {
     }
 
     @Test
-    fun everyWeaponPaysItsEnergyAndPauseAndLocksOutWhenDry() {
-        for (k in WeaponKind.PICKABLE) {
+    fun energyWeaponsPayTheirEnergyAndPauseAndLockOutWhenDry() {
+        for (k in listOf(WeaponKind.BOLT, WeaponKind.GLUE)) {
+            assertFalse(cfg.usesAmmo(k))
             val m = space(ax = 4000.0) // foe far away
             arm(m, m.human, k)
             assertTrue("$k fires", m.fire(m.human))
@@ -75,6 +76,54 @@ class WeaponsTest {
             assertFalse("$k: locked", m.fire(m.human))
             assertEquals("$k: shots from a full bar", (cfg.energyMax / cfg.energyCost(k)).toInt(), n)
         }
+    }
+
+    @Test
+    fun heavyWeaponsHaveFixedAmmoWithNoRechargeAndNoEnergyCost() {
+        // CEO 2026-12-22: Gravity Hound, Ray Lance and Jolt Ring get a fixed count per round
+        for (k in listOf(WeaponKind.SEEKER, WeaponKind.BEAM, WeaponKind.BURST)) {
+            val m = space(ax = 4000.0)
+            arm(m, m.human, k)
+            val n = cfg.ammoOf(k)
+            assertTrue("$k has a sensible count", n in 3..8)
+            assertEquals(n, m.ammoLeft(m.human))
+            for (i in 1..n) {
+                m.human.cooldown = 0.0
+                m.shots.forEach { it.active = false }
+                assertTrue("$k shot $i fires", m.fire(m.human))
+                assertEquals("$k count goes down", n - i, m.ammoLeft(m.human))
+                assertEquals("$k costs no energy", cfg.energyMax, m.human.energy, 1e-9)
+                assertFalse("$k never locks out", m.human.overheated)
+                assertEquals("$k keeps its pause", cfg.cooldownOf(k), m.human.cooldown, 1e-9)
+            }
+            m.human.cooldown = 0.0
+            assertFalse("$k: empty", m.fire(m.human))
+            assertTrue(m.fireBlocked(m.human))
+            // No regen: a long wait brings nothing back
+            repeat((20.0 / cfg.dt).toInt()) { m.step() }
+            assertEquals("$k: no recharge", 0, m.ammoLeft(m.human))
+            // A new round refills it
+            m.reset()
+            assertEquals("$k: refilled each round", n, m.ammoLeft(m.human))
+        }
+    }
+
+    @Test
+    fun heavyWeaponsFireOncePerPressAndRememberAPressDuringThePause() {
+        val m = space(ax = 4000.0)
+        arm(m, m.human, WeaponKind.BEAM)
+        m.human.controls.fire = true
+        repeat((3.0 / cfg.dt).toInt()) { m.step() }
+        assertEquals("holding FIRE spends one round, not the clip", cfg.beamAmmo - 1, m.ammoLeft(m.human))
+        // Release, then press again inside the pause: it fires as soon as the pause ends
+        m.human.controls.fire = false; m.step()
+        m.human.controls.fire = true; m.step() // fires (pause long over)
+        assertEquals(cfg.beamAmmo - 2, m.ammoLeft(m.human))
+        m.human.controls.fire = false; m.step()
+        m.human.controls.fire = true; m.step() // pressed during the pause
+        assertEquals(cfg.beamAmmo - 2, m.ammoLeft(m.human))
+        repeat((cfg.cooldownOf(WeaponKind.BEAM) / cfg.dt).toInt() + 2) { m.step() }
+        assertEquals("the remembered press fires when the pause ends", cfg.beamAmmo - 3, m.ammoLeft(m.human))
     }
 
     @Test

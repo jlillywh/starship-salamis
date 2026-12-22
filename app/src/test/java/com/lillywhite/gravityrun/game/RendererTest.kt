@@ -176,7 +176,7 @@ class RendererTest {
     fun fireButtonWearsTheEnergyRingAndShowsRecharging() {
         // Playtest 0.7.1: firing must be obvious, and the energy linked to the FIRE button itself
         val s = session()
-        s.startRound(com.lillywhite.gravityrun.core.WeaponKind.BEAM)
+        s.startRound(com.lillywhite.gravityrun.core.WeaponKind.GLUE)
         val m = s.match
         val ctx = RuntimeEnvironment.getApplication()
         val cyan = ctx.getColor(com.lillywhite.gravityrun.R.color.human_shot)
@@ -195,7 +195,17 @@ class RendererTest {
         val ringY = (input.cy[TouchControls.Button.FIRE.ordinal] - input.radius * 1.17f * 0.7f).toInt()
         val ringX = (fx + input.radius * 1.17f * 0.71f).toInt()
         assertTrue("hazard orange on the ring", (-4..4).any { d -> bmp.getPixel(ringX + d, ringY + d).let { it == hot || it == hotDim } })
+        // Fixed ammo (Ray Lance): one lit segment per round left; EMPTY when spent
+        s.startRound(com.lillywhite.gravityrun.core.WeaponKind.BEAM)
+        val mm = s.match
+        mm.human.ammoUsed = 2
+        bmp = frame(s, File(app, "build/gallery/fire_ammo.png"))
+        assertTrue("first segments used up (empty track at 12 o'clock)", !near(bmp, cyan))
+        val lowY = (input.cy[TouchControls.Button.FIRE.ordinal] + input.radius * 1.17f).toInt()
+        assertTrue("unused rounds lit", (-4..4).any { d -> bmp.getPixel(fx + d, lowY) == cyan })
         if (save) frame(s, File(root, "previews/fire_button.png"))
+        mm.human.ammoUsed = mm.cfg.beamAmmo
+        frame(s, File(app, "build/gallery/fire_empty.png"))
     }
 
     @Test

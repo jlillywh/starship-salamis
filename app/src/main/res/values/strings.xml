@@ -22,6 +22,9 @@
     <string name="pause_quit">QUIT TO TITLE</string>
     <!-- Shown next to the player's weapon-energy bar while the blaster is locked out -->
     <string name="hud_recharging">RECHARGING</string>
+    <string name="hud_empty">EMPTY</string>
+    <string name="pick_ammo">%1$d SHOTS PER ROUND.</string>
+    <string name="hud_fire_hint_ammo">TAP TO FIRE: %1$s · %2$d SHOTS</string>
     <string name="hud_fire_hint">HOLD TO FIRE: %1$s</string>
     <!-- M3 weapons: names (working names), one-line descriptions, pick screen -->
     <string name="weapon_human_glue">GUM MORTAR</string>

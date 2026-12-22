@@ -24,10 +24,12 @@ weird alien ship. Orbit, slingshot, and curve your shots around the star to land
   can't fire (recharging, or every seeker/gum ball already out) = a dud click plus an orange flash and shake;
   ready again = a cream pulse and the chime. The first 4 s of a round show "HOLD TO FIRE: <weapon>" above it.
   Overlapping hit areas go to the nearer button (FIRE's inner edge used to count as THRUST).
-- How each weapon fires (tap or hold FIRE; nothing needs charging): GUM MORTAR lobs a gum ball every 0.35 s
-  (6 in flight max); GRAVITY HOUND launches a homing missile every 1.2 s (2 in flight, 2 empty the bar);
-  RAY LANCE fires an instant 420 u beam every 0.8 s (2 empty the bar); JOLT RING blasts a ring around your
-  ship every 0.9 s (2 nearly empty the bar).
+- How each weapon fires (nothing needs charging): GUM MORTAR: hold FIRE, a gum ball every 0.35 s (6 in flight
+  max) on the energy bar. Heavy weapons have **fixed ammo** (CEO, 2026-12-22): one shot per tap, no recharge,
+  refilled each round, the same for the alien. GRAVITY HOUND: 4 homing missiles per round (1.2 s apart, 2 in
+  flight). RAY LANCE: 7 instant 420 u beams (0.8 s apart). JOLT RING: 7 ring blasts (0.9 s apart). The FIRE
+  button shows one segment per shot left and EMPTY when spent; counts are in `Config.seekerAmmo/beamAmmo/
+  burstAmmo` (a kill takes 3 seeker hits or 5 beam/ring hits).
 
 ## Screens (M2)
 - **Title:** STARSHIP SALAMIS over a dimmed, silent CPU-vs-CPU attract duel; CPU skill picker

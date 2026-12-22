@@ -27,6 +27,11 @@ class Ship(val side: Side) : Body() {
     var cooldown = 0.0
     /** Weapon energy, 0..[Config.energyMax]. */
     var energy = 0.0
+    /** Heavy-weapon shots used this round (see [Config.ammoOf]); reset with the round, never regenerates. */
+    var ammoUsed = 0
+    /** Fire button state last step, and a pending one-shot trigger (ammo weapons). */
+    var fireWasDown = false
+    var trigger = false
     /** Locked out: ran dry, can't fire until [energy] is full again. */
     var overheated = false
     /** Seconds since the blaster came back from a lockout (for the HUD's "ready" flash). */
@@ -106,6 +111,9 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         s.alive = true
         s.cooldown = 0.0
         s.energy = cfg.energyMax
+        s.ammoUsed = 0
+        s.fireWasDown = false
+        s.trigger = false
         s.overheated = false
         s.sinceReady = 99.0
         s.ramTimer = 0.0
@@ -163,7 +171,15 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         s.gummed = (s.gummed - dt).coerceAtLeast(0.0)
         s.beamShow = (s.beamShow - dt).coerceAtLeast(0.0)
         s.sinceBurst += dt
-        if (c.fire && s.cooldown == 0.0 && outcome == Outcome.PLAYING) fire(s)
+        // Ammo weapons are one shot per press (holding must not empty a fixed clip); a press made during the
+        // short pause between shots is remembered and fires when the pause ends
+        val want = if (cfg.usesAmmo(s.weapon)) {
+            if (c.fire && !s.fireWasDown) s.trigger = true
+            if (!c.fire) s.trigger = false
+            s.trigger
+        } else c.fire
+        s.fireWasDown = c.fire
+        if (want && s.cooldown == 0.0 && outcome == Outcome.PLAYING) { fire(s); s.trigger = false }
         // Touching any planet's surface is a crash
         if (physics.planetAt(s.x, s.y, cfg.shipRadius * 0.5) >= 0) {
             s.hull = 0
@@ -172,11 +188,20 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         }
     }
 
-    /** True if [s] has the energy for a shot and isn't locked out (the cooldown is checked separately). */
-    fun canAfford(s: Ship) = !s.overheated && s.energy >= cfg.energyCost(s.weapon) - 1e-9
+    /** Heavy-weapon shots [s] has left this round (0 for energy weapons). */
+    fun ammoLeft(s: Ship) = (cfg.ammoOf(s.weapon) - s.ammoUsed).coerceAtLeast(0)
 
-    /** True if firing now would leave [s] locked out (its last shot before the bar must refill). */
+    /**
+     * True if [s] can pay for a shot (the cooldown is checked separately): ammo weapons need a round left;
+     * energy weapons need the energy and no lockout.
+     */
+    fun canAfford(s: Ship) =
+        if (cfg.usesAmmo(s.weapon)) ammoLeft(s) > 0
+        else !s.overheated && s.energy >= cfg.energyCost(s.weapon) - 1e-9
+
+    /** True if firing now would leave [s] locked out (energy weapons) or empty (ammo weapons). */
     fun lastShot(s: Ship): Boolean {
+        if (cfg.usesAmmo(s.weapon)) return ammoLeft(s) == 1
         val cost = cfg.energyCost(s.weapon)
         return canAfford(s) && s.energy - cost < cost - 1e-9
     }
@@ -204,6 +229,7 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         }
         if (!ok) return false
         s.cooldown = cfg.cooldownOf(s.weapon)
+        if (cfg.usesAmmo(s.weapon)) { s.ammoUsed++; return true }
         val cost = cfg.energyCost(s.weapon)
         s.energy -= cost
         if (s.energy < cost - 1e-9) s.overheated = true

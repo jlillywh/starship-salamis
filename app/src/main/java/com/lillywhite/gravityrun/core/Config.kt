@@ -61,6 +61,14 @@ data class Config(
 
     /** M3 weapons: every weapon number (see [WeaponStats]). */
     val weapons: WeaponStats = WeaponStats(),
+    /**
+     * Fixed ammo for the heavy weapons (CEO, 2026-12-22): this many shots per round, NO recharge and no energy
+     * cost; the light weapons (gum, bolt) keep the energy bar. A kill takes 5 hull: 3 seeker hits (2 damage
+     * each) or 5 beam or ring hits, so each count allows a few misses but not a spray.
+     */
+    val seekerAmmo: Int = 4,
+    val beamAmmo: Int = 7,
+    val burstAmmo: Int = 7,
 
     /** CPU skill tuning per level (see [AiSkill]); Cadet = Easy, Pilot = Normal, Ace = Hard. */
     val aiCadet: AiSkill = AiSkill(
@@ -79,6 +87,17 @@ data class Config(
         energyFloor = 0.0,
     ),
 ) {
+    /** Shots per round for [k], or 0 if it runs on weapon energy instead. */
+    fun ammoOf(k: WeaponKind): Int = when (k) {
+        WeaponKind.SEEKER -> seekerAmmo
+        WeaponKind.BEAM -> beamAmmo
+        WeaponKind.BURST -> burstAmmo
+        WeaponKind.BOLT, WeaponKind.GLUE -> 0
+    }
+
+    /** True if [k] has fixed ammo (and no energy cost). */
+    fun usesAmmo(k: WeaponKind) = ammoOf(k) > 0
+
     fun skill(level: AiLevel): AiSkill = when (level) {
         AiLevel.CADET -> aiCadet
         AiLevel.PILOT -> aiPilot
