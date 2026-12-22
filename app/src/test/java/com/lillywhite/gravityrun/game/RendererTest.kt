@@ -97,6 +97,29 @@ class RendererTest {
     }
 
     @Test
+    fun momentsNoStillHasCaughtYet() {
+        // FLY! pressed, sound off on the title
+        val s = session()
+        val lay = s.layout!!
+        input.tap(lay.titleSoundX, lay.titleSoundY); s.tick(input)
+        input.tap((lay.fly[0] + lay.fly[2]) / 2, (lay.fly[1] + lay.fly[3]) / 2); s.tick(input)
+        assertTrue(s.flyPress > 0 && !s.settings.sound)
+        frame(s, File(app, "build/gallery/title_fly_pressed_sound_off.png"))
+
+        // The human's starburst pop at 0.05 s, and the DEFEAT screen
+        val d = session()
+        d.startGame()
+        d.match.human.vx = 0.0; d.match.human.vy = 0.0
+        var guard = 0
+        while (d.match.human.alive && guard++ < 2000) d.tick(input)
+        play(d, 0.05)
+        frame(d, File(app, "build/gallery/human_pop.png"))
+        play(d, 1.2)
+        assertTrue(d.resultShowing() && d.match.outcome == Outcome.ALIEN_WINS)
+        frame(d, File(app, "build/gallery/defeat.png"))
+    }
+
+    @Test
     fun pausePanelDraws() {
         val s = session()
         s.startGame()

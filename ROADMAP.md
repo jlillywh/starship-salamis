@@ -41,14 +41,12 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 
 ## Active
 - **Planets & multi-body gravity**: built (see Done); last step is the artist's in-game check, then fixes.
-- M2 leftovers (resume after planets): FLY! pressed state; artist renders of unseen moments.
+- M2 leftovers: artist review of the new gallery renders (FLY! pressed, sound off, human pop, defeat).
 - M1 on-device check: BLOCKED (no phone on adb; emulator can't run on this XPS: no KVM permission,
   AVD wants 16 GB RAM vs 7.8 GB). See Open CEO Questions.
 
 ## Next
 0. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call; breaks open sessions).
-1. Artist: render the moments no still has caught yet (human pop at 0.05 s, alien flame, star fizz, sound OFF,
-   FLY! pressed, DEFEAT screen) and add the FLY! pressed state.
 2. M2 tuning pass on a phone (thrust, gravity, CPU difficulty per level) once a phone is available.
 3. M3: more ship pairs (one per side per bible), arenas (binary star, moons), best-of-3 rounds.
 4. M4 release prep (CEO-gated): store listing, icon, performance pass on a mid-range phone.
@@ -61,6 +59,8 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 - May the title lettering's shadow be cobalt instead of ink? Details: the artist says the ink shadow nearly vanishes on the navy background; it's a palette-rule change, so it needs your OK.
 - May the star's outer halo be lighter (alpha 66 -> about 40)? Details: it reads as a flat brown disc on renders; also a palette change.
 - Is it OK that on 20:9 phones the inner rotate and thrust buttons overlap the arena edge? Details: about 300 px of each inner button covers the arena; moving all controls into the side bars would make them smaller.
+
+- Keep the tagline "ONE STAR. TWO SHIPS. NO MERCY."? Details: it's a working line and most arenas now have several planets; e.g. "MANY WORLDS. TWO SHIPS. NO MERCY." would fit.
 
 ## Release
 - Nothing released. No GitHub pushes, no Play Store, until Jason says so.

@@ -30,7 +30,8 @@ class GameSessionTest {
     private fun ticks(seconds: Double) = repeat((seconds / m.cfg.dt).toInt()) { session.tick(input) }
     private fun tapAt(x: Float, y: Float) { input.tap(x, y); session.tick(input) }
     private fun tapRect(r: FloatArray) = tapAt((r[0] + r[2]) / 2, (r[1] + r[3]) / 2)
-    private fun fly() = tapRect(lay.fly)
+    /** Tap FLY! and wait out its pressed moment. */
+    private fun fly() { tapRect(lay.fly); ticks(GameSession.FLY_PRESS_TIME + 0.02) }
 
     @Test
     fun startsOnTheTitleWithASilentAttractDuel() {
@@ -52,7 +53,7 @@ class GameSessionTest {
         assertEquals(Screen.PLAYING, session.screen)
         assertEquals(1, session.round)
         assertEquals(AiLevel.ACE, session.cpu.level)
-        assertTrue("fresh round", m.time < 0.02 && m.human.hull == m.cfg.hull)
+        assertTrue("fresh round", m.time < 0.05 && m.human.hull == m.cfg.hull)
     }
 
     @Test
@@ -185,7 +186,7 @@ class GameSessionTest {
         }
         assertEquals("wraps around", 1, s.settings.arena)
         input.tap((lay.fly[0] + lay.fly[2]) / 2, (lay.fly[1] + lay.fly[3]) / 2)
-        s.tick(input)
+        repeat(20) { s.tick(input) }
         assertEquals(Screen.PLAYING, s.screen)
         assertEquals("GIANT'S WAKE", s.match.arena.name)
         assertEquals(3, s.match.arena.planets.size)
@@ -195,6 +196,18 @@ class GameSessionTest {
     fun aSavedArenaIndexThatNoLongerExistsFallsBackToTheFirst() {
         val s = GameSession(Settings(arena = 9), seed = 1, arenas = Arenas.all())
         assertEquals(0, s.settings.arena)
+    }
+
+    @Test
+    fun flyShowsPressedBrieflyThenLaunches() {
+        tapRect(lay.fly)
+        assertEquals("still on the title while FLY! shows pressed", Screen.TITLE, session.screen)
+        assertTrue(session.flyPress > 0)
+        tapRect(lay.levels[0]) // taps while it's pressed don't change anything
+        assertEquals(AiLevel.PILOT, session.settings.level)
+        ticks(GameSession.FLY_PRESS_TIME + 0.02)
+        assertEquals(Screen.PLAYING, session.screen)
+        assertEquals(0.0, session.flyPress, 0.0)
     }
 
     @Test

@@ -75,6 +75,10 @@ class GameSession(
     private var shakeDur = 1.0
     private val rng = java.util.Random(seed xor 0x5a1a)
 
+    /** Seconds left showing FLY! pressed before the round starts (0 = not pressed). */
+    var flyPress = 0.0
+        private set
+
     @Volatile private var backRequested = false
     @Volatile private var startRequested = false
 
@@ -118,12 +122,17 @@ class GameSession(
 
         when (screen) {
             Screen.TITLE -> {
-                if (tapped && lay != null) when (val hit = lay.hitTitle(tx, ty)) {
+                // FLY! shows pressed for a moment, then the round starts
+                if (flyPress > 0) {
+                    flyPress -= match.cfg.dt
+                    if (flyPress <= 0) { flyPress = 0.0; startGame(); return }
+                }
+                if (tapped && lay != null && flyPress == 0.0) when (val hit = lay.hitTitle(tx, ty)) {
                     MenuHit.LEVEL_0, MenuHit.LEVEL_1, MenuHit.LEVEL_2 -> {
                         settings.level = AiLevel.values()[hit.ordinal]; click()
                     }
                     MenuHit.ARENA -> { selectArena(settings.arena + 1); click() }
-                    MenuHit.FLY -> { click(); startGame(); return }
+                    MenuHit.FLY -> { click(); flyPress = FLY_PRESS_TIME }
                     MenuHit.SOUND -> toggleSound()
                     else -> {}
                 }
@@ -174,6 +183,11 @@ class GameSession(
         clearShake()
         round++
         screen = Screen.PLAYING
+    }
+
+    companion object {
+        /** How long FLY! shows pressed before launching (art bible "Screens"). */
+        const val FLY_PRESS_TIME = 0.12
     }
 
     fun toTitle() {

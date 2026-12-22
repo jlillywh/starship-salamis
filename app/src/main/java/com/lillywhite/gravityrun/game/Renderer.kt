@@ -492,9 +492,21 @@ class Renderer(private val context: Context) {
     }
 
     /** A pill button; selected = yellow fill, ink outline and offset shadow (reads without colour). */
-    private fun pill(c: Canvas, r: FloatArray, s: String, selected: Boolean, big: Boolean) {
+    private fun pill(c: Canvas, r: FloatArray, s: String, selected: Boolean, big: Boolean, pressed: Boolean = false) {
+        if (pressed) {
+            // Pressed "into the page": no shadow, shifted by the shadow offset
+            val off = dp(4f)
+            c.save(); c.translate(off, off)
+            pill(c, r, s, selected, big, pressed = false, shadow = false)
+            c.restore()
+            return
+        }
+        pill(c, r, s, selected, big, pressed = false, shadow = selected)
+    }
+
+    private fun pill(c: Canvas, r: FloatArray, s: String, selected: Boolean, big: Boolean, pressed: Boolean, shadow: Boolean) {
         val radius = (r[3] - r[1]) / 2
-        if (selected) {
+        if (shadow && !pressed) {
             val off = dp(if (big) 6f else 4f)
             rect.set(r[0] + off, r[1] + off, r[2] + off, r[3] + off)
             fill.color = ink
@@ -556,7 +568,7 @@ class Renderer(private val context: Context) {
         // Formatted only when the arena changes (no per-frame string building)
         if (arenaLabelFor !== s.match.arena) { arenaLabel = String.format(titleArena, s.match.arena.name); arenaLabelFor = s.match.arena }
         pill(c, lay.arena, arenaLabel, selected = false, big = false)
-        pill(c, lay.fly, buttonFly, selected = true, big = true)
+        pill(c, lay.fly, buttonFly, selected = true, big = true, pressed = s.flyPress > 0)
         soundToggle(c, lay.titleSoundX, lay.titleSoundY, lay.soundR, s.settings.sound)
     }
 
