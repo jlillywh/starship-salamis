@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "GravityRun"
+rootProject.name = "StarshipSalamis"
 include(":app")

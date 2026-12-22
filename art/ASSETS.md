@@ -1,4 +1,4 @@
-# Gravity Run: asset manifest
+# Starship Salamis: asset manifest
 
 Every in-game asset must be listed here. Status: draft / done (artist) / verified (in-game screenshot checked).
 

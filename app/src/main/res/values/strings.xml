@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Display name: working title. The public store name is undecided (CEO question). -->
-    <string name="app_name">Gravity Run</string>
+    <!-- Display name: the game was renamed Starship Salamis by Jason on 2026-12-21. -->
+    <string name="app_name">Starship Salamis</string>
     <string name="hud_human">HUMAN</string>
     <string name="hud_alien">ALIEN</string>
     <string name="result_win">VICTORY!</string>

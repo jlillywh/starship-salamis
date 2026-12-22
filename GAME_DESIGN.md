@@ -1,7 +1,8 @@
-# Gravity Run: game design (short)
+# Starship Salamis: game design (short)
 
-Working title only; the store name is undecided (see ROADMAP Open CEO Questions). App id
-`com.lillywhite.gravityrun` and the display name (`app_name` string resource) are kept in one place each.
+Named by Jason on 2026-12-21 (formerly the working title "Gravity Run"). App id
+`com.lillywhite.starshipsalamis` (`app/build.gradle.kts`) and the display name (`app_name` string resource)
+are kept in one place each. The repo folder is still `gravity-run` until a quiet moment to rename it.
 
 ## Pitch
 A 2D top-down space duel around a star whose gravity pulls ships **and** shots. One human rocket vs one

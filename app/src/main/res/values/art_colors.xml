@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Gravity Run palette. Source of truth: art/ART_BIBLE.md. Change only with PM + Jason agreement. -->
+<!-- Starship Salamis palette. Source of truth: art/ART_BIBLE.md. Change only with PM + Jason agreement. -->
 <resources>
     <!-- Shared -->
     <color name="ink">#FF15101F</color>

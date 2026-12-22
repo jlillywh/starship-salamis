@@ -3,16 +3,17 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// The store name is undecided: the app id lives here (one line) and the display name in
-// res/values/strings.xml (app_name). Change both together when Jason picks the public name.
-val gravityRunAppId = "com.lillywhite.gravityrun"
+// Game renamed to Starship Salamis (CEO, 2026-12-21). The app id lives here (one line) and the display
+// name in res/values/strings.xml (app_name). The Kotlin namespace/package stays com.lillywhite.gravityrun:
+// it is internal only and never shown to players.
+val starshipSalamisAppId = "com.lillywhite.starshipsalamis"
 
 android {
     namespace = "com.lillywhite.gravityrun"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = gravityRunAppId
+        applicationId = starshipSalamisAppId
         minSdk = 24
         targetSdk = 36
         versionCode = 1

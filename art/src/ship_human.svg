@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Gravity Run: HUMAN ship, theme Sunward Patrol. Source of truth for app/src/main/res/drawable/ship_human.xml. Original design. -->
+<!-- Starship Salamis: HUMAN ship, theme Sunward Patrol. Source of truth for app/src/main/res/drawable/ship_human.xml. Original design. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
   <path id="fin_top" fill="#2F5BE0" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M31,23 L20,12 L13,14 L16,24 Z"/>
   <path id="fin_bottom" fill="#2F5BE0" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M31,41 L20,52 L13,50 L16,40 Z"/>

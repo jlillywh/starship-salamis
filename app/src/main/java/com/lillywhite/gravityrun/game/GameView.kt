@@ -49,7 +49,7 @@ class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback,
     private fun start() {
         if (running) return
         running = true
-        thread = Thread(this, "gravity-run-loop").also { it.start() }
+        thread = Thread(this, "starship-salamis-loop").also { it.start() }
     }
 
     private fun stop() {

@@ -1,4 +1,4 @@
-# Gravity Run roadmap
+# Starship Salamis roadmap
 
 Single source of truth. Mode: **Build**. Owner: product manager (Mission Control). CEO: Jason.
 
@@ -14,18 +14,21 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   Proof: `./gradlew testDebugUnitTest` 29/29 green (physics 8, match 11, AI 6, controls 2, render 2);
   `assembleDebug` OK; preview `previews/latest.png` (Robolectric render, `GR_PREVIEW=1`).
 
+- Renamed the game to Starship Salamis (CEO order 2026-12-21): docs, art bible, display name, app id
+  `com.lillywhite.starshipsalamis` (see git log).
+
 ## Active
 - M1 on-device check: install the debug APK on a real mid-range phone, confirm 60 fps and touch feel
   (needs Jason's phone on adb; not done yet).
 
 ## Next
+0. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call; breaks open sessions).
 1. M2 feel: explosion particles, sound, screen shake, title screen, AI level picker, pause.
 2. M2: off-screen/wrap ghosting (draw ships near an edge on both sides), shot trails.
 3. M2: tuning pass on a phone (thrust, gravity, AI Pilot difficulty).
 4. M3: more ship pairs, arenas (binary star, moons), best-of-3.
 
 ## Open CEO Questions
-- What should the public store name be? Details: "Gravity Run" is the working title (used by other small games); changing it is one line each in `app/build.gradle.kts` (app id) and `strings.xml` (app_name).
 - Are the art theme names "Sunward Patrol" (humans) and "The Murk Bloom" (aliens) OK? Details: the artist also asks whether the alien eye stays acid-green, and whether to bundle the OFL "Bangers" font for titles in M2.
 - Should human and alien ships stay identical in stats? Details: M1 keeps them equal for fairness; asymmetric ships are a scope change.
 - Can you plug your phone in (wireless adb) for a 60 fps check? Details: only an install of the debug APK from `review/apk/`, no store or push.

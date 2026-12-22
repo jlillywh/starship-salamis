@@ -1,4 +1,4 @@
-# Gravity Run: art bible
+# Starship Salamis: art bible
 
 Version 1.0 (2026-12-21) · Owner: artist · Status: draft, pending Jason's review.
 Colour values live in `app/src/main/res/values/art_colors.xml` (the code reads these; keep both in sync).

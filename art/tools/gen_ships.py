@@ -93,7 +93,7 @@ def write_vd(name, layers, note):
     open(p,"w").write("\n".join(lines)+"\n")
 
 def write_svg(name, layers, note):
-    lines = ['<?xml version="1.0" encoding="UTF-8"?>', f'<!-- Gravity Run: {note} Source of truth for app/src/main/res/drawable/{name}.xml. Original design. -->',
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>', f'<!-- Starship Salamis: {note} Source of truth for app/src/main/res/drawable/{name}.xml. Original design. -->',
              '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">']
     for n,fill,d in layers:
         lines.append(f'  <path id="{n}" fill="{fill}" stroke="{INK}" stroke-width="{SW}" stroke-linejoin="round" stroke-linecap="round" d="{d}"/>')
@@ -133,7 +133,7 @@ if __name__ == "__main__":
         dr.ellipse([cx-rr,cy-rr,cx+rr,cy+rr], fill=col)
     try: font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 16)
     except: font = ImageFont.load_default()
-    dr.text((20,10),"Gravity Run ship preview: 192 px (top), 48 px game size + rotations, silhouette, grayscale",fill="#F4ECD8",font=font)
+    dr.text((20,10),"Starship Salamis ship preview: 192 px (top), 48 px game size + rotations, silhouette, grayscale",fill="#F4ECD8",font=font)
     for row,(name,layers) in enumerate([("HUMAN  Sunward Patrol",HUMAN),("ALIEN  The Murk Bloom",ALIEN)]):
         x0 = 20 + row*300
         img.paste(render(layers,192),(x0,40),render(layers,192))
