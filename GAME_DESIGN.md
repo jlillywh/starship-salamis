@@ -18,6 +18,16 @@ weird alien ship. Orbit, slingshot, and curve your shots around the star to land
 - Bottom-left: **rotate left** and **rotate right** buttons.
 - Bottom-right: **thrust** and **fire** buttons (hold fire = auto-fire at the cooldown rate).
 - All four can be held together. Keyboard on the desk build/emulator: A/D or arrows rotate, W/Up thrust, Space fire.
+- **FIRE button** (playtest 0.7.1, "I press shoot and it doesn't seem to fire"): it carries the locked-in
+  weapon's icon and wears the weapon energy as a ring (one notch per shot). Pressed = it sinks and darkens;
+  each shot = a cream pulse; locked out = hazard-orange ring, dimmed icon, RECHARGING across it; a press that
+  can't fire (recharging, or every seeker/gum ball already out) = a dud click plus an orange flash and shake;
+  ready again = a cream pulse and the chime. The first 4 s of a round show "HOLD TO FIRE: <weapon>" above it.
+  Overlapping hit areas go to the nearer button (FIRE's inner edge used to count as THRUST).
+- How each weapon fires (tap or hold FIRE; nothing needs charging): GUM MORTAR lobs a gum ball every 0.35 s
+  (6 in flight max); GRAVITY HOUND launches a homing missile every 1.2 s (2 in flight, 2 empty the bar);
+  RAY LANCE fires an instant 420 u beam every 0.8 s (2 empty the bar); JOLT RING blasts a ring around your
+  ship every 0.9 s (2 nearly empty the bar).
 
 ## Screens (M2)
 - **Title:** STARSHIP SALAMIS over a dimmed, silent CPU-vs-CPU attract duel; CPU skill picker

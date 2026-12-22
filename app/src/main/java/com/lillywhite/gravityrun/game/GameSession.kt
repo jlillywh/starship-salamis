@@ -97,6 +97,11 @@ class GameSession(
     var flyPress = 0.0
         private set
 
+    /** Seconds left of the FIRE button's "dud" flash: FIRE was pressed but couldn't fire. */
+    var dudFlash = 0.0
+        private set
+    private var fireWasDown = false
+
     @Volatile private var backRequested = false
     @Volatile private var startRequested = false
 
@@ -182,8 +187,16 @@ class GameSession(
                 // Only a tap made while the result screen is showing restarts
                 if (tapped && resultShowing()) { openPick(); return }
                 input.read(match.human.controls)
+                // A fresh press that can't fire (recharging, or every shot already out) gets a dud click and
+                // a flash on the button, so a silent button never looks broken (playtest 0.7.1)
+                val down = match.human.controls.fire
+                val dud = down && !fireWasDown && match.human.alive && match.outcome == Outcome.PLAYING &&
+                    match.fireBlocked(match.human)
+                fireWasDown = down
                 cpu.control(match, match.alien)
                 advance(audible = true)
+                dudFlash = (dudFlash - match.cfg.dt).coerceAtLeast(0.0)
+                if (dud) { dudFlash = DUD_FLASH; if (settings.sound) sfx.play(Sfx.DUD) }
             }
             Screen.PAUSED -> {
                 sfx.thrust(false)
@@ -248,6 +261,7 @@ class GameSession(
         clearShake()
         camera.snap(match.human)
         round++
+        dudFlash = 0.0; fireWasDown = false
         screen = Screen.PLAYING
         return true
     }
@@ -266,6 +280,8 @@ class GameSession(
     companion object {
         /** How long FLY! shows pressed before launching (art bible "Screens"). */
         const val FLY_PRESS_TIME = 0.12
+        /** How long the FIRE button flashes after a dud press. */
+        const val DUD_FLASH = 0.35
     }
 
     fun toTitle() {

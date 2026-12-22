@@ -2,7 +2,9 @@ package com.lillywhite.gravityrun.game
 
 import com.lillywhite.gravityrun.core.AiLevel
 import com.lillywhite.gravityrun.core.Arenas
+import com.lillywhite.gravityrun.core.EventType
 import com.lillywhite.gravityrun.core.Outcome
+import com.lillywhite.gravityrun.core.cooldownOf
 import com.lillywhite.gravityrun.core.Sfx
 import com.lillywhite.gravityrun.core.Side
 import com.lillywhite.gravityrun.core.WeaponKind
@@ -296,5 +298,66 @@ class GameSessionTest {
         assertEquals("Ace brings the counter to a seeker", Counters.counterOf(WeaponKind.SEEKER), session.alienPick)
         session.requestBack(); session.tick(input)
         assertEquals(Screen.TITLE, session.screen)
+    }
+
+    @Test
+    fun fireWorksForEveryWeaponInEveryRoundWhileThrusting() {
+        // Playtest 0.7.1: "I press shoot and it doesn't seem to fire". The FIRE and THRUST hit boxes are
+        // separate and reach past the drawn circle; holding both fires every weapon at once, round after round
+        val fx = input.cx[TouchControls.Button.FIRE.ordinal]
+        val fy = input.cy[TouchControls.Button.FIRE.ordinal]
+        assertEquals(1 shl TouchControls.Button.FIRE.ordinal, input.hit(fx, fy))
+        // FIRE's inner edge (towards THRUST, where the hit areas overlap) belongs to FIRE: it used to thrust
+        assertEquals(1 shl TouchControls.Button.FIRE.ordinal, input.hit(fx - input.radius * 1.1f, fy))
+        assertEquals(1 shl TouchControls.Button.FIRE.ordinal, input.hit(fx - input.radius * 1.17f, fy))
+        assertEquals(1 shl TouchControls.Button.THRUST.ordinal, input.hit(input.cx[TouchControls.Button.THRUST.ordinal], fy))
+        fly()
+        for (round in 1..2) for (k in WeaponKind.PICKABLE) {
+            session.startRound(k)
+            assertEquals(Screen.PLAYING, session.screen)
+            assertEquals("starts with a full bar", m.cfg.energyMax, m.human.energy, 1e-9)
+            assertFalse(m.human.overheated)
+            input.setKey(TouchControls.Button.THRUST, true)
+            input.setKey(TouchControls.Button.FIRE, true)
+            session.tick(input)
+            assertEquals("$k fires on the first step of round ${session.round}", 1, (0 until m.events.count).count {
+                m.events.type[it] == EventType.FIRE && m.events.side[it] == Side.HUMAN
+            })
+            input.setKey(TouchControls.Button.FIRE, false)
+            input.setKey(TouchControls.Button.THRUST, false)
+            session.tick(input)
+        }
+    }
+
+    @Test
+    fun aPressThatCannotFireClicksAndFlashesTheButton() {
+        session.startRound(WeaponKind.SEEKER)
+        sfx.played.clear()
+        fun press() { input.setKey(TouchControls.Button.FIRE, true); session.tick(input); input.setKey(TouchControls.Button.FIRE, false); session.tick(input) }
+        press()
+        assertFalse("a shot that fires is no dud", Sfx.DUD in sfx.played)
+        ticks(m.cfg.cooldownOf(WeaponKind.SEEKER) + 0.05)
+        press()
+        assertTrue("two seekers empty the bar", m.human.overheated)
+        assertFalse(Sfx.DUD in sfx.played)
+        ticks(0.2)
+        press()
+        assertTrue("pressing while recharging gives a dud click", Sfx.DUD in sfx.played)
+        assertTrue("...and flashes the button", session.dudFlash > 0)
+        ticks(GameSession.DUD_FLASH + 0.05)
+        assertEquals(0.0, session.dudFlash, 1e-9)
+    }
+
+    @Test
+    fun pressingDuringTheShortPauseIsNotADud() {
+        session.startRound(WeaponKind.GLUE)
+        sfx.played.clear()
+        input.setKey(TouchControls.Button.FIRE, true); session.tick(input)
+        input.setKey(TouchControls.Button.FIRE, false); session.tick(input)
+        input.setKey(TouchControls.Button.FIRE, true); session.tick(input)
+        assertFalse("the pause between shots is normal: the held button fires when it ends", Sfx.DUD in sfx.played)
+        ticks(m.cfg.cooldownOf(WeaponKind.GLUE))
+        assertEquals("fired again on its own", 2, sfx.played.count { it == Sfx.GLUE })
+        input.setKey(TouchControls.Button.FIRE, false)
     }
 }

@@ -22,6 +22,7 @@ import com.lillywhite.gravityrun.core.Side
 import com.lillywhite.gravityrun.core.Counters
 import com.lillywhite.gravityrun.core.Shot
 import com.lillywhite.gravityrun.core.WeaponKind
+import com.lillywhite.gravityrun.core.cooldownOf
 import com.lillywhite.gravityrun.core.energyCost
 import com.lillywhite.gravityrun.core.edgeMarker
 import com.lillywhite.gravityrun.core.minimapOffset
@@ -60,6 +61,7 @@ class Renderer(private val context: Context) {
     private val hudHuman = str(R.string.hud_human)
     private val hudAlien = str(R.string.hud_alien)
     private val hudRecharging = str(R.string.hud_recharging)
+    private val fireHint = str(R.string.hud_fire_hint)
 
     // M3 weapons: icons, names, descriptions and pick-screen labels, indexed by WeaponKind.PICKABLE order
     private val pickable = WeaponKind.PICKABLE
@@ -259,7 +261,7 @@ class Renderer(private val context: Context) {
                 if (lay != null) drawMinimap(canvas, m, cam, lay, width, height)
                 drawHud(canvas, m, width)
                 if (lay != null) drawEnergy(canvas, m, lay)
-                if (controls != null) drawButtons(canvas, controls)
+                if (controls != null) drawButtons(canvas, controls, s)
                 if (s.resultShowing()) drawResult(canvas, m, width, height)
                 else if (lay != null) drawPauseButton(canvas, lay)
             }
@@ -944,9 +946,10 @@ class Renderer(private val context: Context) {
         }
     }
 
-    private fun drawButtons(c: Canvas, t: TouchControls) {
+    private fun drawButtons(c: Canvas, t: TouchControls, s: GameSession) {
         val r = t.radius
         for (b in TouchControls.Button.values()) {
+            if (b == TouchControls.Button.FIRE) { fireButton(c, t, s); continue }
             val x = t.cx[b.ordinal]
             val y = t.cy[b.ordinal]
             fill.color = if (t.pressed(b)) colButtonPressed else colButton
@@ -988,6 +991,110 @@ class Renderer(private val context: Context) {
                     c.restore()
                 }
             }
+        }
+    }
+
+    /**
+     * FIRE (playtest 0.7.1: "I press shoot and it doesn't seem to fire"): the button carries the locked-in
+     * weapon's icon and wears its energy as a ring with one notch per shot. Pressed = sinks and darkens;
+     * a shot = a cream pulse; locked out = hazard-orange ring, dimmed icon and RECHARGING across it;
+     * a press that can't fire = an orange flash and a shake; ready again = a cream pulse. For the first
+     * seconds of a round a label names the weapon above it.
+     */
+    private fun fireButton(c: Canvas, t: TouchControls, s: GameSession) {
+        val m = s.match
+        val h = m.human
+        val cfg = m.cfg
+        val r = t.radius
+        val pressed = t.pressed(TouchControls.Button.FIRE)
+        val shakeX = if (s.dudFlash > 0) (sin(m.time * 90.0) * r * 0.07 * s.dudFlash / GameSession.DUD_FLASH).toFloat() else 0f
+        val x = t.cx[TouchControls.Button.FIRE.ordinal] + shakeX
+        val y = t.cy[TouchControls.Button.FIRE.ordinal]
+        val br = if (pressed) r * 0.93f else r
+        val locked = h.overheated
+        // Energy ring around the button
+        val ringR = r * 1.17f
+        val ringW = r * 0.15f
+        arc.set(x - ringR, y - ringR, x + ringR, y + ringR)
+        stroke.color = ink; stroke.strokeWidth = ringW + r * 0.08f
+        c.drawCircle(x, y, ringR, stroke)
+        stroke.color = colHullEmpty; stroke.strokeWidth = ringW
+        c.drawCircle(x, y, ringR, stroke)
+        val f = (h.energy / cfg.energyMax).toFloat().coerceIn(0f, 1f)
+        stroke.color = if (locked) (if ((m.time * 4).toInt() % 2 == 0) colOverheat else colOverheatDim) else colHumanShot
+        c.drawArc(arc, -90f, 360f * f, false, stroke)
+        // One notch per shot's worth (count your shots without looking at the HUD)
+        stroke.color = ink; stroke.strokeWidth = maxOf(1.5f, r * 0.04f)
+        val cost = cfg.energyCost(h.weapon)
+        var e = cost
+        while (e < cfg.energyMax - 1e-9) {
+            val a = (-PI / 2 + 2 * PI * e / cfg.energyMax).toFloat()
+            c.drawLine(x + cos(a) * (ringR - ringW / 2), y + sin(a) * (ringR - ringW / 2), x + cos(a) * (ringR + ringW / 2), y + sin(a) * (ringR + ringW / 2), stroke)
+            e += cost
+        }
+        // The button itself, with the weapon's icon
+        fill.color = if (pressed) colButtonPressed else colButton
+        c.drawCircle(x, y, br, fill)
+        stroke.color = colButtonInk; stroke.strokeWidth = r * 0.07f
+        c.drawCircle(x, y, br, stroke)
+        val icon = weaponIcon(h.weapon, Side.HUMAN)
+        if (icon != null) {
+            val half = (br * 0.62f).toInt()
+            icon.setBounds((x - half).toInt(), (y - half).toInt(), (x + half).toInt(), (y + half).toInt())
+            icon.alpha = if (locked) 90 else 255
+            icon.draw(c)
+            icon.alpha = 255
+        } else {
+            fill.color = colButtonInk
+            c.save(); c.translate(x, y); c.scale(br * 0.5f, br * 0.5f); c.drawPath(burst, fill); c.restore()
+        }
+        // Just fired: a cream pulse racing outwards
+        val since = cfg.cooldownOf(h.weapon) - h.cooldown
+        if (h.cooldown > 0 && since < SHOT_PULSE) {
+            val k = (since / SHOT_PULSE).toFloat()
+            stroke.color = colTagline; stroke.alpha = ((1 - k) * 255).toInt(); stroke.strokeWidth = r * 0.1f
+            c.drawCircle(x, y, ringR + r * 0.1f + r * 0.35f * k, stroke)
+            stroke.alpha = 255
+        }
+        // Ready again after a lockout: the same pulse, slower
+        if (h.sinceReady < READY_FLASH) {
+            val k = (h.sinceReady / READY_FLASH).toFloat()
+            stroke.color = colTagline; stroke.alpha = ((1 - k) * 255).toInt(); stroke.strokeWidth = r * 0.12f
+            c.drawCircle(x, y, ringR + r * 0.45f * k, stroke)
+            stroke.alpha = 255
+        }
+        // A press that couldn't fire: an orange flash on the ring
+        if (s.dudFlash > 0) {
+            stroke.color = colOverheat; stroke.alpha = (255 * s.dudFlash / GameSession.DUD_FLASH).toInt(); stroke.strokeWidth = ringW * 1.3f
+            c.drawCircle(x, y, ringR, stroke)
+            stroke.alpha = 255
+        }
+        if (locked && h.alive) {
+            // RECHARGING on an ink plate across the button
+            text.typeface = condensed; text.textSkewX = 0f; text.textAlign = Paint.Align.CENTER
+            text.textSize = r * 0.3f
+            val tw = text.measureText(hudRecharging)
+            rect.set(x - tw / 2 - r * 0.1f, y - r * 0.2f, x + tw / 2 + r * 0.1f, y + r * 0.2f)
+            fill.color = ink; c.drawRoundRect(rect, r * 0.08f, r * 0.08f, fill)
+            text.color = colOverheat
+            c.drawText(hudRecharging, x, y + r * 0.1f, text)
+        }
+        // Round start: name the weapon above the button
+        if (m.time < FIRE_HINT_TIME && m.outcome == Outcome.PLAYING) {
+            val i = WeaponKind.PICKABLE.indexOf(h.weapon)
+            val name = if (i >= 0) nameHuman[i] else ""
+            val a = (255 * (1 - ((m.time - (FIRE_HINT_TIME - 1)) .coerceAtLeast(0.0)))).toInt().coerceIn(0, 255)
+            text.typeface = condensed; text.textSkewX = 0f; text.textAlign = Paint.Align.RIGHT
+            text.textSize = r * 0.32f
+            val hint = fireHint.format(name)
+            val tx = t.cx[TouchControls.Button.FIRE.ordinal] + r
+            val ty = y - ringR - r * 0.35f
+            val tw = text.measureText(hint)
+            rect.set(tx - tw - r * 0.15f, ty - r * 0.34f, tx + r * 0.15f, ty + r * 0.12f)
+            fill.color = ink; fill.alpha = a * 200 / 255; c.drawRoundRect(rect, r * 0.1f, r * 0.1f, fill); fill.alpha = 255
+            text.color = colTagline; text.alpha = a
+            c.drawText(hint, tx, ty, text)
+            text.alpha = 255
         }
     }
 
@@ -1174,6 +1281,10 @@ class Renderer(private val context: Context) {
         const val NEAR_PLANET = 2400.0
         /** Seconds the energy bar flashes when the blaster is ready again after a lockout. */
         const val READY_FLASH = 0.45
+        /** The FIRE button's pulse after a shot (s). */
+        const val SHOT_PULSE = 0.18
+        /** How long a round shows which weapon FIRE uses (s; the last second fades). */
+        const val FIRE_HINT_TIME = 4.0
         /** Edge markers are kept this fraction of the half-height away from the top and bottom edges. */
         const val MARKER_INSET_Y = 0.6
     }

@@ -55,15 +55,22 @@ class TouchControls {
         touchMask = mask
     }
 
-    /** Bit of the button under (x, y); the hit area is a little larger than the drawn circle. */
+    /**
+     * Bit of the button under (x, y); the hit area is a little larger than the drawn circle. Where two hit
+     * areas overlap (THRUST and FIRE sit 2.35 radii apart) the nearer button wins: the first-listed one used
+     * to, so a press on FIRE's inner edge thrust instead of firing (playtest 0.7.1).
+     */
     fun hit(x: Float, y: Float): Int {
         val reach = radius * 1.3f
+        var best = -1
+        var bestD = reach * reach
         for (i in 0 until 4) {
             val dx = x - cx[i]
             val dy = y - cy[i]
-            if (dx * dx + dy * dy <= reach * reach) return 1 shl i
+            val d = dx * dx + dy * dy
+            if (d <= bestD) { best = i; bestD = d }
         }
-        return 0
+        return if (best < 0) 0 else 1 shl best
     }
 
     fun setKey(b: Button, down: Boolean) {

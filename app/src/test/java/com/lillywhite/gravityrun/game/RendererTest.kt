@@ -6,6 +6,7 @@ import com.lillywhite.gravityrun.core.Arenas
 import com.lillywhite.gravityrun.core.Outcome
 import com.lillywhite.gravityrun.core.Side
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -169,6 +170,32 @@ class RendererTest {
         play(s, 1.2)
         assertTrue(s.resultShowing())
         frame(s, File(app, "build/gallery/result.png"))
+    }
+
+    @Test
+    fun fireButtonWearsTheEnergyRingAndShowsRecharging() {
+        // Playtest 0.7.1: firing must be obvious, and the energy linked to the FIRE button itself
+        val s = session()
+        s.startRound(com.lillywhite.gravityrun.core.WeaponKind.BEAM)
+        val m = s.match
+        val ctx = RuntimeEnvironment.getApplication()
+        val cyan = ctx.getColor(com.lillywhite.gravityrun.R.color.human_shot)
+        val hot = ctx.getColor(com.lillywhite.gravityrun.R.color.energy_overheat)
+        val hotDim = ctx.getColor(com.lillywhite.gravityrun.R.color.energy_overheat_dim)
+        val fx = input.cx[TouchControls.Button.FIRE.ordinal].toInt()
+        val top = (input.cy[TouchControls.Button.FIRE.ordinal] - input.radius * 1.17f).toInt()
+        fun near(b: Bitmap, c: Int) = (-3..3).any { dx -> (-3..3).any { dy -> b.getPixel(fx + 6 + dx, top + dy) == c } }
+        // Ready and full: the ring starts at 12 o'clock in the player's shot colour; the hint names the weapon
+        var bmp = frame(s, File(app, "build/gallery/fire_ready.png"))
+        assertTrue("full ring in the shot colour", near(bmp, cyan))
+        // Locked out: the ring turns hazard orange and RECHARGING sits on the button
+        m.human.energy = 0.3; m.human.overheated = true
+        bmp = frame(s, File(app, "build/gallery/fire_locked.png"))
+        assertFalse("no ready colour while locked", near(bmp, cyan))
+        val ringY = (input.cy[TouchControls.Button.FIRE.ordinal] - input.radius * 1.17f * 0.7f).toInt()
+        val ringX = (fx + input.radius * 1.17f * 0.71f).toInt()
+        assertTrue("hazard orange on the ring", (-4..4).any { d -> bmp.getPixel(ringX + d, ringY + d).let { it == hot || it == hotDim } })
+        if (save) frame(s, File(root, "previews/fire_button.png"))
     }
 
     @Test

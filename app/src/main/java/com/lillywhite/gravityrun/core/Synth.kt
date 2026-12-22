@@ -11,6 +11,8 @@ enum class Sfx(val loops: Boolean = false) {
     FIRE_HUMAN, FIRE_ALIEN, HIT, EXPLODE, FIZZ, CLICK, READY,
     /** M3 weapons (shared by both sides). */
     GLUE, SEEKER, BEAM, BURST,
+    /** FIRE pressed but it can't fire (recharging, or every shot already out). */
+    DUD,
     THRUST(loops = true),
 }
 
@@ -33,6 +35,8 @@ object Synth {
         Sfx.CLICK -> tone(0.035, 0.45, { 950.0 }) { t, ph -> sin(ph) * env(t, 0.035, 0.002) }
         // Blaster ready again after a lockout: a soft two-step rising chime (subtle, under the blasters)
         Sfx.READY -> tone(0.22, 0.32, { t -> if (t < 0.09) 880.0 else 1320.0 }) { t, ph -> sin(ph) * env(t, 0.22, 0.004) }
+        // Dud: a muted low double tick (the trigger clicks on an empty blaster)
+        Sfx.DUD -> tone(0.11, 0.4, { 180.0 }) { t, ph -> sin(ph) * (if (t < 0.035 || (t > 0.06 && t < 0.095)) 1.0 else 0.0) * env(t, 0.11, 0.002) }
         // Glue: a wet falling plop
         Sfx.GLUE -> noisy(0.18, 0.6, 13, 0.25, { t -> 190 - 380 * t }) { t, n, ph -> (0.75 * sin(ph) + 0.3 * n) * env(t, 0.18, 0.006) }
         // Seeker launch: a rising whoosh over a climbing tone

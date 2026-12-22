@@ -185,6 +185,16 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
      * Uses [s]'s weapon (bolt/glue/seeker: a projectile from the nose; beam and burst: instant) and pays its
      * energy. Returns false if the ship is locked out, short of energy, or all its projectile slots are busy.
      */
+    /** Projectiles [s] has in flight. */
+    fun liveShots(s: Ship): Int = shots.count { it.active && it.owner == s.side }
+
+    /**
+     * True if pressing fire now would do nothing until something clears: locked out, short of energy, or every
+     * projectile slot busy. The short pause between shots doesn't count: a held button fires as soon as it ends.
+     */
+    fun fireBlocked(s: Ship): Boolean = !canAfford(s) ||
+        (s.weapon != WeaponKind.BEAM && s.weapon != WeaponKind.BURST && liveShots(s) >= cfg.maxLive(s.weapon))
+
     fun fire(s: Ship): Boolean {
         if (!canAfford(s)) return false
         val ok = when (s.weapon) {
