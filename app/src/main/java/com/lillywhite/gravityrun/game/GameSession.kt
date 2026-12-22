@@ -52,7 +52,8 @@ class GameSession(
     var round = 0
         private set
 
-    var layout: MenuLayout? = null
+    /** Set on the UI thread when the surface size changes, read by the game thread. */
+    @Volatile var layout: MenuLayout? = null
     var sfx: SfxSink = SfxSink.None
 
     /** Screen-shake offset of the world layer, in world units. */

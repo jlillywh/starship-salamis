@@ -19,6 +19,22 @@ weird alien ship. Orbit, slingshot, and curve your shots around the star to land
 - Bottom-right: **thrust** and **fire** buttons (hold fire = auto-fire at the cooldown rate).
 - All four can be held together. Keyboard on the desk build/emulator: A/D or arrows rotate, W/Up thrust, Space fire.
 
+## Screens (M2)
+- **Title:** STARSHIP SALAMIS over a dimmed, silent CPU-vs-CPU attract duel; CPU skill picker
+  (Cadet / Pilot / Ace, default Pilot), FLY!, sound toggle. Skill and sound are remembered.
+- **Playing:** HUD (hull pips each side), four flight buttons, pause button top centre.
+- **Paused:** frozen game; Resume, Quit to title, sound toggle. Back key toggles pause; switching apps pauses.
+- **Result:** Victory / Defeated / Double knockout; tap to fly again.
+
+## Feel (M2)
+- Effects per the art bible: human ships burst into straight hot shards, alien ships into droplets and
+  goo rings; hit sparks; a fizz where the star swallows a shot. Screen shake only when the player is hurt
+  (a "reduce motion" setting exists, no UI yet).
+- Sound is synthesized in code at start-up (no sample files): two blaster voices, hit, explosion,
+  fizz, menu click and a looping thrust roar.
+- The arena keeps 16:9; wider phones get ink side bars. Ships and shots crossing an edge are drawn on
+  both sides.
+
 ## Gravity model
 - Fixed physics step of 1/120 s (2 steps per 60 fps frame), independent of frame rate.
 - One point mass (the star) at the arena centre: `a = -GM * r / (|r|^2 + eps^2)^(3/2)` (softened Newton).

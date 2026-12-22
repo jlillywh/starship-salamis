@@ -119,10 +119,10 @@ class Renderer(private val context: Context) {
     init {
         star(burst, 10, 1f, 0.5f)
         star(popHuman, 11, 1f, 38f / 70f)
-        // Lumpy alien blob: a circle with 6 rounded bumps (radius 1)
+        // Lumpy, lopsided alien blob (radius about 1)
         for (i in 0..72) {
             val a = Math.PI * 2 * i / 72
-            val r = 0.85 + 0.15 * cos(6 * a)
+            val r = 0.82 + 0.12 * cos(5 * a) + 0.06 * cos(3 * a + 1.1)
             val x = (cos(a) * r).toFloat()
             val y = (sin(a) * r).toFloat()
             if (i == 0) popAlien.moveTo(x, y) else popAlien.lineTo(x, y)
@@ -385,14 +385,23 @@ class Renderer(private val context: Context) {
     }
 
     private fun pips(c: Canvas, hull: Int, max: Int, x0: Float, y: Float, h: Float, color: Int, rightToLeft: Boolean) {
-        val w = h * 0.9f
-        val gap = h * 0.3f
+        // Narrow enough to stay inside a 20:9 letterbox bar. Human pips are squares, alien pips round dots:
+        // a shape cue that doesn't depend on colour (bible)
+        val w = h * 0.6f
+        val gap = h * 0.2f
         stroke.color = ink; stroke.strokeWidth = h * 0.12f
         for (i in 0 until max) {
             val left = if (rightToLeft) x0 - (i + 1) * w - i * gap else x0 + i * (w + gap)
             fill.color = if (i < hull) color else colHullEmpty
-            c.drawRect(left, y, left + w, y + h * 0.6f, fill)
-            c.drawRect(left, y, left + w, y + h * 0.6f, stroke)
+            if (rightToLeft) {
+                val cx = left + w / 2
+                val cy = y + h * 0.3f
+                c.drawCircle(cx, cy, h * 0.3f, fill)
+                c.drawCircle(cx, cy, h * 0.3f, stroke)
+            } else {
+                c.drawRect(left, y, left + w, y + h * 0.6f, fill)
+                c.drawRect(left, y, left + w, y + h * 0.6f, stroke)
+            }
         }
     }
 
@@ -526,7 +535,7 @@ class Renderer(private val context: Context) {
         fill.color = colButtonInk
         c.drawRect(x - u * 3f, y - u, x - u * 1.8f, y + u, fill)
         c.save()
-        c.translate(x - u * 1.9f, y)
+        c.translate(x - u * 0.4f, y)
         c.scale(-u * 1.6f, u * 2.2f)
         c.drawPath(arrowHead, fill)
         c.restore()

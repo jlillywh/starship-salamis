@@ -7,7 +7,7 @@ enum class MenuHit { LEVEL_0, LEVEL_1, LEVEL_2, FLY, SOUND, PAUSE, RESUME, QUIT 
  * Screen-space layout of the title screen, pause button and pause panel (art bible "Screens").
  * Rects are [left, top, right, bottom]; circles are centre + radius. Pure math, JVM-tested.
  */
-class MenuLayout(val width: Int, val height: Int, val density: Float) {
+class MenuLayout(val width: Int, val height: Int, val density: Float, arenaAspect: Float = 16f / 9f) {
     private val w = width.toFloat()
     private val h = height.toFloat()
     private fun dp(v: Float) = v * density
@@ -25,8 +25,12 @@ class MenuLayout(val width: Int, val height: Int, val density: Float) {
     val titleSoundY = dp(16f) + soundR
 
     val pauseR = dp(22f)
-    val pauseX = w / 2
-    val pauseY = dp(16f) + pauseR
+    /** Width of each letterbox side bar (0 on screens 16:9 or narrower). */
+    val sideBar = ((w - h * arenaAspect) / 2).coerceAtLeast(0f)
+    /** In the right bar under the alien's hull pips when it fits, so it never hides a ship; else top centre. */
+    val pauseInBar = sideBar >= 2 * (pauseR + dp(16f))
+    val pauseX = if (pauseInBar) w - sideBar / 2 else w / 2
+    val pauseY = if (pauseInBar) h * HUD_BOTTOM + dp(16f) + pauseR else dp(16f) + pauseR
 
     val panel = FloatArray(4)
     val resume = FloatArray(4)
@@ -52,6 +56,11 @@ class MenuLayout(val width: Int, val height: Int, val density: Float) {
         set(quit, w / 2, h * 0.65f, w * 0.30f, h * 0.11f)
         panelSoundX = panel[2] - dp(16f) - soundR
         panelSoundY = panel[1] + dp(16f) + soundR
+    }
+
+    companion object {
+        /** Bottom of the HUD's hull pips as a fraction of screen height (see Renderer.drawHud). */
+        const val HUD_BOTTOM = 0.13f
     }
 
     private fun set(r: FloatArray, cx: Float, cy: Float, rw: Float, rh: Float) {

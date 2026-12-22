@@ -7,7 +7,7 @@
     <string name="result_win">VICTORY!</string>
     <string name="result_lose">DEFEATED!</string>
     <string name="result_draw">DOUBLE KNOCKOUT!</string>
-    <string name="result_restart">Tap to fly again</string>
+    <string name="result_restart">TAP TO FLY AGAIN</string>
     <string name="button_fire">FIRE</string>
     <string name="button_thrust">THRUST</string>
     <string name="title_game">STARSHIP SALAMIS</string>

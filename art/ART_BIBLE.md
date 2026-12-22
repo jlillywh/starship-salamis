@@ -1,7 +1,9 @@
 # Starship Salamis: art bible
 
-Version 1.1 (2026-12-21) · Owner: artist · Status: draft, pending Jason's review.
-Changelog: 1.1 adds Effects and Screens (M2). 1.0 first bible + ships.
+Version 1.2 (2026-12-21) · Owner: artist · Status: draft, pending Jason's review.
+Changelog: 1.2 adds the letterbox/arena rule (PM decision, artist agrees), tightens the alien pop
+shape and the alien HUD pip shape after the M2 render check. 1.1 adds Effects and Screens (M2).
+1.0 first bible + ships.
 Colour values live in `app/src/main/res/values/art_colors.xml` (the code reads these; keep both in sync).
 
 ## Style in 5 lines
@@ -90,7 +92,9 @@ Colour values live in `app/src/main/res/values/art_colors.xml` (the code reads t
 | overlay_scrim | #B30B0E26 | win/lose overlay |
 | win_text / lose_text | #FFE08A / #FF6FD8 | result headline |
 - **HUD font:** `sans-serif-condensed` bold (Roboto Condensed, ships with Android), ALL CAPS, letter
-  spacing +0.05. Hull shown as 5 pips (human: small cream-blue rockets or squares; alien: round dots).
+  spacing +0.05. Hull shown as 5 pips (human: squares; alien: ROUND dots, required, so the sides
+  differ in shape as well as colour). Pips must fit inside the letterbox bar where there is one
+  (shrink the pip or the gap), never crossing the arena rim.
 - **Titles / win-lose:** "Bangers" (SIL OFL, Google Fonts) for the pulp comic headline; fall back to
   `sans-serif-condensed` bold italic if the font is not bundled. Headline gets a 3 dp ink outline.
 - **Buttons:** circles, 3 dp outline, simple glyphs (rotate arrows, flame, starburst), no text.
@@ -111,7 +115,8 @@ are un-inked) except the big explosion "pop" disc. Fade = alpha 255 -> 0 over th
   thin triangles/lines 8-16 u long, oriented along their velocity, speeds 150-400 u/s, life 0.5-0.9 s,
   colour fades _1 -> _2 -> _3 over life. 3-5 hull "chunks" (small cream/cobalt quads, spinning).
 - **Alien explosion "bio-burst" (round, wobbly, wet):** frame 0: an ink-outlined lumpy blob (circle with
-  5-7 bumps, r 60 u) in explosion_alien_2, 0.12 s. Then 16-20 ROUND droplets (r 3-7 u, no streaks) at
+  5-7 UNEVEN bumps, r 60 u; bump sizes and spacing must vary so it never reads as a symmetric flower or
+  star, e.g. r = 0.82 + 0.12 cos(5a) + 0.06 cos(3a + 1.1)) in explosion_alien_2, 0.12 s. Then 16-20 ROUND droplets (r 3-7 u, no streaks) at
   100-300 u/s, life 0.6-1.1 s, mixed _1 acid and _2 pink, plus 2 expanding rings (stroke 4 u) in _3
   violet growing to r 110 u. Never straight shards, never orange.
 - **Grayscale rule:** human burst reads as LIGHT and spiky (cream/orange are high value); alien burst
@@ -130,6 +135,13 @@ are un-inked) except the big explosion "pop" disc. Fade = alpha 255 -> 0 over th
   arena edge, draw the SAME sprite again at the opposite edge (x +- 1600 and/or y +- 900; corners up
   to 4 copies). Same rotation, same flame, same blink, full opacity: no fade, no ghosting, no outline
   change. Shots and particles near an edge follow the same rule.
+- **Letterbox and arena rim (screens wider than 16:9, e.g. 20:9 phones):** the 16:9 arena is centred and
+  scaled to the screen height; the side bars are filled flat `ink` (#15101F), no stars, no art. The
+  arena gets a 2 dp rim in `hud_hull_empty` (#3B4160), drawn AFTER the world so it sits on top of any
+  ship crossing it. The world layer (stars, star, ships, shots, particles, wrap copies) is clipped to
+  the arena: a ship crossing an edge shows cut cleanly in half on both sides, never spilling into a
+  bar. HUD labels, pips and touch buttons are screen-space and may sit over the bars and the rim.
+  Screen shake moves the world inside the clip; the rim and bars never move.
 
 ## Screens (M2, Canvas shapes + system fonts only)
 | name | hex | use |
@@ -172,6 +184,8 @@ are un-inked) except the big explosion "pop" disc. Fade = alpha 255 -> 0 over th
   radius 16 dp. "PAUSED" header in the title style (smaller, ~8% height). Two stacked pill buttons:
   RESUME (styled as selected, first) and QUIT TO TITLE (unselected style), plus the same sound toggle
   in the panel's top-right corner. Back key = RESUME.
+- **Result screen:** win_text / lose_text headline in the title style; the prompt under it ("TAP TO FLY
+  AGAIN") follows the ALL CAPS rule like every other label.
 - **Transitions:** none required; at most a 0.2 s scrim fade. No sliding panels.
 
 ## Do / don't
