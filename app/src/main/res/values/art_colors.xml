@@ -106,4 +106,6 @@
     <color name="gum_overlay">#B38C8AA0</color>
     <!-- pick screen COUNTER ribbon (warmer gold than the pale selected-pill yellow #FFE08A) -->
     <color name="counter_badge">#FFFFC233</color>
+    <!-- SPECIAL button: one gold segment per special shot left (the blaster ring is the shot cyan) -->
+    <color name="special_ammo">#FFFFC233</color>
 </resources>

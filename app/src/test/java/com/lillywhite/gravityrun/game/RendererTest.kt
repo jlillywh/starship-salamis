@@ -195,14 +195,23 @@ class RendererTest {
         val ringY = (input.cy[TouchControls.Button.FIRE.ordinal] - input.radius * 1.17f * 0.7f).toInt()
         val ringX = (fx + input.radius * 1.17f * 0.71f).toInt()
         assertTrue("hazard orange on the ring", (-4..4).any { d -> bmp.getPixel(ringX + d, ringY + d).let { it == hot || it == hotDim } })
-        // Fixed ammo (Ray Lance): one lit segment per round left; EMPTY when spent
+        // SPECIAL (Ray Lance): one gold segment per shot left in its clip; EMPTY when spent
         s.startRound(com.lillywhite.gravityrun.core.WeaponKind.BEAM)
         val mm = s.match
         mm.human.ammoUsed = 2
+        val gold = ctx.getColor(com.lillywhite.gravityrun.R.color.special_ammo)
+        val sp = TouchControls.Button.SPECIAL.ordinal
+        val sx0 = input.cx[sp].toInt()
+        val sr = input.rad[sp] * 1.17f
         bmp = frame(s, File(app, "build/gallery/fire_ammo.png"))
-        assertTrue("first segments used up (empty track at 12 o'clock)", !near(bmp, cyan))
-        val lowY = (input.cy[TouchControls.Button.FIRE.ordinal] + input.radius * 1.17f).toInt()
-        assertTrue("unused rounds lit", (-4..4).any { d -> bmp.getPixel(fx + d, lowY) == cyan })
+        // first segment (just clockwise of 12 o'clock) used; the one at 6 o'clock still lit
+        val usedA = Math.toRadians(-90.0 + 360.0 / mm.cfg.beamAmmo * 0.5)
+        val ux = (sx0 + sr * kotlin.math.cos(usedA)).toInt(); val uy = (input.cy[sp] + sr * kotlin.math.sin(usedA)).toInt()
+        assertTrue("used segment dark", (-3..3).none { d -> bmp.getPixel(ux + d, uy) == gold })
+        val lowY = (input.cy[sp] + sr).toInt()
+        assertTrue("unused shots lit gold", (-4..4).any { d -> bmp.getPixel(sx0 + d, lowY + d / 2) == gold || bmp.getPixel(sx0 + 12 + d, lowY) == gold })
+        // ...while FIRE still shows the blaster's energy
+        assertTrue("blaster ring", near(bmp, cyan))
         if (save) frame(s, File(root, "previews/fire_button.png"))
         mm.human.ammoUsed = mm.cfg.beamAmmo
         frame(s, File(app, "build/gallery/fire_empty.png"))

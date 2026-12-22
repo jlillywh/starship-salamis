@@ -67,7 +67,8 @@ class Renderer(private val context: Context) {
     private val hudAlien = str(R.string.hud_alien)
     private val hudRecharging = str(R.string.hud_recharging)
     private val fireHint = str(R.string.hud_fire_hint)
-    private val fireHintAmmo = str(R.string.hud_fire_hint_ammo)
+    private val specialHint = str(R.string.hud_special_hint)
+    private val colSpecial = col(R.color.special_ammo)
 
     // M3 weapons: icons, names, descriptions and pick-screen labels, indexed by WeaponKind.PICKABLE order
     private val pickable = WeaponKind.PICKABLE
@@ -77,7 +78,7 @@ class Renderer(private val context: Context) {
     private val nameHuman = arrayOf(str(R.string.weapon_human_glue), str(R.string.weapon_human_seeker), str(R.string.weapon_human_beam), str(R.string.weapon_human_burst))
     private val nameAlien = arrayOf(str(R.string.weapon_alien_glue), str(R.string.weapon_alien_seeker), str(R.string.weapon_alien_beam), str(R.string.weapon_alien_burst))
     private val weaponDesc = arrayOf(str(R.string.weapon_desc_glue), str(R.string.weapon_desc_seeker), str(R.string.weapon_desc_beam), str(R.string.weapon_desc_burst))
-        .mapIndexed { i, d -> Config().ammoOf(WeaponKind.PICKABLE[i]).let { n -> if (n > 0) d + " " + str(R.string.pick_ammo).format(n) else d } }
+        .mapIndexed { i, d -> d + " " + str(R.string.pick_ammo).format(Config().ammoOf(WeaponKind.PICKABLE[i])) }
         .toTypedArray()
     private val hudEmpty = str(R.string.hud_empty)
     /** "STRONG vs <alien weapon>" / "WEAK vs ..." for each human card, made once. */
@@ -767,7 +768,18 @@ class Renderer(private val context: Context) {
         weaponIcon(m.human.weapon, Side.HUMAN)?.let { it.setBounds(hx, top, hx + sz, top + sz); it.draw(c) }
         val ax = (width - pad - h * 4.4f).toInt() - sz
         weaponIcon(m.alien.weapon, Side.ALIEN)?.let { it.setBounds(ax, top, ax + sz, top + sz); it.draw(c) }
+        // ...with the special shots left in its clip
+        text.textSize = h * 0.8f
+        text.textAlign = Paint.Align.LEFT
+        text.color = if (m.ammoLeft(m.human) > 0) colHudHuman else colOverheat
+        c.drawText(ammoText(m.ammoLeft(m.human)), (hx + sz).toFloat() + h * 0.15f, top + sz * 0.85f, text)
+        text.textAlign = Paint.Align.RIGHT
+        text.color = if (m.ammoLeft(m.alien) > 0) colHudAlien else colOverheat
+        c.drawText(ammoText(m.ammoLeft(m.alien)), ax.toFloat() - h * 0.15f, top + sz * 0.85f, text)
     }
+
+    private val ammoTexts = Array(16) { "x$it" }
+    private fun ammoText(n: Int) = if (n in ammoTexts.indices) ammoTexts[n] else "x$n"
 
     private fun weaponIcon(k: WeaponKind, side: Side): Drawable? {
         val i = pickable.indexOf(k)
@@ -889,12 +901,11 @@ class Renderer(private val context: Context) {
         rect.set(r[0], r[1], r[2], r[3])
         fill.color = colHullEmpty
         c.drawRoundRect(rect, corner, corner, fill)
-        val ammo = cfg.ammoOf(s.weapon)
-        val f = if (ammo > 0) m.ammoLeft(s).toFloat() / ammo else (s.energy / cfg.energyMax).toFloat().coerceIn(0f, 1f)
+        val f = (s.energy / cfg.energyMax).toFloat().coerceIn(0f, 1f)
         val right = r[0] + (r[2] - r[0]) * f
         c.save()
         c.clipRect(r[0], r[1], right, r[3])
-        if (s.overheated && ammo == 0) {
+        if (s.overheated) {
             val blink = ((m.time * 4).toInt() % 2 == 0)
             fill.color = if (blink) colOverheat else colOverheatDim
             c.drawRoundRect(rect, corner, corner, fill)
@@ -910,20 +921,12 @@ class Renderer(private val context: Context) {
         // One notch per shot's worth of energy (big bar only): you can count the shots left
         if (big) {
             stroke.color = ink; stroke.strokeWidth = maxOf(1f, bh * 0.12f)
-            if (ammo > 0) {
-                // one cell per round
-                for (i in 1 until ammo) {
-                    val x = r[0] + (r[2] - r[0]) * i / ammo
-                    c.drawLine(x, r[1], x, r[3], stroke)
-                }
-            } else {
-                val cost = cfg.energyCost(s.weapon)
-                var e = cost
-                while (e < cfg.energyMax - 1e-9) {
-                    val x = r[0] + (r[2] - r[0]) * (e / cfg.energyMax).toFloat()
-                    c.drawLine(x, r[1], x, r[3], stroke)
-                    e += cost
-                }
+            val cost = cfg.energyCost(cfg.primary)
+            var e = cost
+            while (e < cfg.energyMax - 1e-9) {
+                val x = r[0] + (r[2] - r[0]) * (e / cfg.energyMax).toFloat()
+                c.drawLine(x, r[1], x, r[3], stroke)
+                e += cost
             }
         }
         stroke.color = ink; stroke.strokeWidth = maxOf(1.5f, bh * (if (big) 0.16f else 0.22f))
@@ -935,13 +938,12 @@ class Renderer(private val context: Context) {
             c.drawRoundRect(rect, corner + dp(3f), corner + dp(3f), stroke)
             stroke.alpha = 255
         }
-        val empty = ammo > 0 && m.ammoLeft(s) == 0
-        if (big && ((s.overheated && ammo == 0) || empty) && s.alive) {
+        if (big && s.overheated && s.alive) {
             text.typeface = condensed; text.textSkewX = 0f
             text.textAlign = Paint.Align.LEFT
             text.textSize = bh * 0.95f
             text.color = colOverheat
-            c.drawText(if (empty) hudEmpty else hudRecharging, r[2] + bh * 0.6f, r[3] - bh * 0.12f, text)
+            c.drawText(hudRecharging, r[2] + bh * 0.6f, r[3] - bh * 0.12f, text)
         }
     }
 
@@ -969,7 +971,7 @@ class Renderer(private val context: Context) {
     private fun drawButtons(c: Canvas, t: TouchControls, s: GameSession) {
         val r = t.radius
         for (b in TouchControls.Button.values()) {
-            if (b == TouchControls.Button.FIRE) { fireButton(c, t, s); continue }
+            if (b == TouchControls.Button.FIRE || b == TouchControls.Button.SPECIAL) { actionButton(c, t, s, b); continue }
             val x = t.cx[b.ordinal]
             val y = t.cy[b.ordinal]
             fill.color = if (t.pressed(b)) colButtonPressed else colButton
@@ -1003,37 +1005,34 @@ class Renderer(private val context: Context) {
                     stroke.strokeWidth = r * 0.16f
                     c.drawLine(x, y + r * 0.2f, x, y + r * 0.55f, stroke)
                 }
-                TouchControls.Button.FIRE -> {
-                    c.save()
-                    c.translate(x, y)
-                    c.scale(r * 0.5f, r * 0.5f)
-                    c.drawPath(burst, fill)
-                    c.restore()
-                }
+                TouchControls.Button.FIRE, TouchControls.Button.SPECIAL -> {} // drawn by actionButton
             }
         }
     }
 
     /**
-     * FIRE (playtest 0.7.1: "I press shoot and it doesn't seem to fire"): the button carries the locked-in
-     * weapon's icon and wears its energy as a ring with one notch per shot. Pressed = sinks and darkens;
-     * a shot = a cream pulse; locked out = hazard-orange ring, dimmed icon and RECHARGING across it;
-     * a press that can't fire = an orange flash and a shake; ready again = a cream pulse. For the first
-     * seconds of a round a label names the weapon above it.
+     * FIRE and SPECIAL (playtest 0.7.1: "I press shoot and it doesn't seem to fire"; CEO 2026-12-22: a
+     * blaster that recharges plus a special with a fixed clip). FIRE wears the blaster's energy as a ring
+     * (one notch per shot): locked out = hazard orange, dimmed and RECHARGING. SPECIAL carries the picked
+     * weapon's icon and one ring segment per shot left: spent = EMPTY. Both sink when pressed, pulse on a
+     * shot, and flash orange and shake on a press that can't fire. For the first seconds of a round a label
+     * says what each does.
      */
-    private fun fireButton(c: Canvas, t: TouchControls, s: GameSession) {
+    private fun actionButton(c: Canvas, t: TouchControls, s: GameSession, b: TouchControls.Button) {
         val m = s.match
         val h = m.human
         val cfg = m.cfg
-        val r = t.radius
-        val pressed = t.pressed(TouchControls.Button.FIRE)
-        val shakeX = if (s.dudFlash > 0) (sin(m.time * 90.0) * r * 0.07 * s.dudFlash / GameSession.DUD_FLASH).toFloat() else 0f
-        val x = t.cx[TouchControls.Button.FIRE.ordinal] + shakeX
-        val y = t.cy[TouchControls.Button.FIRE.ordinal]
+        val special = b == TouchControls.Button.SPECIAL
+        val r = t.rad[b.ordinal]
+        val pressed = t.pressed(b)
+        val dud = if (special) s.specialDudFlash else s.dudFlash
+        val shakeX = if (dud > 0) (sin(m.time * 90.0) * r * 0.07 * dud / GameSession.DUD_FLASH).toFloat() else 0f
+        val x = t.cx[b.ordinal] + shakeX
+        val y = t.cy[b.ordinal]
         val br = if (pressed) r * 0.93f else r
-        val empty = cfg.usesAmmo(h.weapon) && m.ammoLeft(h) == 0
-        val locked = h.overheated && !cfg.usesAmmo(h.weapon)
-        // Energy ring (or ammo segments) around the button
+        val empty = special && m.ammoLeft(h) == 0
+        val locked = !special && h.overheated
+        // The ring: blaster energy, or one segment per special shot left
         val ringR = r * 1.17f
         val ringW = r * 0.15f
         arc.set(x - ringR, y - ringR, x + ringR, y + ringR)
@@ -1041,14 +1040,13 @@ class Renderer(private val context: Context) {
         c.drawCircle(x, y, ringR, stroke)
         stroke.color = colHullEmpty; stroke.strokeWidth = ringW
         c.drawCircle(x, y, ringR, stroke)
-        val ammo = cfg.ammoOf(h.weapon)
-        if (ammo > 0) {
-            // Fixed ammo: one segment per round, lit while unused, used up clockwise from 12 o'clock
+        if (special) {
+            val ammo = cfg.ammoOf(h.weapon)
             val left = m.ammoLeft(h)
-            val seg = 360f / ammo
+            val seg = 360f / ammo.coerceAtLeast(1)
             for (i in 0 until ammo) {
-                stroke.color = if (i >= ammo - left) colHumanShot else colHullEmpty
-                c.drawArc(arc, -90f + i * seg + 4f, seg - 8f, false, stroke)
+                stroke.color = if (i >= ammo - left) colSpecial else colHullEmpty
+                c.drawArc(arc, -90f + i * seg + 5f, seg - 10f, false, stroke)
             }
         } else {
             val f = (h.energy / cfg.energyMax).toFloat().coerceIn(0f, 1f)
@@ -1056,7 +1054,7 @@ class Renderer(private val context: Context) {
             c.drawArc(arc, -90f, 360f * f, false, stroke)
             // One notch per shot's worth (count your shots without looking at the HUD)
             stroke.color = ink; stroke.strokeWidth = maxOf(1.5f, r * 0.04f)
-            val cost = cfg.energyCost(h.weapon)
+            val cost = cfg.energyCost(cfg.primary)
             var e = cost
             while (e < cfg.energyMax - 1e-9) {
                 val a = (-PI / 2 + 2 * PI * e / cfg.energyMax).toFloat()
@@ -1064,67 +1062,71 @@ class Renderer(private val context: Context) {
                 e += cost
             }
         }
-        // The button itself, with the weapon's icon
+        // The button itself: the blaster's starburst, or the special's icon
         fill.color = if (pressed) colButtonPressed else colButton
         c.drawCircle(x, y, br, fill)
         stroke.color = colButtonInk; stroke.strokeWidth = r * 0.07f
         c.drawCircle(x, y, br, stroke)
-        val icon = weaponIcon(h.weapon, Side.HUMAN)
+        val icon = if (special) weaponIcon(h.weapon, Side.HUMAN) else null
         if (icon != null) {
-            val half = (br * 0.62f).toInt()
+            val half = (br * 0.66f).toInt()
             icon.setBounds((x - half).toInt(), (y - half).toInt(), (x + half).toInt(), (y + half).toInt())
-            icon.alpha = if (locked || empty) 90 else 255
+            icon.alpha = if (empty) 90 else 255
             icon.draw(c)
             icon.alpha = 255
         } else {
             fill.color = colButtonInk
+            if (locked) fill.alpha = 90
             c.save(); c.translate(x, y); c.scale(br * 0.5f, br * 0.5f); c.drawPath(burst, fill); c.restore()
+            fill.alpha = 255
         }
         // Just fired: a cream pulse racing outwards
-        val since = cfg.cooldownOf(h.weapon) - h.cooldown
-        if (h.cooldown > 0 && since < SHOT_PULSE) {
+        val cd = if (special) h.specialCooldown else h.cooldown
+        val since = cfg.cooldownOf(if (special) h.weapon else cfg.primary) - cd
+        if (cd > 0 && since < SHOT_PULSE) {
             val k = (since / SHOT_PULSE).toFloat()
             stroke.color = colTagline; stroke.alpha = ((1 - k) * 255).toInt(); stroke.strokeWidth = r * 0.1f
             c.drawCircle(x, y, ringR + r * 0.1f + r * 0.35f * k, stroke)
             stroke.alpha = 255
         }
-        // Ready again after a lockout: the same pulse, slower
-        if (h.sinceReady < READY_FLASH) {
+        // Blaster ready again after a lockout: the same pulse, slower
+        if (!special && h.sinceReady < READY_FLASH) {
             val k = (h.sinceReady / READY_FLASH).toFloat()
             stroke.color = colTagline; stroke.alpha = ((1 - k) * 255).toInt(); stroke.strokeWidth = r * 0.12f
             c.drawCircle(x, y, ringR + r * 0.45f * k, stroke)
             stroke.alpha = 255
         }
         // A press that couldn't fire: an orange flash on the ring
-        if (s.dudFlash > 0) {
-            stroke.color = colOverheat; stroke.alpha = (255 * s.dudFlash / GameSession.DUD_FLASH).toInt(); stroke.strokeWidth = ringW * 1.3f
+        if (dud > 0) {
+            stroke.color = colOverheat; stroke.alpha = (255 * dud / GameSession.DUD_FLASH).toInt(); stroke.strokeWidth = ringW * 1.3f
             c.drawCircle(x, y, ringR, stroke)
             stroke.alpha = 255
         }
         if ((locked || empty) && h.alive) {
-            // RECHARGING (or EMPTY) on an ink plate across the button
+            // RECHARGING / EMPTY on an ink plate across the button
             val word = if (empty) hudEmpty else hudRecharging
             text.typeface = condensed; text.textSkewX = 0f; text.textAlign = Paint.Align.CENTER
-            text.textSize = r * 0.3f
+            text.textSize = minOf(r * 0.3f, t.radius * 0.26f)
             val tw = text.measureText(word)
-            rect.set(x - tw / 2 - r * 0.1f, y - r * 0.2f, x + tw / 2 + r * 0.1f, y + r * 0.2f)
+            rect.set(x - tw / 2 - r * 0.1f, y - text.textSize * 0.7f, x + tw / 2 + r * 0.1f, y + text.textSize * 0.7f)
             fill.color = ink; c.drawRoundRect(rect, r * 0.08f, r * 0.08f, fill)
             text.color = colOverheat
-            c.drawText(word, x, y + r * 0.1f, text)
+            c.drawText(word, x, y + text.textSize * 0.35f, text)
         }
-        // Round start: name the weapon above the button
+        // Round start: say what the button does, to its left
         if (m.time < FIRE_HINT_TIME && m.outcome == Outcome.PLAYING) {
-            val i = WeaponKind.PICKABLE.indexOf(h.weapon)
-            val name = if (i >= 0) nameHuman[i] else ""
-            val a = (255 * (1 - ((m.time - (FIRE_HINT_TIME - 1)) .coerceAtLeast(0.0)))).toInt().coerceIn(0, 255)
+            val hint = if (special) {
+                val i = WeaponKind.PICKABLE.indexOf(h.weapon)
+                specialHint.format(if (i >= 0) nameHuman[i] else "", cfg.ammoOf(h.weapon))
+            } else fireHint
+            val a = (255 * (1 - ((m.time - (FIRE_HINT_TIME - 1)).coerceAtLeast(0.0)))).toInt().coerceIn(0, 255)
             text.typeface = condensed; text.textSkewX = 0f; text.textAlign = Paint.Align.RIGHT
-            text.textSize = r * 0.32f
-            val n = cfg.ammoOf(h.weapon)
-            val hint = if (n > 0) fireHintAmmo.format(name, n) else fireHint.format(name)
-            val tx = t.cx[TouchControls.Button.FIRE.ordinal] + r
-            val ty = y - ringR - r * 0.35f
+            text.textSize = t.radius * 0.3f
+            // FIRE's label goes above THRUST (FIRE has THRUST beside it); SPECIAL's to its left
+            val tx = if (special) t.cx[b.ordinal] - ringR - t.radius * 0.25f else t.cx[TouchControls.Button.THRUST.ordinal] + t.radius
+            val ty = if (special) y + text.textSize * 0.35f else t.cy[TouchControls.Button.THRUST.ordinal] - t.radius * 1.45f
             val tw = text.measureText(hint)
-            rect.set(tx - tw - r * 0.15f, ty - r * 0.34f, tx + r * 0.15f, ty + r * 0.12f)
+            rect.set(tx - tw - r * 0.15f, ty - text.textSize * 1.05f, tx + r * 0.15f, ty + text.textSize * 0.38f)
             fill.color = ink; fill.alpha = a * 200 / 255; c.drawRoundRect(rect, r * 0.1f, r * 0.1f, fill); fill.alpha = 255
             text.color = colTagline; text.alpha = a
             c.drawText(hint, tx, ty, text)

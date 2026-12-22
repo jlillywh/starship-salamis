@@ -62,41 +62,42 @@ data class Config(
     /** M3 weapons: every weapon number (see [WeaponStats]). */
     val weapons: WeaponStats = WeaponStats(),
     /**
-     * Fixed ammo for the heavy weapons (CEO, 2026-12-22): this many shots per round, NO recharge and no energy
-     * cost; the light weapons (gum, bolt) keep the energy bar. A kill takes 5 hull: 3 seeker hits (2 damage
-     * each) or 5 beam or ring hits, so each count allows a few misses but not a spray.
+     * Every ship has two weapons (CEO, 2026-12-22: "regular ammo reloads, big-weapon ammo doesn't"): the
+     * [primary] blaster on FIRE, on the recharging energy bar, and the special picked for the round on
+     * SPECIAL, with a fixed clip of this many shots, no reload, refilled each new round. The blaster always
+     * works, so a round never stalls with both sides empty; the clip is a few decisive shots to spend wisely.
      */
-    val seekerAmmo: Int = 4,
-    val beamAmmo: Int = 7,
-    val burstAmmo: Int = 7,
+    val primary: WeaponKind = WeaponKind.BOLT,
+    val glueAmmo: Int = 6,
+    val seekerAmmo: Int = 3,
+    val beamAmmo: Int = 5,
+    val burstAmmo: Int = 5,
 
     /** CPU skill tuning per level (see [AiSkill]); Cadet = Easy, Pilot = Normal, Ace = Hard. */
     val aiCadet: AiSkill = AiSkill(
         thinkInterval = 0.15, fireTolerance = 0.12, lookAhead = 1.4, caution = 64.0, aimNoise = 0.3,
         fireInterval = 2.2, reactionMin = 0.5, reactionMax = 0.8, leadsTarget = false, rangeFraction = 0.65,
-        energyFloor = 0.6,
+        energyFloor = 0.6, specialInterval = 8.0,
     ),
     val aiPilot: AiSkill = AiSkill(
         thinkInterval = 0.15, fireTolerance = 0.10, lookAhead = 1.4, caution = 64.0, aimNoise = 0.08,
         fireInterval = 1.0, reactionMin = 0.25, reactionMax = 0.4, leadsTarget = true, rangeFraction = 1.0,
-        energyFloor = 0.3,
+        energyFloor = 0.3, specialInterval = 3.0,
     ),
     val aiAce: AiSkill = AiSkill(
         thinkInterval = 0.05, fireTolerance = 0.05, lookAhead = 1.8, caution = 72.0, aimNoise = 0.02,
         fireInterval = 0.0, reactionMin = 0.0, reactionMax = 0.0, leadsTarget = true, rangeFraction = 1.0,
-        energyFloor = 0.0,
+        energyFloor = 0.0, specialInterval = 1.0,
     ),
 ) {
-    /** Shots per round for [k], or 0 if it runs on weapon energy instead. */
+    /** Special shots per round for [k] (0 for the blaster, which runs on energy). */
     fun ammoOf(k: WeaponKind): Int = when (k) {
+        WeaponKind.GLUE -> glueAmmo
         WeaponKind.SEEKER -> seekerAmmo
         WeaponKind.BEAM -> beamAmmo
         WeaponKind.BURST -> burstAmmo
-        WeaponKind.BOLT, WeaponKind.GLUE -> 0
+        WeaponKind.BOLT -> 0
     }
-
-    /** True if [k] has fixed ammo (and no energy cost). */
-    fun usesAmmo(k: WeaponKind) = ammoOf(k) > 0
 
     fun skill(level: AiLevel): AiSkill = when (level) {
         AiLevel.CADET -> aiCadet
@@ -134,4 +135,6 @@ data class AiSkill(
     val rangeFraction: Double,
     /** Lazy spender: fires only with at least this fraction of a full energy bar. */
     val energyFloor: Double,
+    /** Least time (s) between two uses of its special (Easy rarely uses it). */
+    val specialInterval: Double,
 )

@@ -25,7 +25,7 @@ class WeaponsTest {
 
     private fun run(m: Match, seconds: Double, each: () -> Unit = {}) = repeat((seconds / cfg.dt).toInt()) { each(); m.step() }
 
-    private fun arm(@Suppress("UNUSED_PARAMETER") m: Match, s: Ship, k: WeaponKind) { s.weapon = k; s.energy = cfg.energyMax; s.overheated = false; s.cooldown = 0.0; s.ammoUsed = 0 }
+    private fun arm(@Suppress("UNUSED_PARAMETER") m: Match, s: Ship, k: WeaponKind) { s.weapon = k; s.energy = cfg.energyMax; s.overheated = false; s.cooldown = 0.0; s.specialCooldown = 0.0; s.ammoUsed = 0 }
 
     @Test
     fun counterWebIsAFourCycleWithOneStrongAndOneWeakEach() {
@@ -52,17 +52,21 @@ class WeaponsTest {
     }
 
     @Test
-    fun energyWeaponsPayTheirEnergyAndPauseAndLockOutWhenDry() {
-        for (k in listOf(WeaponKind.BOLT, WeaponKind.GLUE)) {
-            assertFalse(cfg.usesAmmo(k))
+    fun blasterPaysItsEnergyAndPauseAndLocksOutWhenDry() {
+        // Every ship's regular weapon (FIRE), whatever special it carries
+        for (special in WeaponKind.PICKABLE) {
+            val k = cfg.primary
+            assertEquals(0, cfg.ammoOf(k))
             val m = space(ax = 4000.0) // foe far away
-            arm(m, m.human, k)
-            assertTrue("$k fires", m.fire(m.human))
-            assertEquals("$k cost", cfg.energyMax - cfg.energyCost(k), m.human.energy, 1e-9)
-            assertEquals("$k pause", cfg.cooldownOf(k), m.human.cooldown, 1e-9)
+            arm(m, m.human, special)
+            assertTrue("blaster fires", m.fire(m.human))
+            assertEquals(WeaponKind.BOLT, m.shots.first { it.active }.kind)
+            assertEquals("cost", cfg.energyMax - cfg.energyCost(k), m.human.energy, 1e-9)
+            assertEquals("pause", cfg.cooldownOf(k), m.human.cooldown, 1e-9)
+            assertEquals("the special's clip is untouched", cfg.ammoOf(special), m.ammoLeft(m.human))
             m.human.controls.fire = true
             m.step()
-            assertEquals("$k: not again before its pause", 0, m.events.count(EventType.FIRE))
+            assertEquals("not again before its pause", 0, m.events.count(EventType.FIRE))
             m.human.controls.fire = false
             // Keep firing (skipping the pause, clearing projectiles) until it locks out
             var n = 1
@@ -71,37 +75,42 @@ class WeaponsTest {
                 m.shots.forEach { it.active = false }
                 assertTrue(m.fire(m.human)); n++
             }
-            assertTrue("$k locks out when dry", m.human.overheated)
+            assertTrue("locks out when dry", m.human.overheated)
             m.human.cooldown = 0.0
-            assertFalse("$k: locked", m.fire(m.human))
-            assertEquals("$k: shots from a full bar", (cfg.energyMax / cfg.energyCost(k)).toInt(), n)
+            assertFalse("locked", m.fire(m.human))
+            assertEquals("shots from a full bar", (cfg.energyMax / cfg.energyCost(k)).toInt(), n)
+            // ...and it reloads: the bar refills and the blaster works again
+            repeat((5.0 / cfg.dt).toInt()) { m.step() }
+            assertFalse(m.human.overheated)
+            assertTrue("regular ammo reloads", m.fire(m.human))
         }
     }
 
     @Test
-    fun heavyWeaponsHaveFixedAmmoWithNoRechargeAndNoEnergyCost() {
-        // CEO 2026-12-22: Gravity Hound, Ray Lance and Jolt Ring get a fixed count per round
-        for (k in listOf(WeaponKind.SEEKER, WeaponKind.BEAM, WeaponKind.BURST)) {
+    fun specialsHaveAFixedClipWithNoReloadAndNoEnergyCost() {
+        // CEO 2026-12-22: "regular ammo reloads, big-weapon ammo doesn't"
+        for (k in WeaponKind.PICKABLE) {
             val m = space(ax = 4000.0)
             arm(m, m.human, k)
             val n = cfg.ammoOf(k)
             assertTrue("$k has a sensible count", n in 3..8)
             assertEquals(n, m.ammoLeft(m.human))
             for (i in 1..n) {
-                m.human.cooldown = 0.0
+                m.human.specialCooldown = 0.0
                 m.shots.forEach { it.active = false }
-                assertTrue("$k shot $i fires", m.fire(m.human))
+                assertTrue("$k shot $i fires", m.fireSpecial(m.human))
                 assertEquals("$k count goes down", n - i, m.ammoLeft(m.human))
                 assertEquals("$k costs no energy", cfg.energyMax, m.human.energy, 1e-9)
-                assertFalse("$k never locks out", m.human.overheated)
-                assertEquals("$k keeps its pause", cfg.cooldownOf(k), m.human.cooldown, 1e-9)
+                assertEquals("$k keeps its own pause", cfg.cooldownOf(k), m.human.specialCooldown, 1e-9)
+                assertEquals("$k leaves the blaster ready", 0.0, m.human.cooldown, 1e-9)
             }
-            m.human.cooldown = 0.0
-            assertFalse("$k: empty", m.fire(m.human))
-            assertTrue(m.fireBlocked(m.human))
-            // No regen: a long wait brings nothing back
+            m.human.specialCooldown = 0.0
+            assertFalse("$k: empty", m.fireSpecial(m.human))
+            assertTrue(m.specialBlocked(m.human))
+            assertFalse("the blaster still works", m.fireBlocked(m.human))
+            // No reload: a long wait brings nothing back
             repeat((20.0 / cfg.dt).toInt()) { m.step() }
-            assertEquals("$k: no recharge", 0, m.ammoLeft(m.human))
+            assertEquals("$k: no reload", 0, m.ammoLeft(m.human))
             // A new round refills it
             m.reset()
             assertEquals("$k: refilled each round", n, m.ammoLeft(m.human))
@@ -109,18 +118,22 @@ class WeaponsTest {
     }
 
     @Test
-    fun heavyWeaponsFireOncePerPressAndRememberAPressDuringThePause() {
+    fun specialFiresOncePerPressAndRemembersAPressDuringItsPause() {
         val m = space(ax = 4000.0)
         arm(m, m.human, WeaponKind.BEAM)
+        m.human.controls.special = true
         m.human.controls.fire = true
-        repeat((3.0 / cfg.dt).toInt()) { m.step() }
-        assertEquals("holding FIRE spends one round, not the clip", cfg.beamAmmo - 1, m.ammoLeft(m.human))
+        var bolts = 0
+        repeat((3.0 / cfg.dt).toInt()) { m.step(); bolts += m.events.count(EventType.FIRE) }
+        assertEquals("holding SPECIAL spends one round, not the clip", cfg.beamAmmo - 1, m.ammoLeft(m.human))
+        assertTrue("FIRE held alongside keeps the blaster going ($bolts)", bolts >= 3)
+        m.human.controls.fire = false
         // Release, then press again inside the pause: it fires as soon as the pause ends
-        m.human.controls.fire = false; m.step()
-        m.human.controls.fire = true; m.step() // fires (pause long over)
+        m.human.controls.special = false; m.step()
+        m.human.controls.special = true; m.step() // fires (pause long over)
         assertEquals(cfg.beamAmmo - 2, m.ammoLeft(m.human))
-        m.human.controls.fire = false; m.step()
-        m.human.controls.fire = true; m.step() // pressed during the pause
+        m.human.controls.special = false; m.step()
+        m.human.controls.special = true; m.step() // pressed during the pause
         assertEquals(cfg.beamAmmo - 2, m.ammoLeft(m.human))
         repeat((cfg.cooldownOf(WeaponKind.BEAM) / cfg.dt).toInt() + 2) { m.step() }
         assertEquals("the remembered press fires when the pause ends", cfg.beamAmmo - 3, m.ammoLeft(m.human))
@@ -130,7 +143,7 @@ class WeaponsTest {
     fun glueGumsTheTargetsThrustForAWhile() {
         val m = space(ax = 1300.0) // 300 u ahead
         arm(m, m.human, WeaponKind.GLUE)
-        assertTrue(m.fire(m.human))
+        assertTrue(m.fireSpecial(m.human))
         var hits = 0
         var t = 0.0
         while (hits == 0 && t < 3.0) { m.step(); t += cfg.dt; hits += m.events.count(EventType.HIT) }
@@ -156,7 +169,7 @@ class WeaponsTest {
         val m = space(ax = 1700.0, ay = 1500.0) // foe ahead-right, well off the nose line
         arm(m, m.human, WeaponKind.SEEKER)
         m.human.heading = -PI / 2 // nose pointing away (up)
-        assertTrue(m.fire(m.human))
+        assertTrue(m.fireSpecial(m.human))
         val seeker = m.shots.first { it.active }
         assertEquals(WeaponKind.SEEKER, seeker.kind)
         var t = 0.0
@@ -177,7 +190,7 @@ class WeaponsTest {
             m.alien.alive = false
             arm(m, m.human, WeaponKind.SEEKER)
             m.human.heading = 0.0
-            m.fire(m.human)
+            m.fireSpecial(m.human)
             val s = m.shots.first { it.active }
             run(m, 1.6)
             return s.x to s.y
@@ -192,20 +205,20 @@ class WeaponsTest {
     fun beamHitsInstantlyInRangeButNotBeyondOrThroughAPlanet() {
         val m = space(ax = 1000.0 + w.beamRange - 50)
         arm(m, m.human, WeaponKind.BEAM)
-        assertTrue(m.fire(m.human))
+        assertTrue(m.fireSpecial(m.human))
         assertEquals("instant: hit this very step", cfg.hull - w.beamDamage, m.alien.hull)
         assertTrue("drawn up to the hull", m.human.beamLength < w.beamRange && m.human.beamShow > 0)
 
         val far = space(ax = 1000.0 + w.beamRange + 80)
         arm(far, far.human, WeaponKind.BEAM)
-        far.fire(far.human)
+        far.fireSpecial(far.human)
         assertEquals("out of range", cfg.hull, far.alien.hull)
 
         val rock = Planet(1200.0, 1000.0, 40.0, 1.0, PlanetLook.ROCK)
         val blocked = Match(cfg, Arena("B", listOf(rock), SpawnSpec.At(1000.0, 1000.0, 0.0, 0.0), SpawnSpec.At(1350.0, 1000.0, 0.0, 0.0)))
         blocked.human.heading = 0.0
         arm(blocked, blocked.human, WeaponKind.BEAM)
-        blocked.fire(blocked.human)
+        blocked.fireSpecial(blocked.human)
         assertEquals("a planet stops the beam", cfg.hull, blocked.alien.hull)
         assertEquals(1200.0 - 40.0 - 1000.0, blocked.human.beamLength, 7.0)
     }
@@ -215,12 +228,12 @@ class WeaponsTest {
         val m = space(ax = 3000.0)
         arm(m, m.alien, WeaponKind.SEEKER)
         m.alien.heading = PI
-        m.fire(m.alien)
+        m.fireSpecial(m.alien)
         val seeker = m.shots.first { it.active }
         // Put the incoming seeker on the human's beam line, 250 u ahead
         seeker.x = 1250.0; seeker.y = 1000.0
         arm(m, m.human, WeaponKind.BEAM)
-        m.fire(m.human)
+        m.fireSpecial(m.human)
         assertFalse("seeker burned", seeker.active)
         assertEquals(1, m.events.count(EventType.ABSORBED))
     }
@@ -229,13 +242,13 @@ class WeaponsTest {
     fun burstShovesAndDamagesAFoeInsideTheRingOnly() {
         val m = space(ax = 1000.0 + w.burstRadius - 40)
         arm(m, m.human, WeaponKind.BURST)
-        assertTrue(m.fire(m.human))
+        assertTrue(m.fireSpecial(m.human))
         assertEquals(cfg.hull - w.burstDamage, m.alien.hull)
         assertTrue("shoved straight away (${m.alien.vx})", m.alien.vx >= w.burstPush - 1e-6 && abs(m.alien.vy) < 1e-6)
 
         val out = space(ax = 1000.0 + w.burstRadius + cfg.shipRadius + 30)
         arm(out, out.human, WeaponKind.BURST)
-        out.fire(out.human)
+        out.fireSpecial(out.human)
         assertEquals("outside the ring: untouched", cfg.hull, out.alien.hull)
         assertEquals(0.0, out.alien.vx, 0.0)
     }
@@ -245,15 +258,15 @@ class WeaponsTest {
         val m = space(ax = 2400.0)
         arm(m, m.alien, WeaponKind.GLUE)
         m.alien.heading = PI
-        m.fire(m.alien)
+        m.fireSpecial(m.alien)
         val blob = m.shots.first { it.active }
         blob.x = 1150.0; blob.y = 1000.0 // inside the human's ring
         arm(m, m.alien, WeaponKind.SEEKER)
-        m.fire(m.alien)
+        m.fireSpecial(m.alien)
         val seeker = m.shots.first { it.active && it.kind == WeaponKind.SEEKER }
         seeker.x = 1100.0; seeker.y = 1100.0; seeker.vx = -300.0; seeker.vy = -300.0; seeker.heading = atan2(-1.0, -1.0)
         arm(m, m.human, WeaponKind.BURST)
-        m.fire(m.human)
+        m.fireSpecial(m.human)
         assertFalse("glue popped", blob.active)
         assertTrue("seeker survives", seeker.active)
         val away = (seeker.vx * 100 + seeker.vy * 100) / hypot(100.0, 100.0)

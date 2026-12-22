@@ -109,6 +109,7 @@ class MainActivity : Activity() {
         KeyEvent.KEYCODE_D, KeyEvent.KEYCODE_DPAD_RIGHT -> TouchControls.Button.RIGHT
         KeyEvent.KEYCODE_W, KeyEvent.KEYCODE_DPAD_UP -> TouchControls.Button.THRUST
         KeyEvent.KEYCODE_SPACE -> TouchControls.Button.FIRE
+        KeyEvent.KEYCODE_E, KeyEvent.KEYCODE_SHIFT_LEFT -> TouchControls.Button.SPECIAL
         else -> null
     }
 

@@ -13,10 +13,13 @@ class Controls {
     /** -1 = counter-clockwise (heading decreasing), 0, +1 = clockwise (heading increasing). */
     var turn = 0
     var thrust = false
+    /** FIRE: the ship's regular blaster (hold = auto-fire on the energy bar). */
     var fire = false
+    /** SPECIAL: the weapon picked for the round (fixed clip, one shot per press). */
+    var special = false
 
-    fun clear() { turn = 0; thrust = false; fire = false }
-    fun set(other: Controls) { turn = other.turn; thrust = other.thrust; fire = other.fire }
+    fun clear() { turn = 0; thrust = false; fire = false; special = false }
+    fun set(other: Controls) { turn = other.turn; thrust = other.thrust; fire = other.fire; special = other.special }
 }
 
 class Ship(val side: Side) : Body() {
@@ -29,9 +32,11 @@ class Ship(val side: Side) : Body() {
     var energy = 0.0
     /** Heavy-weapon shots used this round (see [Config.ammoOf]); reset with the round, never regenerates. */
     var ammoUsed = 0
-    /** Fire button state last step, and a pending one-shot trigger (ammo weapons). */
-    var fireWasDown = false
+    /** SPECIAL button state last step, and a pending one-shot trigger. */
+    var specialWasDown = false
     var trigger = false
+    /** Pause left before the special can fire again (the blaster has its own [cooldown]). */
+    var specialCooldown = 0.0
     /** Locked out: ran dry, can't fire until [energy] is full again. */
     var overheated = false
     /** Seconds since the blaster came back from a lockout (for the HUD's "ready" flash). */
@@ -82,7 +87,7 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
     val physics = Physics(cfg, arena)
     val human = Ship(Side.HUMAN)
     val alien = Ship(Side.ALIEN)
-    val shots = Array(2 * maxOf(cfg.maxShotsPerShip, cfg.weapons.glueMaxLive, cfg.weapons.seekerMaxLive)) { Shot() }
+    val shots = Array(2 * (cfg.maxShotsPerShip + maxOf(cfg.weapons.glueMaxLive, cfg.weapons.seekerMaxLive))) { Shot() }
     var outcome = Outcome.PLAYING
         private set
     /** Simulated seconds since the round started, and since it ended. */
@@ -112,8 +117,9 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         s.cooldown = 0.0
         s.energy = cfg.energyMax
         s.ammoUsed = 0
-        s.fireWasDown = false
+        s.specialWasDown = false
         s.trigger = false
+        s.specialCooldown = 0.0
         s.overheated = false
         s.sinceReady = 99.0
         s.ramTimer = 0.0
@@ -159,6 +165,7 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         val ty = if (c.thrust) sin(s.heading) * power else 0.0
         physics.step(s, dt, tx, ty)
         s.cooldown = (s.cooldown - dt).coerceAtLeast(0.0)
+        s.specialCooldown = (s.specialCooldown - dt).coerceAtLeast(0.0)
         s.energy = (s.energy + cfg.energyRecharge * dt).coerceAtMost(cfg.energyMax)
         s.sinceReady += dt
         if (s.overheated && s.energy >= cfg.energyMax) {
@@ -171,15 +178,14 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         s.gummed = (s.gummed - dt).coerceAtLeast(0.0)
         s.beamShow = (s.beamShow - dt).coerceAtLeast(0.0)
         s.sinceBurst += dt
-        // Ammo weapons are one shot per press (holding must not empty a fixed clip); a press made during the
-        // short pause between shots is remembered and fires when the pause ends
-        val want = if (cfg.usesAmmo(s.weapon)) {
-            if (c.fire && !s.fireWasDown) s.trigger = true
-            if (!c.fire) s.trigger = false
-            s.trigger
-        } else c.fire
-        s.fireWasDown = c.fire
-        if (want && s.cooldown == 0.0 && outcome == Outcome.PLAYING) { fire(s); s.trigger = false }
+        // FIRE: the blaster, held = auto-fire on the energy bar
+        if (c.fire && s.cooldown == 0.0 && outcome == Outcome.PLAYING) fire(s)
+        // SPECIAL: one shot per press (holding must not empty a fixed clip); a press made during the special's
+        // pause is remembered and fires when the pause ends
+        if (c.special && !s.specialWasDown) s.trigger = true
+        if (!c.special) s.trigger = false
+        s.specialWasDown = c.special
+        if (s.trigger && s.specialCooldown == 0.0 && outcome == Outcome.PLAYING) { fireSpecial(s); s.trigger = false }
         // Touching any planet's surface is a crash
         if (physics.planetAt(s.x, s.y, cfg.shipRadius * 0.5) >= 0) {
             s.hull = 0
@@ -188,60 +194,67 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         }
     }
 
-    /** Heavy-weapon shots [s] has left this round (0 for energy weapons). */
+    /** Special shots [s] has left this round (its clip never reloads; a new round refills it). */
     fun ammoLeft(s: Ship) = (cfg.ammoOf(s.weapon) - s.ammoUsed).coerceAtLeast(0)
 
-    /**
-     * True if [s] can pay for a shot (the cooldown is checked separately): ammo weapons need a round left;
-     * energy weapons need the energy and no lockout.
-     */
-    fun canAfford(s: Ship) =
-        if (cfg.usesAmmo(s.weapon)) ammoLeft(s) > 0
-        else !s.overheated && s.energy >= cfg.energyCost(s.weapon) - 1e-9
+    /** True if [s]'s blaster has the energy for a shot and isn't locked out (the cooldown is checked separately). */
+    fun canAfford(s: Ship) = !s.overheated && s.energy >= cfg.energyCost(cfg.primary) - 1e-9
 
-    /** True if firing now would leave [s] locked out (energy weapons) or empty (ammo weapons). */
+    /** True if firing the blaster now would leave [s] locked out (its last shot before the bar must refill). */
     fun lastShot(s: Ship): Boolean {
-        if (cfg.usesAmmo(s.weapon)) return ammoLeft(s) == 1
-        val cost = cfg.energyCost(s.weapon)
+        val cost = cfg.energyCost(cfg.primary)
         return canAfford(s) && s.energy - cost < cost - 1e-9
     }
 
-    /**
-     * Uses [s]'s weapon (bolt/glue/seeker: a projectile from the nose; beam and burst: instant) and pays its
-     * energy. Returns false if the ship is locked out, short of energy, or all its projectile slots are busy.
-     */
-    /** Projectiles [s] has in flight. */
-    fun liveShots(s: Ship): Int = shots.count { it.active && it.owner == s.side }
+    /** Projectiles of kind [k] that [s] has in flight. */
+    fun liveShots(s: Ship, k: WeaponKind): Int = shots.count { it.active && it.owner == s.side && it.kind == k }
+
+    private fun capped(s: Ship, k: WeaponKind) =
+        k != WeaponKind.BEAM && k != WeaponKind.BURST && liveShots(s, k) >= cfg.maxLive(k)
 
     /**
-     * True if pressing fire now would do nothing until something clears: locked out, short of energy, or every
-     * projectile slot busy. The short pause between shots doesn't count: a held button fires as soon as it ends.
+     * True if pressing FIRE now would do nothing until something clears: locked out, short of energy, or every
+     * blaster bolt in flight. The short pause between shots doesn't count: a held button fires when it ends.
      */
-    fun fireBlocked(s: Ship): Boolean = !canAfford(s) ||
-        (s.weapon != WeaponKind.BEAM && s.weapon != WeaponKind.BURST && liveShots(s) >= cfg.maxLive(s.weapon))
+    fun fireBlocked(s: Ship): Boolean = !canAfford(s) || capped(s, cfg.primary)
 
+    /** True if pressing SPECIAL now would do nothing until something clears: the clip is empty or every special projectile is out. */
+    fun specialBlocked(s: Ship): Boolean = ammoLeft(s) == 0 || capped(s, s.weapon)
+
+    /** Fires [s]'s blaster and pays its energy. False if locked out, short of energy, or every bolt is out. */
     fun fire(s: Ship): Boolean {
         if (!canAfford(s)) return false
-        val ok = when (s.weapon) {
-            WeaponKind.BEAM -> { beam(s); true }
-            WeaponKind.BURST -> { burst(s); true }
-            else -> launch(s)
-        }
-        if (!ok) return false
-        s.cooldown = cfg.cooldownOf(s.weapon)
-        if (cfg.usesAmmo(s.weapon)) { s.ammoUsed++; return true }
-        val cost = cfg.energyCost(s.weapon)
+        val k = cfg.primary
+        if (!launch(s, k, EventType.FIRE)) return false
+        s.cooldown = cfg.cooldownOf(k)
+        val cost = cfg.energyCost(k)
         s.energy -= cost
         if (s.energy < cost - 1e-9) s.overheated = true
         return true
     }
 
-    private fun launch(s: Ship): Boolean {
-        val k = s.weapon
+    /**
+     * Uses [s]'s special (glue/seeker: a projectile from the nose; beam and burst: instant) and spends one round
+     * of its clip. False if the clip is empty or every special projectile is out.
+     */
+    fun fireSpecial(s: Ship): Boolean {
+        if (ammoLeft(s) == 0) return false
+        val ok = when (s.weapon) {
+            WeaponKind.BEAM -> { beam(s); true }
+            WeaponKind.BURST -> { burst(s); true }
+            else -> launch(s, s.weapon, EventType.SPECIAL)
+        }
+        if (!ok) return false
+        s.specialCooldown = cfg.cooldownOf(s.weapon)
+        s.ammoUsed++
+        return true
+    }
+
+    private fun launch(s: Ship, k: WeaponKind, event: EventType): Boolean {
         var live = 0
         var free: Shot? = null
         for (shot in shots) {
-            if (shot.active) { if (shot.owner == s.side) live++ } else if (free == null) free = shot
+            if (shot.active) { if (shot.owner == s.side && shot.kind == k) live++ } else if (free == null) free = shot
         }
         if (live >= cfg.maxLive(k) || free == null) return false
         val hx = cos(s.heading)
@@ -259,7 +272,7 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         free.vy = s.vy + hy * speed
         physics.wrap(free)
         physics.prime(free)
-        events.add(EventType.FIRE, s.side, free.x, free.y)
+        events.add(event, s.side, free.x, free.y)
         return true
     }
 
@@ -315,7 +328,7 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         }
         s.beamShow = w.beamShow
         s.beamX = s.x; s.beamY = s.y; s.beamHeading = s.heading; s.beamLength = reach
-        events.add(EventType.FIRE, s.side, s.x + hx * cfg.shipRadius, s.y + hy * cfg.shipRadius)
+        events.add(EventType.SPECIAL, s.side, s.x + hx * cfg.shipRadius, s.y + hy * cfg.shipRadius)
     }
 
     private fun burst(s: Ship) {
@@ -353,7 +366,7 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
             }
         }
         s.sinceBurst = 0.0
-        events.add(EventType.FIRE, s.side, s.x, s.y)
+        events.add(EventType.SPECIAL, s.side, s.x, s.y)
     }
 
     private fun stepShot(shot: Shot, dt: Double) {

@@ -320,27 +320,30 @@ class CpuPilotTest {
     }
 
     @Test
-    fun cpuObeysFixedAmmoAndNeverFiresEmpty() {
-        // CEO 2026-12-22: the alien has the same fixed-ammo rule. Over 90 s it never fires more than its count,
-        // never asks to fire once empty, and still lands hits with what it has
-        for (k in listOf(WeaponKind.SEEKER, WeaponKind.BEAM, WeaponKind.BURST)) for (level in AiLevel.values()) {
+    fun cpuSpendsItsSpecialClipAndNeverFiresItEmpty() {
+        // CEO 2026-12-22: the alien has the same blaster + fixed-clip special. Over 90 s it never uses more
+        // specials than its clip, never asks for one when empty, and keeps fighting with the blaster after
+        for (k in WeaponKind.PICKABLE) for (level in AiLevel.values()) {
             val m = Match(arena = Arenas.all()[0])
             m.alien.weapon = k
             m.reset()
             val ai = CpuPilot(level, seed = 3)
-            var shots = 0
+            var specials = 0
+            var bolts = 0
             var t = 0.0
             while (t < 90.0 && m.alien.alive) {
                 m.human.hull = m.cfg.hull
                 ai.control(m, m.alien)
-                if (m.ammoLeft(m.alien) == 0) assertFalse("$level $k: no fire when empty", m.alien.controls.fire)
+                if (m.ammoLeft(m.alien) == 0) assertFalse("$level $k: no special when empty", m.alien.controls.special)
                 m.step()
-                shots += (0 until m.events.count).count { m.events.type[it] == EventType.FIRE && m.events.side[it] == Side.ALIEN }
+                specials += (0 until m.events.count).count { m.events.type[it] == EventType.SPECIAL && m.events.side[it] == Side.ALIEN }
+                bolts += (0 until m.events.count).count { m.events.type[it] == EventType.FIRE && m.events.side[it] == Side.ALIEN }
                 t += m.cfg.dt
             }
-            assertTrue("$level $k: at most its ammo ($shots)", shots <= m.cfg.ammoOf(k))
-            assertEquals("$level $k: the count matches what it fired", m.cfg.ammoOf(k) - shots, m.ammoLeft(m.alien))
-            assertEquals("$level $k: energy untouched by ammo weapons", m.cfg.energyMax, m.alien.energy, 1e-9)
+            assertTrue("$level $k: at most its clip ($specials)", specials <= m.cfg.ammoOf(k))
+            assertEquals("$level $k: the clip count matches", m.cfg.ammoOf(k) - specials, m.ammoLeft(m.alien))
+            if (level != AiLevel.CADET) assertTrue("$level $k: uses its special ($specials)", specials > 0)
+            if (level != AiLevel.CADET) assertTrue("$level $k: fights with the blaster too ($bolts)", bolts > 0)
         }
     }
 
@@ -370,12 +373,12 @@ class CpuPilotTest {
         m.alien.weapon = WeaponKind.BURST
         m.human.weapon = WeaponKind.GLUE
         m.human.heading = PI
-        m.fire(m.human)
+        m.fireSpecial(m.human)
         val blob = m.shots.first { it.active }
         blob.x = 1150.0; blob.y = 1000.0; blob.vx = -260.0; blob.vy = 0.0
         val ai = CpuPilot(AiLevel.PILOT, seed = 2)
         ai.control(m, m.alien)
-        assertTrue("fires the ring at the blob", m.alien.controls.fire)
+        assertTrue("fires the ring at the blob", m.alien.controls.special)
         m.step()
         assertFalse("popped", blob.active)
     }

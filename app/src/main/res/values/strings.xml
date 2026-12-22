@@ -23,9 +23,9 @@
     <!-- Shown next to the player's weapon-energy bar while the blaster is locked out -->
     <string name="hud_recharging">RECHARGING</string>
     <string name="hud_empty">EMPTY</string>
-    <string name="pick_ammo">%1$d SHOTS PER ROUND.</string>
-    <string name="hud_fire_hint_ammo">TAP TO FIRE: %1$s · %2$d SHOTS</string>
-    <string name="hud_fire_hint">HOLD TO FIRE: %1$s</string>
+    <string name="pick_ammo">%1$d SHOTS PER ROUND, NO RELOAD.</string>
+    <string name="hud_special_hint">TAP: %1$s · %2$d SHOTS</string>
+    <string name="hud_fire_hint">HOLD: BLASTER</string>
     <!-- M3 weapons: names (working names), one-line descriptions, pick screen -->
     <string name="weapon_human_glue">GUM MORTAR</string>
     <string name="weapon_human_seeker">GRAVITY HOUND</string>
@@ -40,7 +40,7 @@
     <string name="weapon_desc_beam">Instant short beam; burns seekers out of the sky</string>
     <string name="weapon_desc_burst">Shock ring: shoves the foe, pops blobs, flings seekers</string>
     <string name="pick_alien_brings">THE ALIEN BRINGS</string>
-    <string name="pick_your_weapon">PICK YOUR WEAPON</string>
+    <string name="pick_your_weapon">PICK YOUR SPECIAL</string>
     <string name="pick_strong">STRONG vs %1$s</string>
     <string name="pick_weak">WEAK vs %1$s</string>
     <string name="pick_counter">COUNTER!</string>

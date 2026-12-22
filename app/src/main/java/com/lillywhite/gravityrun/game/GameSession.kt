@@ -97,10 +97,13 @@ class GameSession(
     var flyPress = 0.0
         private set
 
-    /** Seconds left of the FIRE button's "dud" flash: FIRE was pressed but couldn't fire. */
+    /** Seconds left of the FIRE / SPECIAL buttons' "dud" flash: pressed but couldn't fire. */
     var dudFlash = 0.0
         private set
+    var specialDudFlash = 0.0
+        private set
     private var fireWasDown = false
+    private var specialWasDown = false
 
     @Volatile private var backRequested = false
     @Volatile private var startRequested = false
@@ -189,14 +192,21 @@ class GameSession(
                 input.read(match.human.controls)
                 // A fresh press that can't fire (recharging, or every shot already out) gets a dud click and
                 // a flash on the button, so a silent button never looks broken (playtest 0.7.1)
-                val down = match.human.controls.fire
-                val dud = down && !fireWasDown && match.human.alive && match.outcome == Outcome.PLAYING &&
-                    match.fireBlocked(match.human)
+                val h = match.human
+                val live = h.alive && match.outcome == Outcome.PLAYING
+                val down = h.controls.fire
+                val dud = down && !fireWasDown && live && match.fireBlocked(h)
                 fireWasDown = down
+                val sDown = h.controls.special
+                val sDud = sDown && !specialWasDown && live && match.specialBlocked(h)
+                specialWasDown = sDown
                 cpu.control(match, match.alien)
                 advance(audible = true)
                 dudFlash = (dudFlash - match.cfg.dt).coerceAtLeast(0.0)
-                if (dud) { dudFlash = DUD_FLASH; if (settings.sound) sfx.play(Sfx.DUD) }
+                specialDudFlash = (specialDudFlash - match.cfg.dt).coerceAtLeast(0.0)
+                if (dud) dudFlash = DUD_FLASH
+                if (sDud) specialDudFlash = DUD_FLASH
+                if ((dud || sDud) && settings.sound) sfx.play(Sfx.DUD)
             }
             Screen.PAUSED -> {
                 sfx.thrust(false)
@@ -261,7 +271,7 @@ class GameSession(
         clearShake()
         camera.snap(match.human)
         round++
-        dudFlash = 0.0; fireWasDown = false
+        dudFlash = 0.0; fireWasDown = false; specialDudFlash = 0.0; specialWasDown = false
         screen = Screen.PLAYING
         return true
     }
@@ -319,7 +329,8 @@ class GameSession(
         for (i in 0 until e.count) {
             val side = e.side[i]!!
             val s = when (e.type[i]!!) {
-                EventType.FIRE -> when (match.ship(side).weapon) {
+                EventType.FIRE -> if (side == Side.HUMAN) Sfx.FIRE_HUMAN else Sfx.FIRE_ALIEN
+                EventType.SPECIAL -> when (match.ship(side).weapon) {
                     WeaponKind.BOLT -> if (side == Side.HUMAN) Sfx.FIRE_HUMAN else Sfx.FIRE_ALIEN
                     WeaponKind.GLUE -> Sfx.GLUE
                     WeaponKind.SEEKER -> Sfx.SEEKER
