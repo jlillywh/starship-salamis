@@ -92,6 +92,16 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   while thrusting, FIRE's inner edge, dud press, no dud during the short pause, ring/RECHARGING render),
   `assembleDebug` OK, previews/fire_button.png, release v0.7.2.
 
+- **CEO decision: fixed ammo for heavy weapons** (2026-12-22; aa8344e): GRAVITY HOUND 4, RAY LANCE 7, JOLT
+  RING 7 shots per round (`Config.seekerAmmo/beamAmmo/burstAmmo`); no recharge, no energy cost, refilled each
+  round; same rule for the alien. Ammo weapons fire one shot per press (a press during the pause is
+  remembered), so holding FIRE can't empty the clip. FIRE button shows one segment per shot left, EMPTY plus
+  the dud click when spent; the HUD bar shows rounds; pick cards say "N SHOTS PER ROUND"; round hint "TAP TO
+  FIRE". CPU: never fires empty, Pilot/Ace aim twice as tight with ammo and keep 2 rings back from defensive
+  bursts. Gum keeps the energy bar. Proof: 123/123 green (new: count decrements, no energy cost, no regen
+  over 20 s, refill each round, one shot per press with a remembered press, dud when empty, ammo segments
+  and EMPTY render, CPU never exceeds or fires empty on every level), `assembleDebug` OK, release v0.7.3.
+
 ## Active
 - Planets art check done (bible v1.4): lava hot rim, clean ring tips, ARENA control with arrows, ice caps,
   tagline (267bc1e). Next art step: check MOON FIELD's smallest rock and the lava on a real phone.
@@ -123,9 +133,10 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 - OK to rename SHOCK HALO to JOLT RING? Details: "Halo" is a big game franchise name, so I changed it to stay clearly original.
 - Should the pick screen hide the ships behind it? Details: the artist notes the human ship shows through the 70% dimming under the "PICK YOUR WEAPON" label; easy either way.
 
-- Should the heavy weapons lock out less? Details: GRAVITY HOUND and RAY LANCE empty the bar in 2 shots, then
-  wait ~3.5 s; that is the energy rule working, but it is what made FIRE feel dead. Options: cheaper shots, or a
-  lockout only when the bar is truly empty. The button now shows it clearly; tuning is your call.
+- ANSWERED 2026-12-22: "Should the heavy weapons lock out less?" Jason chose fixed ammo instead (see Done, v0.7.3).
+- What should happen when both ships are out of ammo? Details: with fixed ammo, a seeker/beam/ring duel can
+  end with both clips empty and only rams or planet crashes left to decide it. Options: let it be (ram or
+  outfly), a slow trickle refill after N seconds empty, or a round timer that calls it on hull. Not built yet.
 
 ## Release
 - Public repo: https://github.com/jlillywh/starship-salamis (Jason approved, 2026-12-21). Published from a cleaned
@@ -141,3 +152,4 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 - v0.7.0 (pre-release): + M3 Weapons (4 weapons per side, counter web, pick screen); versionCode 7.
 - v0.7.1 (pre-release): + easier CPU levels (Easy beginner-friendly); versionCode 8. (Asked for as 0.6.1, but 0.7.0 was already out and Android won't install a lower version over it.)
 - v0.7.2 (pre-release): + obvious firing (FIRE button energy ring, RECHARGING, dud cue, weapon hint; FIRE/THRUST overlap fix); versionCode 9.
+- v0.7.3 (pre-release): + fixed ammo for GRAVITY HOUND (4), RAY LANCE (7), JOLT RING (7); versionCode 10.
