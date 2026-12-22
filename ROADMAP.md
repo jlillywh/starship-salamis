@@ -31,12 +31,17 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   phones, round alien hull pips, speaker icon, pips fit the bar, lopsided alien pop, caps prompt).
   Proof: 56/56 green, `assembleDebug` OK, previews refreshed (88d1c47).
 
+- **Planets & multi-body gravity** (CEO direction 2026-12-21; df59fd0): several planets per arena with
+  distinct looks (bible v1.3: sun, giant, rock, ice, lava) and dotted gravity rings; summed softened
+  inverse-square gravity with a per-planet cap, wrap-aware; surface contact = crash; shots curve and are
+  absorbed; `.arena` text format with validation; LONE STAR, GIANT'S WAKE, MOON FIELD; ARENA button on the
+  title. CPU avoids every planet, never thrusts into one, Pilot holds fire when blocked, Ace bends shots
+  around planets. Proof: `./gradlew testDebugUnitTest` 77/77 green (new: planets 11, arena file 4,
+  CPU +3, session +2); `assembleDebug` OK; previews/latest.png shows GIANT'S WAKE.
+
 ## Active
-- **Planets & multi-body gravity** (CEO direction 2026-12-21, top priority; M2 leftovers resume after):
-  several planets per arena (different sizes, masses, looks), summed inverse-square gravity with softening
-  and a max-force cap, surface contact = crash, shots curve around planets, CPU avoids and uses planets
-  (curved shots), 2-3 hand-made arena layouts in a simple text format, arena picker on the title.
-  Artist: a distinct original look per planet type in the bible.
+- **Planets & multi-body gravity**: built (see Done); last step is the artist's in-game check, then fixes.
+- M2 leftovers (resume after planets): FLY! pressed state; artist renders of unseen moments.
 - M1 on-device check: BLOCKED (no phone on adb; emulator can't run on this XPS: no KVM permission,
   AVD wants 16 GB RAM vs 7.8 GB). See Open CEO Questions.
 
