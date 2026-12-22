@@ -277,7 +277,7 @@ class RendererTest {
             m.human.heading = 0.0; m.alien.heading = Math.PI
             m.physics.prime(m.human); m.physics.prime(m.alien)
             g.camera.snap(m.human)
-            m.fire(m.human); m.fire(m.alien)
+            m.fireSpecial(m.human); m.fireSpecial(m.alien)
             val wait = when (k) {
                 com.lillywhite.gravityrun.core.WeaponKind.BEAM -> 0.04
                 com.lillywhite.gravityrun.core.WeaponKind.BURST -> 0.1
@@ -286,6 +286,54 @@ class RendererTest {
             repeat((wait / m.cfg.dt).toInt()) { m.step(); g.camera.follow(m.human, m.cfg.dt) }
             if (k == com.lillywhite.gravityrun.core.WeaponKind.GLUE) { m.alien.gummed = 2.0; m.human.gummed = 2.0 }
             frame(g, File(app, "build/gallery/weapon_${k.name.lowercase()}.png"))
+        }
+    }
+
+    @Test
+    fun fleetScreensAndEveryShipTypeDraw() {
+        // M4: a pick screen mid-battle (a lost ship, a carried-over winner), bout and match results, and every
+        // ship type in flight (each human type nose to nose with its alien pair), for the artist's HUD pass
+        val s = session()
+        fun crash(ship: com.lillywhite.gravityrun.core.Ship) {
+            val p = s.match.arena.planets[0]; ship.x = p.x; ship.y = p.y; ship.vx = 0.0; ship.vy = 0.0
+            s.tick(input)
+        }
+        s.startGame(); s.pickShip(0); s.lockIn()
+        crash(s.match.human) // the DART is lost
+        play(s, Renderer.OVERLAY_DELAY + 0.1)
+        frame(s, File(app, "build/gallery/bout_lost.png"))
+        s.openPick(); s.pickShip(1); s.lockIn()
+        s.match.human.hull -= 2; s.match.human.ammoUsed = 1
+        crash(s.match.alien) // the COURSER wins, damaged
+        play(s, Renderer.OVERLAY_DELAY + 0.1)
+        frame(s, File(app, "build/gallery/bout_won.png"))
+        s.openPick()
+        assertTrue("the COURSER fights on", s.battle.humanShip === s.battle.human.ships[1])
+        assertTrue(!s.battle.human.ships[0].alive)
+        frame(s, File(root, "previews/pick_fleet.png"))
+        // Match result: finish the alien fleet off
+        while (s.battle.outcome == com.lillywhite.gravityrun.core.Outcome.PLAYING) {
+            s.openPick(); s.lockIn(); crash(s.match.alien); play(s, 0.05)
+        }
+        play(s, Renderer.OVERLAY_DELAY + 0.1)
+        frame(s, File(app, "build/gallery/match_won.png"))
+
+        val cfg = s.match.cfg
+        for (i in 0 until 4) {
+            val g = session()
+            g.startGame()
+            val m = g.match
+            g.pickShip(i); g.lockIn()
+            for ((ship, t) in listOf(m.human to cfg.humanFleet[i], m.alien to cfg.alienFleet[i])) { ship.type = t; ship.profile = t.profile; ship.weapon = t.special }
+            m.human.vx = 0.0; m.human.vy = 0.0; m.alien.vx = 0.0; m.alien.vy = 0.0
+            m.human.x = 1000.0; m.human.y = 2600.0
+            m.alien.x = m.human.x + 260; m.alien.y = m.human.y - 60
+            m.human.heading = -0.3; m.alien.heading = Math.PI + 0.4
+            m.physics.prime(m.human); m.physics.prime(m.alien)
+            m.human.controls.thrust = true
+            g.camera.snap(m.human)
+            m.step()
+            frame(g, File(app, "build/gallery/fleet_pair_${cfg.humanFleet[i].id}_${cfg.alienFleet[i].id}.png"))
         }
     }
 }
