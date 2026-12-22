@@ -92,6 +92,21 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         }
         threat = -1
 
+        // 1b. Speed governor: slingshots and evasive burns add energy and nothing else removes it; a runaway
+        // CPU ends up too fast to dodge (seen in MOON FIELD with 1.5 s shots). Brake retrograde when too fast.
+        run {
+            val home = ph.dominantPlanet(me.x, me.y)
+            val r = orbitFrame(ph, me, arena.planets[home])
+            val v = speedOf(me)
+            if (v > maxOf(MAX_SPEED, ph.circularSpeed(r, home) * MAX_SPEED_ORBITS)) {
+                mode = AiMode.CRUISE
+                targetHeading = atan2(-me.vy, -me.vx)
+                wantThrust = true
+                wantFire = false
+                return
+            }
+        }
+
         // 2. Attack: lead the target in our own frame (shots inherit our velocity)
         if (foe.alive) {
             val dx = ph.wrapDx(me.x, foe.x)
@@ -99,7 +114,7 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
             val dvx = foe.vx - me.vx
             val dvy = foe.vy - me.vy
             val t = interceptTime(dx, dy, dvx, dvy, cfg.muzzleSpeed)
-            val range = cfg.muzzleSpeed * cfg.shotLife * 0.6
+            val range = cfg.muzzleSpeed * cfg.shotLife * ATTACK_REACH
             if (t != null && t * cfg.muzzleSpeed < range) {
                 mode = AiMode.ATTACK
                 var aim = atan2(dy + dvy * t, dx + dvx * t)
@@ -240,6 +255,12 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
     companion object {
         /** [simulateShot] result when a planet is in the way. */
         const val BLOCKED = Double.MAX_VALUE
+        /** Attack only targets within this fraction of a shot's straight-line reach (muzzleSpeed * shotLife). */
+        const val ATTACK_REACH = 0.85
+        /** Speed governor: brake when faster than this (u/s, below the 420 muzzle speed) ... */
+        const val MAX_SPEED = 380.0
+        /** ... or than this many times the local circular-orbit speed, whichever is higher. */
+        const val MAX_SPEED_ORBITS = 1.6
         /** Ace's bent-shot search: headings up to +/- BEND_SPAN rad around the lead, in BEND_STEPS steps per side. */
         const val BEND_SPAN = 0.6
         const val BEND_STEPS = 6

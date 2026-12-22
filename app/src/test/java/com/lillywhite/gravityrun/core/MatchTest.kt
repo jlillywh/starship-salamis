@@ -153,4 +153,50 @@ class MatchTest {
         assertTrue(m.human.thrusting)
         assertTrue("prograde thrust adds energy", m.physics.energy(m.human) > e0)
     }
+
+    @Test
+    fun shotLivesItsTunedLifetimeAndNoLonger() {
+        val cfg = Config()
+        // Playtest 0.2.0: shots must fade before they can loop the arena (about half the old 3 s).
+        assertEquals(1.5, cfg.shotLife, 1e-9)
+        assertTrue("range under half the arena width", cfg.muzzleSpeed * cfg.shotLife < cfg.width / 2)
+        val m = Match()
+        m.human.heading = Math.PI // away from the star
+        assertTrue(m.fire(m.human))
+        val shot = m.shots.first { it.active }
+        run(m, cfg.shotLife * 0.9)
+        assertTrue("still alive at 90% of its life", shot.active)
+        run(m, cfg.shotLife * 0.1 + 2 * cfg.dt)
+        assertFalse("gone just after its life", shot.active)
+    }
+
+    @Test
+    fun shotsFadeOnlyInTheLastFifteenPercent() {
+        val cfg = Config()
+        assertEquals(0.15, cfg.shotFadeFraction, 1e-9)
+        assertEquals(1.0, shotAlpha(cfg.shotLife, cfg), 1e-9)
+        assertEquals(1.0, shotAlpha(cfg.shotLife * 0.16, cfg), 1e-9)
+        assertEquals(0.5, shotAlpha(cfg.shotLife * 0.075, cfg), 1e-9)
+        assertTrue(shotAlpha(cfg.shotLife * 0.01, cfg) < shotAlpha(cfg.shotLife * 0.1, cfg))
+        assertEquals(0.0, shotAlpha(0.0, cfg), 1e-9)
+        assertEquals(1.0, shotAlpha(0.5, Config(shotFadeFraction = 0.0)), 1e-9)
+    }
+
+    @Test
+    fun capOfFourLiveShotsPerShipFreesUpWhenOneExpires() {
+        val m = Match()
+        assertEquals(4, m.cfg.maxShotsPerShip)
+        m.human.heading = Math.PI
+        repeat(4) { m.human.cooldown = 0.0; assertTrue(m.fire(m.human)) }
+        m.human.cooldown = 0.0
+        assertFalse("fifth shot refused", m.fire(m.human))
+        assertTrue("the alien's own cap is separate", m.fire(m.alien))
+        m.shots.first { it.active && it.owner == Side.HUMAN }.life = 0.0
+        m.step()
+        m.human.cooldown = 0.0
+        assertTrue("a slot frees when a shot expires", m.fire(m.human))
+        val custom = Match(Config(maxShotsPerShip = 2))
+        repeat(5) { custom.human.cooldown = 0.0; custom.fire(custom.human) }
+        assertEquals(2, custom.shots.count { it.active && it.owner == Side.HUMAN })
+    }
 }

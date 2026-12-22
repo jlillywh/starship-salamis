@@ -15,6 +15,7 @@ import com.lillywhite.gravityrun.core.Outcome
 import com.lillywhite.gravityrun.core.ParticleKind
 import com.lillywhite.gravityrun.core.Particles
 import com.lillywhite.gravityrun.core.Ship
+import com.lillywhite.gravityrun.core.shotAlpha
 import com.lillywhite.gravityrun.core.Side
 import com.lillywhite.gravityrun.core.wrapGhosts
 import kotlin.math.cos
@@ -233,13 +234,20 @@ class Renderer(private val context: Context) {
         val r = m.cfg.shotRadius
         for (s in m.shots) {
             if (!s.active) continue
+            val a = (shotAlpha(s.life, m.cfg) * 255).toInt()
+            if (a <= 0) continue
+            shotAlphaByte = a
             drawShot(c, s.x.toFloat(), s.y.toFloat(), s.vx, s.vy, s.owner, r.toFloat())
             val n = wrapGhosts(s.x, s.y, r * 3, m.cfg.width, m.cfg.height, ghost)
             for (g in 0 until n) {
                 drawShot(c, (s.x + ghost[g * 2]).toFloat(), (s.y + ghost[g * 2 + 1]).toFloat(), s.vx, s.vy, s.owner, r.toFloat())
             }
         }
+        shotAlphaByte = 255
     }
+
+    /** Opacity applied to every paint in [drawShot] (fade-out at the end of a shot's life). */
+    private var shotAlphaByte = 255
 
     private fun drawShot(c: Canvas, x: Float, y: Float, svx: Double, svy: Double, owner: Side, r: Float) {
         if (owner == Side.HUMAN) {
@@ -247,14 +255,16 @@ class Renderer(private val context: Context) {
             val v = sqrt(svx * svx + svy * svy).coerceAtLeast(1e-6)
             val dx = (svx / v).toFloat() * r * 1.6f
             val dy = (svy / v).toFloat() * r * 1.6f
-            stroke.color = ink; stroke.strokeWidth = r * 2.4f
+            stroke.color = ink; stroke.alpha = shotAlphaByte; stroke.strokeWidth = r * 2.4f
             c.drawLine(x - dx, y - dy, x + dx, y + dy, stroke)
-            stroke.color = colHumanShot; stroke.strokeWidth = r * 1.4f
+            stroke.color = colHumanShot; stroke.alpha = shotAlphaByte; stroke.strokeWidth = r * 1.4f
             c.drawLine(x - dx, y - dy, x + dx, y + dy, stroke)
+            stroke.alpha = 255
         } else {
-            fill.color = ink; c.drawCircle(x, y, r * 1.5f, fill)
-            fill.color = colAlienShot; c.drawCircle(x, y, r * 1.1f, fill)
-            fill.color = colAlienShotCore; c.drawCircle(x, y, r * 0.45f, fill)
+            fill.color = ink; fill.alpha = shotAlphaByte; c.drawCircle(x, y, r * 1.5f, fill)
+            fill.color = colAlienShot; fill.alpha = shotAlphaByte; c.drawCircle(x, y, r * 1.1f, fill)
+            fill.color = colAlienShotCore; fill.alpha = shotAlphaByte; c.drawCircle(x, y, r * 0.45f, fill)
+            fill.alpha = 255
         }
     }
 

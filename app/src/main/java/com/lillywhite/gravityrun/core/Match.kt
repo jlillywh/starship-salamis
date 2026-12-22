@@ -38,6 +38,13 @@ class Shot : Body() {
     var life = 0.0
 }
 
+/** Opacity 0..1 for a shot with [life] seconds left: 1 until the last [Config.shotFadeFraction] of its life, then a linear fade. */
+fun shotAlpha(life: Double, cfg: Config): Double {
+    val fade = cfg.shotLife * cfg.shotFadeFraction
+    if (fade <= 0.0) return if (life > 0.0) 1.0 else 0.0
+    return (life / fade).coerceIn(0.0, 1.0)
+}
+
 /** One duel in one [arena]: two ships, their shots, the rules and the outcome. Fixed-step and allocation-free. */
 class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
     val physics = Physics(cfg, arena)

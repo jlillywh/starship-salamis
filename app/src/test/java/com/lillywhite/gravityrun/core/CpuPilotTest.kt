@@ -98,8 +98,10 @@ class CpuPilotTest {
      * straight line passes 55 u from the centre of the 90 u giant (blocked); a shot round its far side can reach.
      */
     private fun blockedShot(): Match {
-        val giant = Planet(800.0, 450.0, 90.0, 3.0e6, PlanetLook.GIANT)
-        val m = Match(arena = Arena("BLOCK", listOf(giant), SpawnSpec.At(1150.0, 560.0, 0.0, 0.0), SpawnSpec.At(450.0, 450.0, 0.0, 0.0)))
+        // Target within one shot's reach (shotLife 1.5 s ~ 630 u); geometry and mass scaled by 0.643 from the
+        // 3 s-shot version so the curved paths keep the same shape (GM ~ length at equal speed)
+        val giant = Planet(800.0, 450.0, 58.0, 1.93e6, PlanetLook.GIANT)
+        val m = Match(arena = Arena("BLOCK", listOf(giant), SpawnSpec.At(1025.0, 520.7, 0.0, 0.0), SpawnSpec.At(575.0, 450.0, 0.0, 0.0)))
         m.alien.heading = 0.0
         return m
     }
@@ -122,7 +124,7 @@ class CpuPilotTest {
         val ai = CpuPilot(AiLevel.ACE, seed = 1)
         ai.decide(m, m.alien, m.human)
         assertEquals(AiMode.ATTACK, ai.mode)
-        val straight = kotlin.math.atan2(110.0, 700.0)
+        val straight = kotlin.math.atan2(70.7, 450.0)
         assertTrue("aims off the straight line (${ai.targetHeading} vs $straight)", abs(ai.targetHeading - straight) > 0.08)
         assertTrue("predicts a hit (miss ${ai.predictedMiss})", ai.predictedMiss < m.cfg.shipRadius + m.cfg.shotRadius)
         // Fire it for real: the shot curves round the giant and passes close to the target
@@ -169,5 +171,21 @@ class CpuPilotTest {
                 assertTrue(s.x in 0.0..m.cfg.width && s.y in 0.0..m.cfg.height)
             }
         }
+    }
+
+    @Test
+    fun cpuBrakesWhenItIsFlyingTooFast() {
+        // Regression: in MOON FIELD the Pilot gained speed from slingshots and evasive burns until it was
+        // too fast to dodge a moon. Far from any planet at 900 u/s it must brake back under the cap.
+        val rock = Planet(800.0, 450.0, 30.0, 1.0e6, PlanetLook.ROCK)
+        val m = Match(arena = Arena("FAST", listOf(rock), SpawnSpec.At(1400.0, 800.0, 0.0, 0.0), SpawnSpec.At(200.0, 100.0, 900.0, 0.0)))
+        m.alien.heading = 0.0
+        val ai = CpuPilot(AiLevel.PILOT, seed = 1)
+        ai.decide(m, m.alien, m.human)
+        assertEquals(AiMode.CRUISE, ai.mode)
+        assertEquals("points retrograde", Math.PI, abs(ai.targetHeading), 0.05)
+        repeat((6.0 / m.cfg.dt).toInt()) { ai.control(m, m.alien); m.step() }
+        assertTrue("alive", m.alien.alive)
+        assertTrue("braked under the cap (${CpuPilot.speedOf(m.alien)})", CpuPilot.speedOf(m.alien) < CpuPilot.MAX_SPEED + 20)
     }
 }

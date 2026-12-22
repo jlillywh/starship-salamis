@@ -20,9 +20,13 @@ data class Config(
     val turnRate: Double = 3.6,
     val fireCooldown: Double = 0.3,
     val muzzleSpeed: Double = 420.0,
-    val shotLife: Double = 3.0,
+    /** Seconds a shot lives. Playtest 0.2.0: 3 s let shots loop the arena; 1.5 s ~ 630 u, under half the width. */
+    val shotLife: Double = 1.5,
+    /** Last fraction of a shot's life over which it fades out, so players see it is about to vanish. */
+    val shotFadeFraction: Double = 0.15,
     val shotRadius: Double = 5.0,
-    val maxShotsPerShip: Int = 8,
+    /** Live shots per ship; firing does nothing while a ship already has this many in flight. */
+    val maxShotsPerShip: Int = 4,
     val shotDamage: Int = 1,
     /** Ship-on-ship ram: damage to each, then this long before another ram can count. */
     val ramDamage: Int = 1,

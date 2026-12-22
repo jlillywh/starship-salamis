@@ -42,6 +42,13 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 - Published to GitHub (Chief order 2026-12-21): local commits rebased onto the cleaned public history with the
   noreply author; no private folder names in working files; v0.3.0 release. Proof: 79/79 green, `assembleDebug` OK.
 
+- **Playtest fix: shorter bullets** (Jason's first playtest of 0.2.0, 2026-12-21): shot life 3.0 -> 1.5 s (~630 u, under
+  half the arena, so shots can't loop it), fade-out over the last 15% of life, max 4 live shots per ship; all
+  tunable in `Config.kt` (`shotLife`, `shotFadeFraction`, `maxShotsPerShip`). The shorter reach exposed a CPU
+  bug (the Pilot built up speed from slingshots until it hit a moon in MOON FIELD): CPU now has a speed governor
+  (brakes above max(380 u/s, 1.6x orbit speed)) and attacks within 0.85 of shot reach. Proof: 83/83 green
+  (new: lifetime expiry, fade, cap of 4, CPU braking), `assembleDebug` OK, release v0.4.0.
+
 ## Active
 - Planets art check done (bible v1.4): lava hot rim, clean ring tips, ARENA control with arrows, ice caps,
   tagline (267bc1e). Next art step: check MOON FIELD's smallest rock and the lava on a real phone.
@@ -74,4 +81,5 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   release with the APK attached, link it in README. Never push the private email address or client folder names.
 - v0.2.0-test (pre-release, posted by Jason): M2 debug build.
 - v0.3.0 (pre-release): Planets & multi-body gravity + M2 finish, `starship-salamis-0.3.0-debug.apk`, versionCode 3.
+- v0.4.0 (pre-release): planets build + shorter, fading bullets (cap 4), `starship-salamis-0.4.0-debug.apk`, versionCode 4.
 - No Play Store until Jason says so.
