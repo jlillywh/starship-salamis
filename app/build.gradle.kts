@@ -1,0 +1,54 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+// The store name is undecided: the app id lives here (one line) and the display name in
+// res/values/strings.xml (app_name). Change both together when Jason picks the public name.
+val gravityRunAppId = "com.lillywhite.gravityrun"
+
+android {
+    namespace = "com.lillywhite.gravityrun"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = gravityRunAppId
+        minSdk = 24
+        targetSdk = 36
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+
+    testOptions {
+        // The preview test loads the ship vector drawables and strings
+        unitTests.isIncludeAndroidResources = true
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+        allWarningsAsErrors = true
+    }
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+    // Renders real game frames to PNG on the JVM (PreviewRenderTest -> previews/latest.png)
+    testImplementation("org.robolectric:robolectric:4.18.1")
+}

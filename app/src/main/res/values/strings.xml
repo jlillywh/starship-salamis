@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Display name: working title. The public store name is undecided (CEO question). -->
+    <string name="app_name">Gravity Run</string>
+    <string name="hud_human">HUMAN</string>
+    <string name="hud_alien">ALIEN</string>
+    <string name="result_win">VICTORY!</string>
+    <string name="result_lose">DEFEATED!</string>
+    <string name="result_draw">DOUBLE KNOCKOUT!</string>
+    <string name="result_restart">Tap to fly again</string>
+    <string name="button_fire">FIRE</string>
+    <string name="button_thrust">THRUST</string>
+</resources>
