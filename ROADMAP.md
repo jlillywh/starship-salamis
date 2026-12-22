@@ -41,7 +41,7 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 
 ## Active
 - Planets art check done (bible v1.4): lava hot rim, clean ring tips, ARENA control with arrows, ice caps,
-  tagline (see git log for SHA). Next art step: check MOON FIELD's smallest rock and the lava on a real phone.
+  tagline (efe86fd). Next art step: check MOON FIELD's smallest rock and the lava on a real phone.
 - M2 leftovers: artist review of the new gallery renders (FLY! pressed, sound off, human pop, defeat).
 - M1 on-device check: BLOCKED (no phone on adb; emulator can't run on this XPS: no KVM permission,
   AVD wants 16 GB RAM vs 7.8 GB). See Open CEO Questions.
