@@ -102,6 +102,17 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   over 20 s, refill each round, one shot per press with a remembered press, dud when empty, ammo segments
   and EMPTY render, CPU never exceeds or fires empty on every level), `assembleDebug` OK, release v0.7.3.
 
+- **CEO answers batch a9a7d7f2** (2026-12-22; c8936c2, 8b4316e, 2bdfd87): Bangers title font (OFL),
+  cobalt title shadow, lighter star halo, opaque pick screen; every ship has a BLASTER on FIRE (energy bar,
+  reloads) plus the picked special on a new SPECIAL button with a fixed clip (GUM 6, HOUND 3, LANCE 5,
+  RING 5; no reload, refilled each round); ship profiles per side in `Config.humanShip / alienShip`
+  (human: thrust 240, turn 4.1, hull 5, 0.4 s blaster; alien: thrust 200, turn 2.8, hull 6, 0.5 s blaster).
+  CPU uses its special when it has a good chance (Easy at most every 8 s) and its look-ahead scales with its
+  ship's turn rate and thrust. Proof: 125/125 green (new: blaster reloads and locks out; specials keep a fixed
+  clip with no reload and refill each round; one special per press alongside held FIRE; duds per button; CPU
+  never fires an empty clip and keeps using the blaster; balance test: Ace vs Ace over 192 rounds, human win
+  rate 0.497; Pilot vs Pilot 0.30, see GAME_DESIGN), `assembleDebug` OK, release v0.8.0.
+
 ## Active
 - Planets art check done (bible v1.4): lava hot rim, clean ring tips, ARENA control with arrows, ice caps,
   tagline (267bc1e). Next art step: check MOON FIELD's smallest rock and the lava on a real phone.
@@ -118,25 +129,23 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 3. M5 release prep (CEO-gated): store listing, icon, performance pass on a mid-range phone.
 
 ## Open CEO Questions
-- Are the art theme names "Sunward Patrol" (humans) and "The Murk Bloom" (aliens) OK? Details: the artist also asks whether the alien eye stays acid-green, and whether to bundle the OFL "Bangers" font for titles in M2.
-- Should human and alien ships stay identical in stats? Details: M1 keeps them equal for fairness; asymmetric ships are a scope change.
-- Can you connect your phone over wireless debugging for a 60 fps check? Details: only an install of the debug APK from `review/apk/`, no store or push. The emulator is not an option on this XPS (no KVM permission; needs `sudo usermod -aG kvm jason` plus a re-login, and still too little RAM for the API 37 image).
+- (none open: batch a9a7d7f2 answered all 13 on 2026-12-22, see below)
 
-- May the title lettering's shadow be cobalt instead of ink? Details: the artist says the ink shadow nearly vanishes on the navy background; it's a palette-rule change, so it needs your OK.
-- May the star's outer halo be lighter (alpha 66 -> about 40)? Details: it reads as a flat brown disc on renders; also a palette change.
-- Is it OK that on 20:9 phones the inner rotate and thrust buttons overlap the arena edge? Details: about 300 px of each inner button covers the arena; moving all controls into the side bars would make them smaller.
-
-- OK with the new working tagline "TWO SHIPS. MANY WORLDS. NO MERCY."? Details: the old "ONE STAR..." no longer fit arenas with several planets; it's one string in `strings.xml`.
-- Keep the sun's wide brown outer halo, or shrink it to about 1.8x its radius? Details: the artist says it can read as solid ground, though only the bright core kills; shrinking it is a look change.
-
-- Should GUM MORTAR shoot gum (as built) rather than tar? Details: the artist drew gum balls; "tar" was the first idea.
-- OK to rename SHOCK HALO to JOLT RING? Details: "Halo" is a big game franchise name, so I changed it to stay clearly original.
-- Should the pick screen hide the ships behind it? Details: the artist notes the human ship shows through the 70% dimming under the "PICK YOUR WEAPON" label; easy either way.
-
-- ANSWERED 2026-12-22: "Should the heavy weapons lock out less?" Jason chose fixed ammo instead (see Done, v0.7.3).
-- What should happen when both ships are out of ammo? Details: with fixed ammo, a seeker/beam/ring duel can
-  end with both clips empty and only rams or planet crashes left to decide it. Options: let it be (ram or
-  outfly), a slow trickle refill after N seconds empty, or a round timer that calls it on hull. Not built yet.
+### Answered 2026-12-22 (batch a9a7d7f2)
+- Q1 theme names "Sunward Patrol" / "The Murk Bloom": YES; alien eye stays acid-green; OFL "Bangers" bundled for titles (licence in `app/src/main/assets/fonts/OFL-Bangers.txt`). Done (c8936c2).
+- Q2 ship stats: NOT identical. Humans light and nimble with a quick blaster, aliens heavy and tough; balanced by a CPU-vs-CPU test. Done (2bdfd87).
+- Q3 wireless debugging for the 60 fps check: YES. Steps sent to the Chief; debug APK install only.
+- Q4 cobalt title shadow: YES. Done (c8936c2; the outline stays ink).
+- Q5 lighter outer star halo (alpha 0x40): YES. Done (c8936c2).
+- Q6 inner buttons overlapping the arena edge on 20:9 phones: OK as is.
+- Q7 tagline "TWO SHIPS. MANY WORLDS. NO MERCY.": YES (already in).
+- Q8 the sun's wide outer halo: KEEP as is.
+- Q9 GUM MORTAR shoots gum: YES (as built).
+- Q10 SHOCK HALO renamed JOLT RING: YES, keep.
+- Q11 hide the ships behind the pick screen: YES. Done (c8936c2, opaque background).
+- Q12 heavy weapons: fixed ammo (v0.7.3), superseded by Q13.
+- Q13 both ships out of ammo: "regular ammo reloads, big-weapon ammo doesn't": blaster on FIRE that recharges,
+  picked special on SPECIAL with a fixed clip, no reload, refilled each round. Done (8b4316e).
 
 ## Release
 - Public repo: https://github.com/jlillywh/starship-salamis (Jason approved, 2026-12-21). Published from a cleaned
@@ -153,3 +162,4 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 - v0.7.1 (pre-release): + easier CPU levels (Easy beginner-friendly); versionCode 8. (Asked for as 0.6.1, but 0.7.0 was already out and Android won't install a lower version over it.)
 - v0.7.2 (pre-release): + obvious firing (FIRE button energy ring, RECHARGING, dud cue, weapon hint; FIRE/THRUST overlap fix); versionCode 9.
 - v0.7.3 (pre-release): + fixed ammo for GRAVITY HOUND (4), RAY LANCE (7), JOLT RING (7); versionCode 10.
+- v0.8.0 (pre-release): + blaster + special (fixed clip) on two buttons, per-side ship profiles, Bangers title, CEO art answers; versionCode 11.
