@@ -58,6 +58,9 @@ data class Config(
     val ramCooldown: Double = 0.6,
 
     val spawnRadius: Double = 300.0,
+
+    /** M3 weapons: every weapon number (see [WeaponStats]). */
+    val weapons: WeaponStats = WeaponStats(),
 ) {
     val cx get() = width / 2
     val cy get() = height / 2

@@ -22,4 +22,23 @@
     <string name="pause_quit">QUIT TO TITLE</string>
     <!-- Shown next to the player's weapon-energy bar while the blaster is locked out -->
     <string name="hud_recharging">RECHARGING</string>
+    <!-- M3 weapons: names (working names), one-line descriptions, pick screen -->
+    <string name="weapon_human_glue">GUM MORTAR</string>
+    <string name="weapon_human_seeker">GRAVITY HOUND</string>
+    <string name="weapon_human_beam">RAY LANCE</string>
+    <string name="weapon_human_burst">JOLT RING</string>
+    <string name="weapon_alien_glue">SPORE GOBS</string>
+    <string name="weapon_alien_seeker">LEECH SEEKER</string>
+    <string name="weapon_alien_beam">GLARE BEAM</string>
+    <string name="weapon_alien_burst">SHRIEK RING</string>
+    <string name="weapon_desc_glue">Sticky blobs that gum up the target\'s thrust</string>
+    <string name="weapon_desc_seeker">Homing missile that swings round planets</string>
+    <string name="weapon_desc_beam">Instant short beam; burns seekers out of the sky</string>
+    <string name="weapon_desc_burst">Shock ring: shoves the foe, pops blobs, flings seekers</string>
+    <string name="pick_alien_brings">THE ALIEN BRINGS</string>
+    <string name="pick_your_weapon">PICK YOUR WEAPON</string>
+    <string name="pick_strong">STRONG vs %1$s</string>
+    <string name="pick_weak">WEAK vs %1$s</string>
+    <string name="pick_counter">COUNTER!</string>
+    <string name="pick_lock_in">LOCK IN</string>
 </resources>

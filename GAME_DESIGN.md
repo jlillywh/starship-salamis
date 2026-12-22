@@ -102,10 +102,10 @@ Four weapon **kinds**, each in a human and an alien version: same mechanics and 
 
 | Kind | Human | Alien | What it does | Energy / pause |
 |---|---|---|---|---|
-| Glue | **GUM MORTAR**: tar balls | **SPORE GOBS**: sticky spores | Slow lobbed blobs (gravity bends them). A hit does 1 damage and **gums** the ship: 40% thrust for 2.5 s | 0.15 / 0.35 s |
+| Glue | **GUM MORTAR**: gum balls | **SPORE GOBS**: sticky spores | Slow lobbed blobs (gravity bends them). A hit does 1 damage and **gums** the ship: 40% thrust for 2.5 s | 0.15 / 0.35 s |
 | Seeker | **GRAVITY HOUND**: homing missile | **LEECH SEEKER**: homing larva | Launches slowly, then accelerates and steers at the foe (limited turn rate); gravity pulls it, so it swings round planets. 2 damage. 5 s fuel | 0.50 / 1.2 s |
 | Beam | **RAY LANCE**: laser | **GLARE BEAM**: eye ray | Instant straight beam, 420 u; stopped by planets; burns through enemy seekers in its path. 1 damage | 0.45 / 0.8 s |
-| Burst | **SHOCK HALO**: repulsor ring | **SHRIEK RING**: scream wave | A ring out to 260 u around the ship: 1 damage and a hard shove to a foe inside it, pops enemy glue blobs, flings enemy seekers away (they turn back) | 0.40 / 0.9 s |
+| Burst | **JOLT RING**: repulsor ring | **SHRIEK RING**: scream wave | A ring out to 260 u around the ship: 1 damage and a hard shove to a foe inside it, pops enemy glue blobs, flings enemy seekers away (they turn back) | 0.40 / 0.9 s |
 
 **Counter web** (a 4-cycle; the other pairs are even):
 

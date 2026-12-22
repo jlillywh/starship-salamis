@@ -1,7 +1,7 @@
 package com.lillywhite.gravityrun.game
 
 /** Every tappable thing on the menus and the pause button. */
-enum class MenuHit { LEVEL_0, LEVEL_1, LEVEL_2, ARENA, FLY, SOUND, PAUSE, RESUME, QUIT }
+enum class MenuHit { LEVEL_0, LEVEL_1, LEVEL_2, ARENA, FLY, SOUND, PAUSE, RESUME, QUIT, PICK_0, PICK_1, PICK_2, PICK_3, LOCK_IN }
 
 /**
  * Screen-space layout of the title screen, pause button and pause panel (art bible "Screens").
@@ -38,6 +38,13 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
     val playerBar = FloatArray(4)
     val cpuBar = FloatArray(4)
 
+    /** Pick screen (M3): the alien's weapon card at the top, the player's four cards, LOCK IN. */
+    val pickHeaderY = h * 0.085f
+    val alienCard = FloatArray(4)
+    val pickLabelY = h * 0.375f
+    val cards = Array(4) { FloatArray(4) }
+    val lockIn = FloatArray(4)
+
     val panel = FloatArray(4)
     val resume = FloatArray(4)
     val quit = FloatArray(4)
@@ -63,6 +70,15 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
         minimap[0] = (w - mw) / 2; minimap[1] = dp(8f); minimap[2] = (w + mw) / 2; minimap[3] = dp(8f) + mh
         set(arena, w / 2, h * 0.615f, w * 0.40f, h * 0.10f)
         set(fly, w / 2, h * 0.80f, w * 0.26f, h * 0.14f)
+        set(alienCard, w / 2, h * 0.215f, minOf(w * 0.46f, h * 1.1f), h * 0.19f)
+        val cw = w * 0.205f
+        val cgap = w * 0.022f
+        val cleft = (w - 4 * cw - 3 * cgap) / 2
+        for (i in 0 until 4) {
+            val l = cleft + i * (cw + cgap)
+            cards[i][0] = l; cards[i][1] = h * 0.41f; cards[i][2] = l + cw; cards[i][3] = h * 0.80f
+        }
+        set(lockIn, w / 2, h * 0.895f, w * 0.26f, h * 0.12f)
         set(panel, w / 2, h / 2, w * 0.44f, h * 0.62f)
         panelHeaderY = panel[1] + h * 0.15f
         set(resume, w / 2, h * 0.5f, w * 0.30f, h * 0.11f)
@@ -95,6 +111,12 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
         if (inRect(arena, x, y)) return MenuHit.ARENA
         if (inRect(fly, x, y)) return MenuHit.FLY
         if (inCircle(titleSoundX, titleSoundY, soundR, x, y)) return MenuHit.SOUND
+        return null
+    }
+
+    fun hitPick(x: Float, y: Float): MenuHit? {
+        for (i in 0 until 4) if (inRect(cards[i], x, y)) return MenuHit.values()[MenuHit.PICK_0.ordinal + i]
+        if (inRect(lockIn, x, y)) return MenuHit.LOCK_IN
         return null
     }
 

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Starship Salamis human weapon icon: GRAVITY HOUND: finned missile swinging round a planet. Source of truth for app/src/main/res/drawable/weapon_human_seeker.xml. Original design. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <path id="rim_planet" fill="none" stroke="#8FC4FF" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" d="M30,43 C30,47.97 25.97,52 21,52 C16.03,52 12,47.97 12,43 C12,38.03 16.03,34 21,34 C25.97,34 30,38.03 30,43 Z"/>
+  <path id="rim_wake0" fill="none" stroke="#8FC4FF" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" d="M10.4,53.04 L7,47.16 L4.75,48.46 L8.15,54.34 Z"/>
+  <path id="rim_wake1" fill="none" stroke="#8FC4FF" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" d="M6.4,42.61 L8.16,36.04 L5.65,35.37 L3.89,41.94 Z"/>
+  <path id="rim_wake2" fill="none" stroke="#8FC4FF" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" d="M10.96,32.4 L16.84,29 L15.54,26.75 L9.66,30.15 Z"/>
+  <path id="rim_flame" fill="none" stroke="#8FC4FF" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" d="M32.57,25.19 L27.87,32.82 L36.41,30.11 Z"/>
+  <path id="rim_fin_a" fill="none" stroke="#8FC4FF" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" d="M37.21,19.43 L25.21,19.67 L28.7,26.08 Z"/>
+  <path id="rim_fin_b" fill="none" stroke="#8FC4FF" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" d="M43.12,27 L39.99,38.58 L34.61,33.65 Z"/>
+  <path id="rim_body" fill="none" stroke="#8FC4FF" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" d="M55.29,11.4 L45.72,12.78 L31.53,23.87 L37.44,31.43 L51.63,20.35 Z"/>
+  <path id="planet" fill="#9C948A" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M30,43 C30,47.97 25.97,52 21,52 C16.03,52 12,47.97 12,43 C12,38.03 16.03,34 21,34 C25.97,34 30,38.03 30,43 Z"/>
+  <path id="planet_crater" fill="#6E675F" stroke="#15101F" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" d="M21.3,45 C21.3,46.55 20.05,47.8 18.5,47.8 C16.95,47.8 15.7,46.55 15.7,45 C15.7,43.45 16.95,42.2 18.5,42.2 C20.05,42.2 21.3,43.45 21.3,45 Z"/>
+  <path id="wake0" fill="#8FE3FF" stroke="#15101F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="M10.4,53.04 L7,47.16 L4.75,48.46 L8.15,54.34 Z"/>
+  <path id="wake1" fill="#8FE3FF" stroke="#15101F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="M6.4,42.61 L8.16,36.04 L5.65,35.37 L3.89,41.94 Z"/>
+  <path id="wake2" fill="#8FE3FF" stroke="#15101F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="M10.96,32.4 L16.84,29 L15.54,26.75 L9.66,30.15 Z"/>
+  <path id="flame" fill="#8FE3FF" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M32.57,25.19 L27.87,32.82 L36.41,30.11 Z"/>
+  <path id="fin_a" fill="#2F5BE0" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M37.21,19.43 L25.21,19.67 L28.7,26.08 Z"/>
+  <path id="fin_b" fill="#2F5BE0" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M43.12,27 L39.99,38.58 L34.61,33.65 Z"/>
+  <path id="body" fill="#F4ECD8" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M55.29,11.4 L45.72,12.78 L31.53,23.87 L37.44,31.43 L51.63,20.35 Z"/>
+  <path id="nose" fill="#2F5BE0" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M55.29,11.4 L45.72,12.78 L51.63,20.35 Z"/>
+</svg>

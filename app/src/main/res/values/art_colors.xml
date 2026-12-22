@@ -83,4 +83,27 @@
     <!-- Weapon-energy bar while locked out (blinks between the two), and the RECHARGING label -->
     <color name="energy_overheat">#FFFF8A3D</color>
     <color name="energy_overheat_dim">#FFB4462A</color>
+    <!-- M3 WEAPONS (artist-tuned, bible 1.5 "Weapons"). Human = cool/cream family, alien = violet/acid. -->
+    <!-- glue: _1 = blob body, _2 = highlight (human) / spore dots (alien) -->
+    <color name="glue_human_1">#FF7286C2</color>
+    <color name="glue_human_2">#FFE4ECFF</color>
+    <color name="glue_alien_1">#FF9C45CC</color>
+    <color name="glue_alien_2">#FFC6F03A</color>
+    <!-- seeker: body + exhaust/trail (human exhaust is cool ion cyan, never orange: keeps it off the acid hue) -->
+    <color name="seeker_human_body">#FFF4ECD8</color>
+    <color name="seeker_human_glow">#FF8FE3FF</color>
+    <color name="seeker_alien_body">#FFB45CDB</color>
+    <color name="seeker_alien_glow">#FFC6F03A</color>
+    <!-- beam: core line + outer glow band -->
+    <color name="beam_human_core">#FFF7FCFF</color>
+    <color name="beam_human_glow">#FF6FD8FF</color>
+    <color name="beam_alien_core">#FFF2FFD6</color>
+    <color name="beam_alien_glow">#FFC6F03A</color>
+    <!-- burst: ring stroke -->
+    <color name="burst_human">#FF8FC4FF</color>
+    <color name="burst_alien">#FFD77BFF</color>
+    <!-- gummed ship: translucent grey-lilac gunk film + blobs (darkens cream, greys violet: reads on both) -->
+    <color name="gum_overlay">#B38C8AA0</color>
+    <!-- pick screen COUNTER ribbon (warmer gold than the pale selected-pill yellow #FFE08A) -->
+    <color name="counter_badge">#FFFFC233</color>
 </resources>

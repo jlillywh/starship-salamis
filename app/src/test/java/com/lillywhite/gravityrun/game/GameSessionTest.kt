@@ -5,6 +5,8 @@ import com.lillywhite.gravityrun.core.Arenas
 import com.lillywhite.gravityrun.core.Outcome
 import com.lillywhite.gravityrun.core.Sfx
 import com.lillywhite.gravityrun.core.Side
+import com.lillywhite.gravityrun.core.WeaponKind
+import com.lillywhite.gravityrun.core.Counters
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -30,8 +32,12 @@ class GameSessionTest {
     private fun ticks(seconds: Double) = repeat((seconds / m.cfg.dt).toInt()) { session.tick(input) }
     private fun tapAt(x: Float, y: Float) { input.tap(x, y); session.tick(input) }
     private fun tapRect(r: FloatArray) = tapAt((r[0] + r[2]) / 2, (r[1] + r[3]) / 2)
-    /** Tap FLY! and wait out its pressed moment. */
-    private fun fly() { tapRect(lay.fly); ticks(GameSession.FLY_PRESS_TIME + 0.02) }
+    /** Tap FLY!, wait out its pressed moment, then LOCK IN the pre-selected weapon on the pick screen. */
+    private fun fly() {
+        tapRect(lay.fly); ticks(GameSession.FLY_PRESS_TIME + 0.02)
+        assertEquals(Screen.PICK, session.screen)
+        tapRect(lay.lockIn)
+    }
 
     @Test
     fun startsOnTheTitleWithASilentAttractDuel() {
@@ -67,7 +73,7 @@ class GameSessionTest {
         assertTrue(m.human.heading > h0)
         assertTrue(m.human.thrusting)
         assertTrue(sfx.thrusting)
-        assertTrue(Sfx.FIRE_HUMAN in sfx.played)
+        assertTrue("the locked-in weapon's sound (${session.humanPick})", Sfx.GLUE in sfx.played)
         input.setKey(TouchControls.Button.THRUST, false)
         session.tick(input)
         assertFalse("the roar stops with the thrust", sfx.thrusting)
@@ -166,6 +172,9 @@ class GameSessionTest {
         assertTrue("and it didn't linger", m.outcome != Outcome.PLAYING)
         input.tap(5f, 5f)
         session.tick(input)
+        assertEquals("a new round starts with the weapon pick", Screen.PICK, session.screen)
+        tapRect(lay.lockIn)
+        assertEquals(Screen.PLAYING, session.screen)
         assertEquals(Outcome.PLAYING, m.outcome)
         assertEquals(2, session.round)
         assertEquals(m.cfg.hull, m.human.hull)
@@ -187,6 +196,9 @@ class GameSessionTest {
         assertEquals("wraps around", 1, s.settings.arena)
         input.tap((lay.fly[0] + lay.fly[2]) / 2, (lay.fly[1] + lay.fly[3]) / 2)
         repeat(20) { s.tick(input) }
+        assertEquals(Screen.PICK, s.screen)
+        input.tap((lay.lockIn[0] + lay.lockIn[2]) / 2, (lay.lockIn[1] + lay.lockIn[3]) / 2)
+        s.tick(input)
         assertEquals(Screen.PLAYING, s.screen)
         assertEquals("GIANT'S WAKE", s.match.arena.name)
         assertEquals(6, s.match.arena.planets.size)
@@ -206,7 +218,7 @@ class GameSessionTest {
         tapRect(lay.levels[0]) // taps while it's pressed don't change anything
         assertEquals(AiLevel.PILOT, session.settings.level)
         ticks(GameSession.FLY_PRESS_TIME + 0.02)
-        assertEquals(Screen.PLAYING, session.screen)
+        assertEquals("FLY! leads to the weapon pick", Screen.PICK, session.screen)
         assertEquals(0.0, session.flyPress, 0.0)
     }
 
@@ -214,13 +226,16 @@ class GameSessionTest {
     fun keyboardEnterStartsFromTheTitle() {
         session.startGameSoon()
         session.tick(input)
+        assertEquals(Screen.PICK, session.screen)
+        session.startGameSoon() // Enter again locks in
+        session.tick(input)
         assertEquals(Screen.PLAYING, session.screen)
     }
 
     @Test
     fun cameraFollowsThePlayerAndSnapsOnANewRound() {
         val s = GameSession(seed = 3, arenas = Arenas.all())
-        s.startGame()
+        s.startRound()
         val cfg = s.match.cfg
         val maxLead = cfg.camMaxLead * cfg.viewHeight
         repeat((4.0 / cfg.dt).toInt()) {
@@ -231,7 +246,55 @@ class GameSessionTest {
             }
         }
         s.match.human.x = 100.0; s.match.human.y = 100.0
-        s.toTitle(); s.startGame()
+        s.toTitle(); s.startRound()
         assertTrue("new round: camera on the player at once", kotlin.math.hypot(s.camera.offsetX(s.match.human.x), s.camera.offsetY(s.match.human.y)) <= maxLead + 1e-6)
+    }
+
+    @Test
+    fun weaponsAreLockedInForTheWholeRound() {
+        tapRect(lay.fly); ticks(GameSession.FLY_PRESS_TIME + 0.02)
+        assertEquals(Screen.PICK, session.screen)
+        val alien = session.alienPick
+        assertTrue(alien in WeaponKind.PICKABLE)
+        tapRect(lay.cards[2]) // RAY LANCE
+        assertEquals(WeaponKind.BEAM, session.humanPick)
+        ticks(1.0)
+        assertEquals("nothing moves on the pick screen", 0.0, m.time, 0.0)
+        tapRect(lay.lockIn)
+        assertEquals(Screen.PLAYING, session.screen)
+        assertEquals(WeaponKind.BEAM, m.human.weapon)
+        assertEquals(alien, m.alien.weapon)
+        // No way to change it mid-round: the API refuses, taps where the cards were do nothing
+        assertFalse(session.pickWeapon(WeaponKind.GLUE))
+        for (c in lay.cards) tapRect(c)
+        ticks(3.0)
+        tapAt(lay.pauseX, lay.pauseY); assertEquals(Screen.PAUSED, session.screen)
+        assertFalse(session.pickWeapon(WeaponKind.GLUE))
+        tapRect(lay.resume)
+        assertEquals(WeaponKind.BEAM, m.human.weapon)
+        assertEquals(alien, m.alien.weapon)
+        // Until the round ends: then the pick screen comes back, with last round's choice pre-selected
+        m.human.vx = 0.0; m.human.vy = 0.0
+        var guard = 0
+        while (m.outcome == Outcome.PLAYING && guard++ < 4000) session.tick(input)
+        ticks(Renderer.OVERLAY_DELAY + 0.1)
+        tapAt(5f, 5f)
+        assertEquals(Screen.PICK, session.screen)
+        assertEquals(WeaponKind.BEAM, session.humanPick)
+        assertTrue(session.pickWeapon(WeaponKind.BURST))
+        tapRect(lay.lockIn)
+        assertEquals(WeaponKind.BURST, m.human.weapon)
+    }
+
+    @Test
+    fun theAceCountersYourLastWeaponAndBackLeavesThePickScreen() {
+        session.settings.level = AiLevel.ACE
+        session.openPick()
+        session.pickWeapon(WeaponKind.SEEKER)
+        session.lockIn()
+        session.openPick() // next round
+        assertEquals("Ace brings the counter to a seeker", Counters.counterOf(WeaponKind.SEEKER), session.alienPick)
+        session.requestBack(); session.tick(input)
+        assertEquals(Screen.TITLE, session.screen)
     }
 }

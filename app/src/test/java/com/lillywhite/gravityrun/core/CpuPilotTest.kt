@@ -261,4 +261,58 @@ class CpuPilotTest {
         ai.control(m, m.alien)
         assertTrue("no energy management at Cadet level", m.alien.controls.fire)
     }
+
+    @Test
+    fun cpuFightsWithEveryWeaponOnEveryArena() {
+        // Integration: with each M3 weapon the Pilot survives 60 s against a passive human and lands hits
+        for (k in WeaponKind.PICKABLE) for (arena in Arenas.all()) {
+            val m = Match(arena = arena)
+            m.alien.weapon = k
+            m.reset()
+            val ai = CpuPilot(AiLevel.PILOT, seed = 11)
+            var t = 0.0
+            while (t < 60.0 && m.outcome == Outcome.PLAYING) {
+                ai.control(m, m.alien)
+                m.step()
+                t += m.cfg.dt
+            }
+            assertTrue("$k: alive in ${arena.name}", m.alien.alive)
+            assertTrue("$k: hits the passive human in ${arena.name} (hull ${m.human.hull})", m.human.hull < m.cfg.hull || !m.human.alive)
+        }
+    }
+
+    @Test
+    fun burstCpuPopsIncomingGlueEvenWhenTheFoeIsFar() {
+        val rock = Planet(5000.0, 3000.0, 10.0, 1.0, PlanetLook.ROCK)
+        val m = Match(arena = Arena("SPACE", listOf(rock), SpawnSpec.At(2600.0, 1000.0, 0.0, 0.0), SpawnSpec.At(1000.0, 1000.0, 0.0, 0.0)))
+        m.alien.weapon = WeaponKind.BURST
+        m.human.weapon = WeaponKind.GLUE
+        m.human.heading = PI
+        m.fire(m.human)
+        val blob = m.shots.first { it.active }
+        blob.x = 1150.0; blob.y = 1000.0; blob.vx = -260.0; blob.vy = 0.0
+        val ai = CpuPilot(AiLevel.PILOT, seed = 2)
+        ai.control(m, m.alien)
+        assertTrue("fires the ring at the blob", m.alien.controls.fire)
+        m.step()
+        assertFalse("popped", blob.active)
+    }
+
+    @Test
+    fun huntingRoutesAroundAPlanetInsteadOfThroughIt() {
+        // Regression: a Cadet hunting a foe on the far side of LONE STAR's heavy sun flew straight into it
+        val sun = Planet(3200.0, 1800.0, 60.0, 1.4e7, PlanetLook.SUN)
+        val m = Match(arena = Arena("BEHIND", listOf(sun), SpawnSpec.At(4600.0, 1800.0, 0.0, 0.0), SpawnSpec.At(1800.0, 1800.0, 0.0, 0.0)))
+        val ai = CpuPilot(AiLevel.CADET, seed = 1)
+        ai.decide(m, m.alien, m.human)
+        assertEquals(AiMode.HUNT, ai.mode)
+        assertTrue("steers off the line through the sun (${ai.targetHeading})", abs(ai.targetHeading) > 0.1)
+        var t = 0.0
+        while (t < 20.0 && m.alien.alive) {
+            m.human.vx = 0.0; m.human.vy = 0.0
+            ai.control(m, m.alien); m.step(); t += m.cfg.dt
+        }
+        assertTrue("got round the sun alive", m.alien.alive)
+        assertTrue("and reached the far side (x ${m.alien.x})", m.alien.x > 3400.0)
+    }
 }

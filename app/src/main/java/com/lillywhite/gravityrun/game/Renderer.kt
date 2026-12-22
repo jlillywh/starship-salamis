@@ -19,9 +19,15 @@ import com.lillywhite.gravityrun.core.PlanetLook
 import com.lillywhite.gravityrun.core.Ship
 import com.lillywhite.gravityrun.core.shotAlpha
 import com.lillywhite.gravityrun.core.Side
+import com.lillywhite.gravityrun.core.Counters
+import com.lillywhite.gravityrun.core.Shot
+import com.lillywhite.gravityrun.core.WeaponKind
+import com.lillywhite.gravityrun.core.energyCost
 import com.lillywhite.gravityrun.core.edgeMarker
 import com.lillywhite.gravityrun.core.minimapOffset
+import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -54,6 +60,24 @@ class Renderer(private val context: Context) {
     private val hudHuman = str(R.string.hud_human)
     private val hudAlien = str(R.string.hud_alien)
     private val hudRecharging = str(R.string.hud_recharging)
+
+    // M3 weapons: icons, names, descriptions and pick-screen labels, indexed by WeaponKind.PICKABLE order
+    private val pickable = WeaponKind.PICKABLE
+    private fun icon(id: Int): Drawable = context.getDrawable(id)!!.mutate()
+    private val iconHuman = arrayOf(icon(R.drawable.weapon_human_glue), icon(R.drawable.weapon_human_seeker), icon(R.drawable.weapon_human_beam), icon(R.drawable.weapon_human_burst))
+    private val iconAlien = arrayOf(icon(R.drawable.weapon_alien_glue), icon(R.drawable.weapon_alien_seeker), icon(R.drawable.weapon_alien_beam), icon(R.drawable.weapon_alien_burst))
+    private val nameHuman = arrayOf(str(R.string.weapon_human_glue), str(R.string.weapon_human_seeker), str(R.string.weapon_human_beam), str(R.string.weapon_human_burst))
+    private val nameAlien = arrayOf(str(R.string.weapon_alien_glue), str(R.string.weapon_alien_seeker), str(R.string.weapon_alien_beam), str(R.string.weapon_alien_burst))
+    private val weaponDesc = arrayOf(str(R.string.weapon_desc_glue), str(R.string.weapon_desc_seeker), str(R.string.weapon_desc_beam), str(R.string.weapon_desc_burst))
+    /** "STRONG vs <alien weapon>" / "WEAK vs ..." for each human card, made once. */
+    private val strongLine = Array(4) { i -> context.getString(R.string.pick_strong, nameAlien[pickable.indexOf(Counters.strongVs(pickable[i])!!)]) }
+    private val weakLine = Array(4) { i -> context.getString(R.string.pick_weak, nameAlien[pickable.indexOf(Counters.weakVs(pickable[i])!!)]) }
+    private val pickAlienBrings = str(R.string.pick_alien_brings)
+    private val pickYourWeapon = str(R.string.pick_your_weapon)
+    private val pickCounter = str(R.string.pick_counter)
+    private val pickLockIn = str(R.string.pick_lock_in)
+    /** Word-wrapped descriptions, cached per text and width (built on first draw, not per frame). */
+    private val wrapped = HashMap<String, List<String>>()
     private val resultWin = str(R.string.result_win)
     private val resultLose = str(R.string.result_lose)
     private val resultDraw = str(R.string.result_draw)
@@ -103,6 +127,14 @@ class Renderer(private val context: Context) {
     private val colBoomA = intArrayOf(col(R.color.explosion_alien_1), col(R.color.explosion_alien_2), col(R.color.explosion_alien_3))
     private val colSpark = col(R.color.spark)
     private val colFizz = col(R.color.star_fizz)
+    private val colGlue = intArrayOf(col(R.color.glue_human_1), col(R.color.glue_human_2), col(R.color.glue_alien_1), col(R.color.glue_alien_2))
+    private val colSeekerBody = intArrayOf(col(R.color.seeker_human_body), col(R.color.seeker_alien_body))
+    private val colSeekerGlow = intArrayOf(col(R.color.seeker_human_glow), col(R.color.seeker_alien_glow))
+    private val colBeamCore = intArrayOf(col(R.color.beam_human_core), col(R.color.beam_alien_core))
+    private val colBeamGlow = intArrayOf(col(R.color.beam_human_glow), col(R.color.beam_alien_glow))
+    private val colBurst = intArrayOf(col(R.color.burst_human), col(R.color.burst_alien))
+    private val colGum = col(R.color.gum_overlay)
+    private val colCounter = col(R.color.counter_badge)
     private val colOverheat = col(R.color.energy_overheat)
     private val colOverheatDim = col(R.color.energy_overheat_dim)
     private val colTitle = col(R.color.title_text)
@@ -116,6 +148,8 @@ class Renderer(private val context: Context) {
     private val colPauseIcon = col(R.color.pause_icon)
 
     private val flame = Path()
+    /** Scratch path for per-frame weapon shapes (alien wobble edges). */
+    private val fx = Path()
     private val burst = Path()
     private val popHuman = Path()
     private val popAlien = Path()
@@ -198,7 +232,9 @@ class Renderer(private val context: Context) {
             canvas.translate(copies[k * 2].toFloat(), copies[k * 2 + 1].toFloat())
             art.drawRings(canvas)
             art.draw(canvas, m.time)
+            drawBursts(canvas, m)
             drawShots(canvas, m)
+            drawBeams(canvas, m)
             drawShip(canvas, m, m.human, shipHuman)
             drawShip(canvas, m, m.alien, shipAlien)
             drawParticles(canvas, s.particles)
@@ -212,6 +248,11 @@ class Renderer(private val context: Context) {
                 fill.color = colScrim
                 canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
                 if (lay != null) drawTitle(canvas, s, lay)
+            }
+            Screen.PICK -> {
+                fill.color = colScrim
+                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
+                if (lay != null) drawPick(canvas, s, lay)
             }
             Screen.PLAYING -> {
                 drawMarkers(canvas, m, cam, width, height)
@@ -368,10 +409,15 @@ class Renderer(private val context: Context) {
         val r = m.cfg.shotRadius
         for (s in m.shots) {
             if (!s.active) continue
-            val a = (shotAlpha(s.life, m.cfg) * 255).toInt()
+            val a = (shotAlpha(s, m.cfg) * 255).toInt()
             if (a <= 0) continue
             shotAlphaByte = a
-            drawShot(c, s.x.toFloat(), s.y.toFloat(), s.vx, s.vy, s.owner, r.toFloat())
+            glueTime = m.time.toFloat()
+            when (s.kind) {
+                WeaponKind.GLUE -> drawGlue(c, s, m.cfg.weapons.glueRadius.toFloat())
+                WeaponKind.SEEKER -> drawSeeker(c, s, m)
+                else -> drawShot(c, s.x.toFloat(), s.y.toFloat(), s.vx, s.vy, s.owner, r.toFloat())
+            }
         }
         shotAlphaByte = 255
     }
@@ -395,6 +441,184 @@ class Renderer(private val context: Context) {
             fill.color = colAlienShot; fill.alpha = shotAlphaByte; c.drawCircle(x, y, r * 1.1f, fill)
             fill.color = colAlienShotCore; fill.alpha = shotAlphaByte; c.drawCircle(x, y, r * 0.45f, fill)
             fill.alpha = 255
+        }
+    }
+
+    /** Glue: a tar ball with a glossy highlight (human) or a violet spore with acid flecks (alien), ink-outlined. */
+    private fun drawGlue(c: Canvas, s: Shot, r: Float) {
+        val x = s.x.toFloat()
+        val y = s.y.toFloat()
+        val k = if (s.owner == Side.HUMAN) 0 else 2
+        if (s.owner == Side.HUMAN) {
+            fill.color = ink; fill.alpha = shotAlphaByte; c.drawCircle(x, y, r * 1.35f, fill)
+            fill.color = colGlue[k]; fill.alpha = shotAlphaByte; c.drawCircle(x, y, r, fill)
+        } else {
+            // Bible: spore gobs are lumpy, never round; the lumps slowly churn
+            val p = System.identityHashCode(s) % 100 * 1.7f + glueTime * PI.toFloat()
+            gobPath(x, y, r * 1.35f, p)
+            fill.color = ink; fill.alpha = shotAlphaByte; c.drawPath(fx, fill)
+            gobPath(x, y, r, p)
+            fill.color = colGlue[k]; fill.alpha = shotAlphaByte; c.drawPath(fx, fill)
+        }
+        fill.color = colGlue[k + 1]; fill.alpha = shotAlphaByte
+        if (s.owner == Side.HUMAN) c.drawCircle(x - r * 0.35f, y - r * 0.35f, r * 0.3f, fill)
+        else { c.drawCircle(x + r * 0.3f, y - r * 0.2f, r * 0.22f, fill); c.drawCircle(x - r * 0.35f, y + r * 0.3f, r * 0.18f, fill) }
+        fill.alpha = 255
+    }
+
+    private var glueTime = 0f
+
+    private fun gobPath(x: Float, y: Float, r: Float, p: Float) {
+        fx.rewind()
+        for (i in 0..36) {
+            val a = i * (2 * PI / 36).toFloat()
+            val rr = r * (1f + 0.22f * cos(3 * a + p) + 0.08f * cos(5 * a))
+            if (i == 0) fx.moveTo(x + rr * cos(a), y + rr * sin(a)) else fx.lineTo(x + rr * cos(a), y + rr * sin(a))
+        }
+        fx.close()
+    }
+
+    /** Seeker: a nose-first body with a flickering glow tail (human: finned dart; alien: segmented larva). */
+    private fun drawSeeker(c: Canvas, s: Shot, m: Match) {
+        val r = m.cfg.weapons.seekerRadius.toFloat()
+        val side = s.owner.ordinal
+        c.save()
+        c.translate(s.x.toFloat(), s.y.toFloat())
+        c.rotate(Math.toDegrees(s.heading).toFloat())
+        val flicker = 1f + 0.25f * sin(m.time * 50.0 + s.life * 7).toFloat()
+        if (s.owner == Side.HUMAN) {
+            fill.color = colSeekerGlow[side]; fill.alpha = shotAlphaByte
+            c.save(); c.scale(r * 1.6f * flicker, r * 0.9f); c.translate(-0.6f, 0f); c.drawPath(flame, fill); c.restore()
+            // Cobalt swept fins and nose cone, ink-outlined (bible: reads as a missile, not a pill)
+            for (sg in floatArrayOf(-1f, 1f)) {
+                fx.rewind(); fx.moveTo(-r * 1.3f, sg * r * 0.55f); fx.lineTo(-r * 1.6f, sg * r * 1.0f); fx.lineTo(-r * 0.7f, sg * r * 0.55f); fx.close()
+                fill.color = colHumanAccent; fill.alpha = shotAlphaByte; c.drawPath(fx, fill)
+                stroke.color = ink; stroke.alpha = shotAlphaByte; stroke.strokeWidth = 2f; c.drawPath(fx, stroke)
+            }
+            rect.set(-r * 1.3f, -r * 0.55f, r * 1.3f, r * 0.55f)
+            fill.color = ink; fill.alpha = shotAlphaByte
+            c.drawRoundRect(rect.left - 3f, rect.top - 3f, rect.right + 3f, rect.bottom + 3f, r, r, fill)
+            fill.color = colSeekerBody[side]; fill.alpha = shotAlphaByte
+            c.drawRoundRect(rect, r * 0.55f, r * 0.55f, fill)
+            fill.color = colSeekerGlow[side]; fill.alpha = shotAlphaByte
+            c.drawCircle(r * 0.75f, 0f, r * 0.28f, fill)
+            fx.rewind(); fx.moveTo(r * 1.3f, 0f); fx.lineTo(r * 0.8f, -r * 0.55f); fx.lineTo(r * 0.8f, r * 0.55f); fx.close()
+            fill.color = colHumanAccent; fill.alpha = shotAlphaByte; c.drawPath(fx, fill)
+            stroke.color = ink; stroke.alpha = shotAlphaByte; stroke.strokeWidth = 2f; c.drawPath(fx, stroke)
+            stroke.alpha = 255
+        } else {
+            // Bible: no pointed exhaust on alien things; a soft glow puff trails the larva instead
+            fill.color = colSeekerGlow[side]; fill.alpha = shotAlphaByte / 2
+            c.drawCircle(-r * 1.6f, 0f, r * 0.5f * flicker, fill)
+            for (i in 2 downTo 0) {
+                val cx = r * (0.9f - i * 0.85f)
+                val rr = r * (0.75f - i * 0.15f)
+                fill.color = ink; fill.alpha = shotAlphaByte; c.drawCircle(cx, 0f, rr + 3f, fill)
+                fill.color = colSeekerBody[side]; fill.alpha = shotAlphaByte; c.drawCircle(cx, 0f, rr, fill)
+            }
+            fill.color = colSeekerGlow[side]; fill.alpha = shotAlphaByte; c.drawCircle(r * 1.05f, 0f, r * 0.25f, fill)
+        }
+        fill.alpha = 255
+        c.restore()
+    }
+
+    /** Beams: an ink-edged glowing line with a white-hot core, fading over its short life. */
+    private fun drawBeams(c: Canvas, m: Match) {
+        for (s in arrayOf(m.human, m.alien)) {
+            if (s.beamShow <= 0) continue
+            val a = (s.beamShow / m.cfg.weapons.beamShow).toFloat().coerceIn(0f, 1f)
+            val hx = cos(s.beamHeading).toFloat()
+            val hy = sin(s.beamHeading).toFloat()
+            val r0 = m.cfg.shipRadius.toFloat()
+            val x0 = s.beamX.toFloat() + hx * r0
+            val y0 = s.beamY.toFloat() + hy * r0
+            val x1 = s.beamX.toFloat() + hx * s.beamLength.toFloat()
+            val y1 = s.beamY.toFloat() + hy * s.beamLength.toFloat()
+            val side = s.side.ordinal
+            if (s.side == Side.ALIEN) { alienBeam(c, m, x0, y0, x1, y1, hx, hy, a); continue }
+            stroke.alpha = 255
+            stroke.color = ink; stroke.strokeWidth = 18f * a + 4f; stroke.alpha = (a * 255).toInt(); c.drawLine(x0, y0, x1, y1, stroke)
+            stroke.color = colBeamGlow[side]; stroke.strokeWidth = 12f * a + 3f; stroke.alpha = (a * 255).toInt(); c.drawLine(x0, y0, x1, y1, stroke)
+            stroke.color = colBeamCore[side]; stroke.strokeWidth = 4f * a + 1f; stroke.alpha = (a * 255).toInt(); c.drawLine(x0, y0, x1, y1, stroke)
+            stroke.alpha = 255
+        }
+    }
+
+    /** Alien beam: a widening, wavering wedge (bible: alien shapes never have straight edges). */
+    private fun alienBeam(c: Canvas, m: Match, x0: Float, y0: Float, x1: Float, y1: Float, hx: Float, hy: Float, a: Float) {
+        val len = hypot(x1 - x0, y1 - y0)
+        val n = (len / 8f).toInt().coerceAtLeast(2)
+        val t = m.time.toFloat()
+        fun wedge(scale: Float, extra: Float) {
+            fx.rewind()
+            for (sg in intArrayOf(1, -1)) {
+                for (j in 0..n) {
+                    val i = if (sg == 1) j else n - j
+                    val d = len * i / n
+                    val hw = ((3f + 15f * i / n) + extra) * scale * (0.4f + 0.6f * a) + sg * 3f * sin(d / 25f * 2 * PI.toFloat() + t * 30f)
+                    val px = x0 + hx * d - hy * hw * sg
+                    val py = y0 + hy * d + hx * hw * sg
+                    if (j == 0 && sg == 1) fx.moveTo(px, py) else fx.lineTo(px, py)
+                }
+            }
+            fx.close()
+        }
+        val al = (a * 255).toInt()
+        wedge(1f, 3f); fill.color = ink; fill.alpha = al; c.drawPath(fx, fill)
+        wedge(1f, 0f); fill.color = colBeamGlow[1]; fill.alpha = (al * 0.85f).toInt(); c.drawPath(fx, fill)
+        wedge(0.4f, 0f); fill.color = colBeamCore[1]; fill.alpha = al; c.drawPath(fx, fill)
+        fill.alpha = 255
+    }
+
+    /** Bursts: a ring racing out from the hull to the burst radius, thinning and fading as it goes. */
+    private fun drawBursts(c: Canvas, m: Match) {
+        val w = m.cfg.weapons
+        for (s in arrayOf(m.human, m.alien)) {
+            if (s.sinceBurst >= w.burstShow) continue
+            val f = (s.sinceBurst / w.burstShow).toFloat()
+            val ease = 1f - (1f - f) * (1f - f)
+            val r0 = m.cfg.shipRadius.toFloat()
+            val r = r0 + (w.burstRadius.toFloat() - r0) * ease
+            val a = ((1f - f) * 255).toInt()
+            val x = s.x.toFloat()
+            val y = s.y.toFloat()
+            if (s.side == Side.HUMAN) {
+                stroke.color = ink; stroke.strokeWidth = 14f * (1f - f) + 5f; stroke.alpha = a
+                c.drawCircle(x, y, r, stroke)
+                stroke.color = colBurst[0]; stroke.strokeWidth = 9f * (1f - f) + 2f; stroke.alpha = a
+                c.drawCircle(x, y, r, stroke)
+                // Bible: the human ring carries 8 crisp radial ticks
+                stroke.strokeWidth = 3f
+                for (i in 0 until 8) {
+                    val q = i * PI.toFloat() / 4
+                    c.drawLine(x + cos(q) * r, y + sin(q) * r, x + cos(q) * (r + 6f), y + sin(q) * (r + 6f), stroke)
+                }
+            } else {
+                // Alien: a wobbling, broken ring with 2-3 gaps seeded per burst
+                val seed = ((m.time - s.sinceBurst) * 7.0).toInt()
+                val rng = java.util.Random(seed.toLong())
+                val gaps = 2 + rng.nextInt(2)
+                val gapAt = FloatArray(gaps) { (it + rng.nextFloat() * 0.6f) * 360f / gaps }
+                val gapW = FloatArray(gaps) { 20f + rng.nextFloat() * 30f }
+                val t = m.time.toFloat()
+                fx.rewind()
+                var pen = false
+                var deg = 0f
+                while (deg <= 360f) {
+                    val inGap = (0 until gaps).any { g -> val d = ((deg - gapAt[g]) % 360f + 360f) % 360f; d < gapW[g] }
+                    if (inGap) pen = false else {
+                        val th = Math.toRadians(deg.toDouble()).toFloat()
+                        val rr = r * (1f + 0.04f * sin(5 * th + 10 * t))
+                        if (pen) fx.lineTo(x + rr * cos(th), y + rr * sin(th)) else { fx.moveTo(x + rr * cos(th), y + rr * sin(th)); pen = true }
+                    }
+                    deg += 4f
+                }
+                stroke.color = ink; stroke.strokeWidth = 14f * (1f - f) + 5f; stroke.alpha = a
+                c.drawPath(fx, stroke)
+                stroke.color = colBurst[1]; stroke.strokeWidth = 9f * (1f - f) + 2f; stroke.alpha = a
+                c.drawPath(fx, stroke)
+            }
+            stroke.alpha = 255
         }
     }
 
@@ -425,6 +649,18 @@ class Renderer(private val context: Context) {
         val half = (32f / 28f * rad * SPRITE_SCALE).toInt()
         art.setBounds(-half, -half, half, half)
         art.draw(c)
+        if (s.gummed > 0) {
+            // Gummed: dark tar/spore splats stuck on the hull
+            // (kept off the alien eye and the human porthole; ink-rimmed so they read as gum, not smoke)
+            val blobs = floatArrayOf(-0.1f, -0.45f, 0.32f, -0.4f, 0.25f, 0.38f, -0.05f, 0.5f, 0.22f)
+            val dot = if (s.side == Side.ALIEN) colGlue[1] else colGlue[3] // the shooter's glue colour
+            for (i in 0 until 3) {
+                val bx = rad * blobs[i * 3]; val by = rad * blobs[i * 3 + 1]; val br = rad * blobs[i * 3 + 2]
+                fill.color = colGum; c.drawCircle(bx, by, br, fill)
+                stroke.color = ink; stroke.strokeWidth = 1.5f; c.drawCircle(bx, by, br, stroke)
+                fill.color = dot; c.drawCircle(bx + br * 0.3f, by - br * 0.3f, 1.5f, fill)
+            }
+        }
         c.restore()
     }
 
@@ -512,6 +748,116 @@ class Renderer(private val context: Context) {
         text.color = colHudAlien
         c.drawText(hudAlien, width - pad, pad + h, text)
         pips(c, m.alien.hull, m.cfg.hull, width - pad, pad + h * 1.5f, h, colHudAlien, rightToLeft = true)
+        // Each side's locked-in weapon, as its icon beside the hull pips
+        val sz = (h * 1.7f).toInt()
+        val top = pad.toInt()
+        val hx = (pad + h * 4.4f).toInt()
+        weaponIcon(m.human.weapon, Side.HUMAN)?.let { it.setBounds(hx, top, hx + sz, top + sz); it.draw(c) }
+        val ax = (width - pad - h * 4.4f).toInt() - sz
+        weaponIcon(m.alien.weapon, Side.ALIEN)?.let { it.setBounds(ax, top, ax + sz, top + sz); it.draw(c) }
+    }
+
+    private fun weaponIcon(k: WeaponKind, side: Side): Drawable? {
+        val i = pickable.indexOf(k)
+        if (i < 0) return null
+        return (if (side == Side.HUMAN) iconHuman else iconAlien)[i]
+    }
+
+    /** Pick screen: the alien's weapon revealed at the top, the player's four cards, LOCK IN (bible "Weapons"). */
+    private fun drawPick(c: Canvas, s: GameSession, lay: MenuLayout) {
+        val h = lay.height.toFloat()
+        val w = lay.width.toFloat()
+        label(c, pickAlienBrings, w / 2, lay.pickHeaderY, h * 0.04f, colTagline)
+        // The alien's card: icon on the left, name and description on the right, alien-green border
+        val ac = lay.alienCard
+        val ai = pickable.indexOf(s.alienPick)
+        card(c, ac, colHudAlien, selected = false)
+        val ch = ac[3] - ac[1]
+        val isz = (ch * 0.78f).toInt()
+        val il = (ac[0] + ch * 0.12f).toInt()
+        val it0 = (ac[1] + ch * 0.11f).toInt()
+        iconAlien[ai].setBounds(il, it0, il + isz, it0 + isz); iconAlien[ai].draw(c)
+        val tx = il + isz + ch * 0.15f
+        text.typeface = black; text.textSkewX = -0.12f; text.textAlign = Paint.Align.LEFT
+        text.textSize = ch * 0.3f; text.color = colHudAlien
+        c.drawText(nameAlien[ai], tx, ac[1] + ch * 0.45f, text)
+        text.typeface = condensed; text.textSkewX = 0f
+        text.textSize = ch * 0.17f; text.color = colHudText
+        c.drawText(weaponDesc[ai], tx, ac[1] + ch * 0.75f, text)
+
+        label(c, pickYourWeapon, w / 2, lay.pickLabelY, h * 0.04f, colTagline)
+        for (i in 0 until 4) {
+            val r = lay.cards[i]
+            val sel = s.humanPick == pickable[i]
+            card(c, r, colHudHuman, selected = sel)
+            val cw = r[2] - r[0]
+            val cardH = r[3] - r[1]
+            val sz = (minOf(cw * 0.36f, cardH * 0.3f)).toInt()
+            val l = ((r[0] + r[2]) / 2 - sz / 2).toInt()
+            val top = (r[1] + cardH * 0.06f).toInt()
+            iconHuman[i].setBounds(l, top, l + sz, top + sz); iconHuman[i].draw(c)
+            val cx = (r[0] + r[2]) / 2
+            text.typeface = black; text.textSkewX = -0.12f; text.textAlign = Paint.Align.CENTER
+            text.textSize = cardH * 0.085f; text.color = if (sel) colMenuSelected else colHudHuman
+            c.drawText(nameHuman[i], cx, r[1] + cardH * 0.47f, text)
+            text.typeface = condensed; text.textSkewX = 0f
+            text.textSize = cardH * 0.062f; text.color = colHudText
+            var y = r[1] + cardH * 0.58f
+            for (line in wrap(weaponDesc[i], cw * 0.88f)) { c.drawText(line, cx, y, text); y += text.textSize * 1.15f }
+            text.textSize = cardH * 0.058f
+            text.color = colWin; c.drawText(strongLine[i], cx, r[1] + cardH * 0.84f, text)
+            text.color = colLose; c.drawText(weakLine[i], cx, r[1] + cardH * 0.93f, text)
+            // The card that beats the alien's weapon gets a tilted COUNTER! badge
+            if (Counters.strongVs(pickable[i]) == s.alienPick) badge(c, r[2] - cw * 0.08f, r[1] + cardH * 0.02f, cardH * 0.08f)
+        }
+        pill(c, lay.lockIn, pickLockIn, selected = true, big = true)
+    }
+
+    /** A pick-screen card: panel fill, ink outline, a side-coloured inner rule; selected = yellow outline + shadow. */
+    private fun card(c: Canvas, r: FloatArray, accent: Int, selected: Boolean) {
+        val corner = dp(12f)
+        if (selected) {
+            val off = dp(6f)
+            rect.set(r[0] + off, r[1] + off, r[2] + off, r[3] + off)
+            fill.color = ink; c.drawRoundRect(rect, corner, corner, fill)
+        }
+        rect.set(r[0], r[1], r[2], r[3])
+        fill.color = colPanel; c.drawRoundRect(rect, corner, corner, fill)
+        stroke.color = ink; stroke.strokeWidth = dp(4f); c.drawRoundRect(rect, corner, corner, stroke)
+        rect.inset(dp(4f), dp(4f))
+        stroke.color = if (selected) colMenuSelected else accent
+        stroke.strokeWidth = dp(if (selected) 4f else 2f)
+        c.drawRoundRect(rect, corner, corner, stroke)
+    }
+
+    private fun badge(c: Canvas, x: Float, y: Float, size: Float) {
+        c.save()
+        c.translate(x, y)
+        c.rotate(8f)
+        text.typeface = black; text.textSkewX = -0.15f; text.textAlign = Paint.Align.CENTER; text.textSize = size
+        val tw = text.measureText(pickCounter)
+        rect.set(-tw / 2 - size * 0.5f, -size * 0.75f, tw / 2 + size * 0.5f, size * 0.55f)
+        fill.color = ink; c.drawRoundRect(rect.left + dp(3f), rect.top + dp(3f), rect.right + dp(3f), rect.bottom + dp(3f), size * 0.3f, size * 0.3f, fill)
+        fill.color = colCounter; c.drawRoundRect(rect, size * 0.3f, size * 0.3f, fill)
+        stroke.color = ink; stroke.strokeWidth = dp(2.5f); c.drawRoundRect(rect, size * 0.3f, size * 0.3f, stroke)
+        text.color = ink; c.drawText(pickCounter, 0f, size * 0.32f, text)
+        text.typeface = condensed; text.textSkewX = 0f
+        c.restore()
+    }
+
+    /** Greedy word wrap with the current text paint; cached by text and width. */
+    private fun wrap(s: String, maxW: Float): List<String> {
+        val key = s + "|" + maxW.toInt() + "|" + text.textSize.toInt()
+        wrapped[key]?.let { return it }
+        val out = ArrayList<String>()
+        var line = ""
+        for (word in s.split(' ')) {
+            val tryLine = if (line.isEmpty()) word else "$line $word"
+            if (text.measureText(tryLine) <= maxW || line.isEmpty()) line = tryLine else { out += line; line = word }
+        }
+        if (line.isNotEmpty()) out += line
+        wrapped[key] = out
+        return out
     }
 
     /**
@@ -551,11 +897,12 @@ class Renderer(private val context: Context) {
         // One notch per shot's worth of energy (big bar only): you can count the shots left
         if (big) {
             stroke.color = ink; stroke.strokeWidth = maxOf(1f, bh * 0.12f)
-            var e = cfg.shotEnergy
+            val cost = cfg.energyCost(s.weapon)
+            var e = cost
             while (e < cfg.energyMax - 1e-9) {
                 val x = r[0] + (r[2] - r[0]) * (e / cfg.energyMax).toFloat()
                 c.drawLine(x, r[1], x, r[3], stroke)
-                e += cfg.shotEnergy
+                e += cost
             }
         }
         stroke.color = ink; stroke.strokeWidth = maxOf(1.5f, bh * (if (big) 0.16f else 0.22f))

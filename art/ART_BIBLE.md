@@ -1,7 +1,11 @@
 # Starship Salamis: art bible
 
-Version 1.4 (2026-12-21) · Owner: artist · Status: draft, pending Jason's review.
-Changelog: 1.4 (in-game planet check): giant ring sizes stated as semi-axes, butt-capped ring halves,
+Version 1.6 (2026-12-21) · Owner: artist · Status: draft, pending Jason's review.
+Changelog: 1.6 (M3 in-game check): spore-gob lumps deepened to read at 11 px, beam ink edge allowed,
+larva drawn head-on-top with no pointed exhaust, gum blobs inked and kept off the eye/porthole, pick screen
+rules updated to the shipped layout (wide alien banner, top-right COUNTER! badge, win/lose text colours).
+1.5 adds Weapons (M3): 8 weapon icons, per-weapon effects, gummed-ship look,
+pick-screen cards, tuned weapon colours. 1.4 (in-game planet check): giant ring sizes stated as semi-axes, butt-capped ring halves,
 lava hot rim, deeper ice-cap bumps, ARENA pill on the title, tagline no longer says ONE STAR.
 1.3 adds Planets (look ids sun / giant / rock / ice / lava) and the gravity ring cue.
 1.2 adds the letterbox/arena rule (PM decision, artist agrees), tightens the alien pop
@@ -249,6 +253,112 @@ are un-inked) except the big explosion "pop" disc. Fade = alpha 255 -> 0 over th
   AGAIN") follows the ALL CAPS rule like every other label.
 - **Transitions:** none required; at most a 0.2 s scrim fade. No sliding panels.
 
+## Weapons (M3: one ship per side, four weapon kinds each)
+Same mechanics on both sides, different looks. Hue family is LOCKED per side (colour-blind rule):
+human weapons = cream / cobalt / cool cyan-blue; alien weapons = violet / acid / pale-acid. No orange in
+any weapon effect (orange is the human flame and the overheat bar only). Every weapon is also told
+apart by SHAPE: human = straight, symmetric, hard-edged; alien = lumpy, uneven, wobbly. Projectiles keep
+a 2 u ink outline; beams and rings are effects (no ink on the glow, ink only where stated). Sizes in
+world units (u); ship hit radius 28 u, ship sprite ~38 u. Numbers that are gameplay (range, radius) come
+from `WeaponStats`; draw to those.
+
+| name | hex | use |
+|---|---|---|
+| glue_human_1 / _2 | #7286C2 / #E4ECFF | gum ball body (slate-cobalt gum) / shine |
+| glue_alien_1 / _2 | #9C45CC / #C6F03A | spore gob body (violet) / acid spore dots |
+| seeker_human_body / _glow | #F4ECD8 / #8FE3FF | missile body (cream) / ion exhaust + wake dashes (cyan) |
+| seeker_alien_body / _glow | #B45CDB / #C6F03A | larva segments (light violet) / eye + slime drops (acid) |
+| beam_human_core / _glow | #F7FCFF / #6FD8FF | lance core line / glow band |
+| beam_alien_core / _glow | #F2FFD6 / #C6F03A | glare core wedge / acid ray |
+| burst_human / burst_alien | #8FC4FF / #D77BFF | halo ring / shriek wave |
+| gum_overlay | #B38C8AA0 | gummed-ship film and blobs (70% grey-lilac; darkens cream, greys violet) |
+| counter_badge | #FFC233 | COUNTER ribbon on the pick card (warmer than the #FFE08A selection yellow) |
+
+Value check vs space_bg (#0B0E26): glue_alien_1 3.7:1 is the lowest; every other weapon colour is 5:1
+or more. glue_alien_1 is always drawn with its acid spore dots, so the blob never melts into the navy.
+
+### Per weapon
+- **GLUE, human GUM MORTAR.** Icon: a squat cobalt mortar on a dark base plate, cream muzzle lip, one big
+  gum ball up-right with a shine. World: circle r = glueRadius (9 u) in glue_human_1, 2 u ink outline,
+  one small glue_human_2 shine quad (a 4-point sliver) at upper-left (shared top-left light). PERFECT circle,
+  no wobble. Trail: none.
+- **GLUE, alien SPORE GOBS.** Icon: a lopsided dark spore sac with an acid mouth spitting a big lumpy gob
+  and a small one. World: lumpy blob r 9 u, r(a) = 9 (1 + 0.22 cos(3a + p) + 0.08 cos(5a))
+  (1.6: 0.13 was invisible at the real ~11 px on-screen radius; the gob read as a perfect circle), p seeded per
+  gob, slowly rotating (0.5 rev/s); glue_alien_1 fill, 2 u ink, two glue_alien_2 dots (r 2.2 and 1.6 u)
+  off-centre. Never a perfect circle.
+- **SEEKER, human GRAVITY HOUND.** Icon: a cream finned missile with a cobalt nose, cyan exhaust, and
+  three straight cyan wake dashes on an arc round a small grey planet. World: missile polygon along its
+  heading, 24 u long x 8 u wide (nose triangle cobalt human_accent, body seeker_human_body, two cobalt
+  swept fins), 2 u ink. The cobalt nose and fins are REQUIRED: a plain cream capsule reads as the
+  basic human shot. Exhaust: un-inked triangle 8 u in seeker_human_glow, flickers 6-10 u. Wake: a
+  short straight DASH (4 x 1.5 u, no ink) dropped every 0.08 s, fading over 0.5 s, so the bent path shows
+  as a dashed curve.
+- **SEEKER, alien LEECH SEEKER.** Icon: a fat fused-segment larva curling round the same small planet,
+  acid eye at the head. World: 4 overlapping circles along its recent path (radii 9, 7.5, 6, 4.5 u;
+  each centre on the trail 6 u behind the previous), seeker_alien_body, 2 u ink, drawn tail first so the
+  head is on top (head drawn LAST). Head: acid seeker_alien_glow eye (ellipse 3.5 x 3 u, ink 1.5 u) toward the heading.
+  Segments wobble +-1 u sideways (sine, 4 Hz). Trail: ROUND acid drops (r 1.5 u, no ink), every 0.1 s,
+  fading over 0.6 s. Never straight dashes, never fins, never a pointed/triangle
+  exhaust (the acid drops ARE its exhaust).
+- **BEAM, human RAY LANCE.** Icon: a boxy cream emitter with cobalt fins and band, a straight cyan bar,
+  a 4-point white hit flash. World (beamShow 0.12 s, then fade over 0.08 s): a straight line from the nose
+  to the hit point or 420 u: stroke 10 u beam_human_glow BUTT caps, then 3 u beam_human_core on top. An ink
+  edge (about 3 u each side, under the glow) is allowed on both beams (1.6: it keeps the glow off the navy).
+  At the end: a 4-point star (outer r 14 u, inner r 4 u) in beam_human_core with a 2 u ink outline. Constant
+  width, ruler-straight, symmetric.
+- **BEAM, alien GLARE BEAM.** Icon: a huge lidded eye glaring a widening rippling acid ray. World (same
+  timing): a WEDGE polygon from the nose (half-width 3 u) to the end (half-width 18 u); both long edges
+  ripple: offset = 3 u * sin(d / 25 u * 2pi + t * 30), so the edge looks wobbly, not ruled. Fill
+  beam_alien_glow at 85% alpha, inner wedge (40% of the width) beam_alien_core; ink edge as the
+  human beam. Never a constant-width bar (1.6 check: a straight acid bar is indistinguishable in grayscale). At the end: a
+  lumpy splash blob r 12 u (alien bump formula) in beam_alien_glow with a 2 u ink outline.
+- **BURST, human JOLT RING.** Icon: a cobalt hub with a cream centre, one solid ring and an outer ring
+  cut into 4 equal arcs. World (burstShow 0.3 s): ring radius grows 38 u -> 260 u (ease-out), stroke
+  14 u -> 4 u, burst_human, alpha 100% -> 0% over the last half. A second, thin (3 u) concentric ring
+  10 u inside it. Then 8 equal radial ticks (6 u long, 3 u wide) on the outer ring at 45-degree steps.
+  Perfect circles, even spacing, no ink.
+- **BURST, alien SHRIEK RING.** Icon: a screaming violet head (dark maw, acid glow spot) inside one
+  wobbly broken ring and two uneven outer wave scraps. World (same timing and radius): a WOBBLY ring
+  r(a) = R (1 + 0.04 sin(5a + 10 t)), stroke 14 -> 4 u, burst_alien, broken by 2-3 uneven gaps
+  (20-50 degrees, seeded per burst), plus a thinner (3 u) second wobble ring 14 u behind it with
+  different gaps. No ticks, no ink. Never a perfect circle, never even spacing.
+- **Grayscale rule:** human projectiles are mid (gum) to very light (missile); alien gob is mid-dark with
+  bright dots, the larva mid with a bright eye. Shape alone separates: circle vs lumpy blob, finned dart
+  vs segment chain, ruled bar vs rippling wedge, clean ticked ring vs broken wobbly ring.
+
+### Gummed ship (gumTime 2.5 s)
+On a glue hit, stick 3 blobs onto the ship sprite, in SHIP-local coordinates (they rotate with the ship):
+r 7, 5 and 4 u at seeded spots within 0.6 x the sprite radius, never in front of x = +0.1r
+(the alien eye and the human porthole must stay visible), filled gum_overlay with a 1.5 u ink outline,
+each with a 1.5 u dot of the SHOOTER's glue _2 colour (human shine / alien acid spore) so you can tell
+whose gum it is. Plus 2 drips: short capsules (3 u wide, 6-10 u long, gum_overlay, 1.5 u ink) trailing off the blobs
+opposite the ship's velocity (space has no "down"). The thrust flame
+is drawn at 40% length while gummed (matches gumThrust). Blobs shrink to 0 over the last 0.4 s.
+No colour tint on the ship itself (keeps the side colours readable).
+
+### Pick screen cards (before each round)
+- Layout (1.6, as shipped): label "THE ALIEN BRINGS", then the alien's weapon as a WIDE banner card
+  (~45% screen width: icon left at ~78% card height, name in hud_alien black italic, description in
+  hud_text), then "PICK YOUR WEAPON", the 4 human cards in a row, then LOCK IN (M2 selected pill style).
+- **Card:** rounded rect (corner 14 dp), menu_button (#1E2448) fill, 3 dp tagline_text outline; 4 cards
+  ~21% screen width x ~55% height each with >= 2% gaps. Content top to bottom, left-aligned with 16 dp
+  padding: weapon icon 96 dp centred at the top (never below 64 dp); NAME in sans-serif-condensed bold
+  ALL CAPS ~6% height, tagline_text; one-line description in sans-serif-condensed regular ~3.4% height
+  (wrap to 2 lines max); "STRONG vs <ALIEN NAME>" in win_text (#FFE08A) and "WEAK vs <ALIEN NAME>" in
+  lose_text (#FF6FD8), the same pair as the result screen (1.6: reads well in the render). The prefixes STRONG VS / WEAK VS bold; never colour-only (the words carry it).
+- **COUNTER badge:** on the ONE card that beats the revealed alien weapon: a ribbon in counter_badge with
+  a 2.5 dp ink outline and ink offset shadow, "COUNTER!" in ink black italic caps, tilted +8 degrees and
+  overhanging the card's top-RIGHT corner (1.6, as shipped). Text at least 8% of card height (the ribbon
+  is the one call-to-action on the screen; 6% rendered only ~22 px tall on a 1080 px screen).
+- **Selected card:** menu_button_selected (#FFE08A) outline 5 dp, plus an ink offset shadow (+6 dp, +6 dp)
+  under the card (same rule as the selected pills); unselected cards have no shadow. Selection must read
+  without colour (thicker outline + shadow). Tap = select; the FLY! button confirms and locks both weapons.
+- **In-game reminder:** the HUD shows each side's weapon icon at 32 dp beside its energy bar (human left,
+  alien right) for the whole round; no extra lock glyph needed.
+- **Alien card:** same card, but its outline is hud_alien (acid) 3 dp and the icon is the alien one; no
+  STRONG/WEAK lines, just the name and description.
+
 ## Do / don't
 - DO keep every ship inside the r=28 circle, nose +x, centred at (32,32).
 - DO use only the hex values above; add a colour here first, then to art_colors.xml.
@@ -261,3 +371,6 @@ are un-inked) except the big explosion "pop" disc. Fade = alpha 255 -> 0 over th
 - DON'T add a third theme; new ships extend Sunward Patrol or The Murk Bloom.
 - DON'T give alien effects orange or straight shards, or human effects round goo/rings; effects follow the side.
 - DON'T shake the HUD or buttons, and never shake on the alien's hits.
+- DON'T put orange in any weapon effect, or give a human weapon wobble/blobs or an alien weapon straight dashes or ticks.
+- DO give every weapon icon the side's sticker rim (1.5 u of hud_human / hud_alien outside the ink) on its
+  main shapes; ring icons skip it (their rings are bright enough and the rim doubles the lines).

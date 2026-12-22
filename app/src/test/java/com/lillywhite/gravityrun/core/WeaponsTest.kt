@@ -1,0 +1,232 @@
+package com.lillywhite.gravityrun.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.hypot
+
+/** M3 weapons: the counter web, energy for every weapon, and each weapon's own mechanics. */
+class WeaponsTest {
+    private val cfg = Config()
+    private val w = cfg.weapons
+
+    /** Open space: one tiny, almost massless rock far away, so gravity doesn't matter. */
+    private fun space(hx: Double = 1000.0, hy: Double = 1000.0, ax: Double = 1600.0, ay: Double = 1000.0): Match {
+        val rock = Planet(5000.0, 3000.0, 10.0, 1.0, PlanetLook.ROCK)
+        val m = Match(cfg, Arena("SPACE", listOf(rock), SpawnSpec.At(hx, hy, 0.0, 0.0), SpawnSpec.At(ax, ay, 0.0, 0.0)))
+        m.human.heading = 0.0; m.alien.heading = PI
+        return m
+    }
+
+    private fun run(m: Match, seconds: Double, each: () -> Unit = {}) = repeat((seconds / cfg.dt).toInt()) { each(); m.step() }
+
+    private fun arm(@Suppress("UNUSED_PARAMETER") m: Match, s: Ship, k: WeaponKind) { s.weapon = k; s.energy = cfg.energyMax; s.overheated = false; s.cooldown = 0.0 }
+
+    @Test
+    fun counterWebIsAFourCycleWithOneStrongAndOneWeakEach() {
+        val ks = WeaponKind.PICKABLE
+        assertEquals(4, ks.size)
+        for (k in ks) {
+            val strong = Counters.strongVs(k)!!
+            val weak = Counters.weakVs(k)!!
+            assertTrue(strong in ks && weak in ks && strong != k && weak != k && strong != weak)
+            assertEquals("strong/weak pairs agree", k, Counters.weakVs(strong))
+            assertEquals(weak, Counters.counterOf(k))
+        }
+        // Following "strong vs" visits all four and comes back
+        var k = WeaponKind.BEAM
+        val seen = mutableSetOf<WeaponKind>()
+        repeat(4) { seen += k; k = Counters.strongVs(k)!! }
+        assertEquals(WeaponKind.BEAM, k); assertEquals(4, seen.size)
+        // The design table: Beam > Seeker > Burst > Glue > Beam
+        assertEquals(WeaponKind.SEEKER, Counters.strongVs(WeaponKind.BEAM))
+        assertEquals(WeaponKind.BURST, Counters.strongVs(WeaponKind.SEEKER))
+        assertEquals(WeaponKind.GLUE, Counters.strongVs(WeaponKind.BURST))
+        assertEquals(WeaponKind.BEAM, Counters.strongVs(WeaponKind.GLUE))
+        assertNull(Counters.strongVs(WeaponKind.BOLT))
+    }
+
+    @Test
+    fun everyWeaponPaysItsEnergyAndPauseAndLocksOutWhenDry() {
+        for (k in WeaponKind.PICKABLE) {
+            val m = space(ax = 4000.0) // foe far away
+            arm(m, m.human, k)
+            assertTrue("$k fires", m.fire(m.human))
+            assertEquals("$k cost", cfg.energyMax - cfg.energyCost(k), m.human.energy, 1e-9)
+            assertEquals("$k pause", cfg.cooldownOf(k), m.human.cooldown, 1e-9)
+            m.human.controls.fire = true
+            m.step()
+            assertEquals("$k: not again before its pause", 0, m.events.count(EventType.FIRE))
+            m.human.controls.fire = false
+            // Keep firing (skipping the pause, clearing projectiles) until it locks out
+            var n = 1
+            while (!m.human.overheated && n < 20) {
+                m.human.cooldown = 0.0
+                m.shots.forEach { it.active = false }
+                assertTrue(m.fire(m.human)); n++
+            }
+            assertTrue("$k locks out when dry", m.human.overheated)
+            m.human.cooldown = 0.0
+            assertFalse("$k: locked", m.fire(m.human))
+            assertEquals("$k: shots from a full bar", (cfg.energyMax / cfg.energyCost(k)).toInt(), n)
+        }
+    }
+
+    @Test
+    fun glueGumsTheTargetsThrustForAWhile() {
+        val m = space(ax = 1300.0) // 300 u ahead
+        arm(m, m.human, WeaponKind.GLUE)
+        assertTrue(m.fire(m.human))
+        var hits = 0
+        var t = 0.0
+        while (hits == 0 && t < 3.0) { m.step(); t += cfg.dt; hits += m.events.count(EventType.HIT) }
+        assertEquals(1, hits)
+        assertEquals(cfg.hull - w.glueDamage, m.alien.hull)
+        assertTrue("gummed", m.alien.gummed > w.gumTime - 0.05)
+        // Gummed thrust: 40% of the normal push
+        fun push(gummed: Boolean): Double {
+            val p = space(ax = 4000.0)
+            p.human.gummed = if (gummed) 10.0 else 0.0
+            p.human.controls.thrust = true
+            run(p, 0.5)
+            return p.human.vx
+        }
+        assertEquals(w.gumThrust, push(true) / push(false), 0.02)
+        // ...and it wears off
+        run(m, w.gumTime + 0.1)
+        assertEquals(0.0, m.alien.gummed, 0.0)
+    }
+
+    @Test
+    fun seekerHomesOnAFoeOffToTheSideAndHitsHard() {
+        val m = space(ax = 1700.0, ay = 1500.0) // foe ahead-right, well off the nose line
+        arm(m, m.human, WeaponKind.SEEKER)
+        m.human.heading = -PI / 2 // nose pointing away (up)
+        assertTrue(m.fire(m.human))
+        val seeker = m.shots.first { it.active }
+        assertEquals(WeaponKind.SEEKER, seeker.kind)
+        var t = 0.0
+        while (m.alien.hull == cfg.hull && t < w.seekerLife) { m.step(); t += cfg.dt }
+        assertEquals("2 damage", cfg.hull - w.seekerDamage, m.alien.hull)
+        assertTrue("took a while to swing round ($t s)", t > 0.5)
+        assertTrue("never faster than its top speed", hypot(seeker.vx, seeker.vy) <= w.seekerMaxSpeed + 1e-6)
+    }
+
+    @Test
+    fun seekersAreBentByGravity() {
+        // No live target: the seeker just flies its nose line; a heavy planet beside the path bends it
+        fun flight(withPlanet: Boolean): Pair<Double, Double> {
+            val planets = listOf(
+                if (withPlanet) Planet(1500.0, 1150.0, 40.0, 2.0e7, PlanetLook.SUN) else Planet(5000.0, 3000.0, 10.0, 1.0, PlanetLook.ROCK),
+            )
+            val m = Match(cfg, Arena("G", planets, SpawnSpec.At(1000.0, 1000.0, 0.0, 0.0), SpawnSpec.At(5800.0, 3300.0, 0.0, 0.0)))
+            m.alien.alive = false
+            arm(m, m.human, WeaponKind.SEEKER)
+            m.human.heading = 0.0
+            m.fire(m.human)
+            val s = m.shots.first { it.active }
+            run(m, 1.6)
+            return s.x to s.y
+        }
+        val (_, y0) = flight(false)
+        val (_, y1) = flight(true)
+        assertEquals("straight without a planet", 1000.0, y0, 1.0)
+        assertTrue("pulled towards the planet ($y1)", y1 > y0 + 20)
+    }
+
+    @Test
+    fun beamHitsInstantlyInRangeButNotBeyondOrThroughAPlanet() {
+        val m = space(ax = 1000.0 + w.beamRange - 50)
+        arm(m, m.human, WeaponKind.BEAM)
+        assertTrue(m.fire(m.human))
+        assertEquals("instant: hit this very step", cfg.hull - w.beamDamage, m.alien.hull)
+        assertTrue("drawn up to the hull", m.human.beamLength < w.beamRange && m.human.beamShow > 0)
+
+        val far = space(ax = 1000.0 + w.beamRange + 80)
+        arm(far, far.human, WeaponKind.BEAM)
+        far.fire(far.human)
+        assertEquals("out of range", cfg.hull, far.alien.hull)
+
+        val rock = Planet(1200.0, 1000.0, 40.0, 1.0, PlanetLook.ROCK)
+        val blocked = Match(cfg, Arena("B", listOf(rock), SpawnSpec.At(1000.0, 1000.0, 0.0, 0.0), SpawnSpec.At(1350.0, 1000.0, 0.0, 0.0)))
+        blocked.human.heading = 0.0
+        arm(blocked, blocked.human, WeaponKind.BEAM)
+        blocked.fire(blocked.human)
+        assertEquals("a planet stops the beam", cfg.hull, blocked.alien.hull)
+        assertEquals(1200.0 - 40.0 - 1000.0, blocked.human.beamLength, 7.0)
+    }
+
+    @Test
+    fun beamBurnsEnemySeekersInItsPath() {
+        val m = space(ax = 3000.0)
+        arm(m, m.alien, WeaponKind.SEEKER)
+        m.alien.heading = PI
+        m.fire(m.alien)
+        val seeker = m.shots.first { it.active }
+        // Put the incoming seeker on the human's beam line, 250 u ahead
+        seeker.x = 1250.0; seeker.y = 1000.0
+        arm(m, m.human, WeaponKind.BEAM)
+        m.fire(m.human)
+        assertFalse("seeker burned", seeker.active)
+        assertEquals(1, m.events.count(EventType.ABSORBED))
+    }
+
+    @Test
+    fun burstShovesAndDamagesAFoeInsideTheRingOnly() {
+        val m = space(ax = 1000.0 + w.burstRadius - 40)
+        arm(m, m.human, WeaponKind.BURST)
+        assertTrue(m.fire(m.human))
+        assertEquals(cfg.hull - w.burstDamage, m.alien.hull)
+        assertTrue("shoved straight away (${m.alien.vx})", m.alien.vx >= w.burstPush - 1e-6 && abs(m.alien.vy) < 1e-6)
+
+        val out = space(ax = 1000.0 + w.burstRadius + cfg.shipRadius + 30)
+        arm(out, out.human, WeaponKind.BURST)
+        out.fire(out.human)
+        assertEquals("outside the ring: untouched", cfg.hull, out.alien.hull)
+        assertEquals(0.0, out.alien.vx, 0.0)
+    }
+
+    @Test
+    fun burstPopsGlueAndFlingsSeekersThatThenTurnBack() {
+        val m = space(ax = 2400.0)
+        arm(m, m.alien, WeaponKind.GLUE)
+        m.alien.heading = PI
+        m.fire(m.alien)
+        val blob = m.shots.first { it.active }
+        blob.x = 1150.0; blob.y = 1000.0 // inside the human's ring
+        arm(m, m.alien, WeaponKind.SEEKER)
+        m.fire(m.alien)
+        val seeker = m.shots.first { it.active && it.kind == WeaponKind.SEEKER }
+        seeker.x = 1100.0; seeker.y = 1100.0; seeker.vx = -300.0; seeker.vy = -300.0; seeker.heading = atan2(-1.0, -1.0)
+        arm(m, m.human, WeaponKind.BURST)
+        m.fire(m.human)
+        assertFalse("glue popped", blob.active)
+        assertTrue("seeker survives", seeker.active)
+        val away = (seeker.vx * 100 + seeker.vy * 100) / hypot(100.0, 100.0)
+        assertEquals("flung straight away", w.burstPush, away, 1e-6)
+        // It turns back towards the human within its fuel
+        var closest = Double.MAX_VALUE
+        var t = 0.0
+        while (seeker.active && t < 4.0) {
+            m.step(); t += cfg.dt
+            closest = minOf(closest, hypot(seeker.x - m.human.x, seeker.y - m.human.y))
+        }
+        assertTrue("came back for another try (closest $closest)", closest < cfg.shipRadius + w.seekerRadius + 5 || m.human.hull < cfg.hull)
+    }
+
+    @Test
+    fun cpuWeaponChoiceIsRandomExceptTheAceWhoCounters() {
+        val rng = java.util.Random(1)
+        val seen = (1..40).map { chooseCpuWeapon(AiLevel.PILOT, rng, WeaponKind.BEAM) }.toSet()
+        assertEquals("Pilot: all four over 40 rounds", 4, seen.size)
+        for (k in WeaponKind.PICKABLE) {
+            assertEquals("Ace counters $k", Counters.counterOf(k), chooseCpuWeapon(AiLevel.ACE, rng, k))
+        }
+        assertTrue(chooseCpuWeapon(AiLevel.ACE, rng, null) in WeaponKind.PICKABLE)
+    }
+}

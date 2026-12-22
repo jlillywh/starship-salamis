@@ -33,20 +33,41 @@ class Ship(val side: Side) : Body() {
     var sinceReady = 99.0
     var ramTimer = 0.0
     var thrusting = false
+    /** The weapon locked in for this round (set before [Match.reset]; reset keeps it). */
+    var weapon = WeaponKind.BOLT
+    /** Seconds left gummed by glue (thrust weakened). */
+    var gummed = 0.0
+    /** Last beam fired (for drawing): seconds left on screen, start point, heading and length. */
+    var beamShow = 0.0
+    var beamX = 0.0
+    var beamY = 0.0
+    var beamHeading = 0.0
+    var beamLength = 0.0
+    /** Seconds since the last burst (for drawing the ring). */
+    var sinceBurst = 99.0
     /** Seconds since the last hit taken (for the hit flash). */
     var sinceHit = 99.0
     val controls = Controls()
 }
 
+/** A projectile: a classic bolt, a glue blob or a seeker. */
 class Shot : Body() {
     var active = false
     var owner = Side.HUMAN
     var life = 0.0
+    var kind = WeaponKind.BOLT
+    /** Seekers fly nose-first; this is their nose direction (rad). */
+    var heading = 0.0
 }
 
 /** Opacity 0..1 for a shot with [life] seconds left: 1 until the last [Config.shotFadeFraction] of its life, then a linear fade. */
-fun shotAlpha(life: Double, cfg: Config): Double {
-    val fade = cfg.shotLife * cfg.shotFadeFraction
+fun shotAlpha(life: Double, cfg: Config): Double = shotAlpha(life, cfg.shotLife, cfg)
+
+/** Opacity of a projectile of [kind]'s life (bolts, glue and seekers all fade out at the end). */
+fun shotAlpha(s: Shot, cfg: Config): Double = shotAlpha(s.life, cfg.projectileLife(s.kind), cfg)
+
+fun shotAlpha(life: Double, total: Double, cfg: Config): Double {
+    val fade = total * cfg.shotFadeFraction
     if (fade <= 0.0) return if (life > 0.0) 1.0 else 0.0
     return (life / fade).coerceIn(0.0, 1.0)
 }
@@ -56,7 +77,7 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
     val physics = Physics(cfg, arena)
     val human = Ship(Side.HUMAN)
     val alien = Ship(Side.ALIEN)
-    val shots = Array(cfg.maxShotsPerShip * 2) { Shot() }
+    val shots = Array(2 * maxOf(cfg.maxShotsPerShip, cfg.weapons.glueMaxLive, cfg.weapons.seekerMaxLive)) { Shot() }
     var outcome = Outcome.PLAYING
         private set
     /** Simulated seconds since the round started, and since it ended. */
@@ -89,6 +110,9 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         s.sinceReady = 99.0
         s.ramTimer = 0.0
         s.thrusting = false
+        s.gummed = 0.0
+        s.beamShow = 0.0
+        s.sinceBurst = 99.0
         s.sinceHit = 99.0
         s.controls.clear()
     }
@@ -122,8 +146,9 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         s.heading += c.turn * cfg.turnRate * dt
         if (s.heading > PI) s.heading -= 2 * PI else if (s.heading < -PI) s.heading += 2 * PI
         s.thrusting = c.thrust
-        val tx = if (c.thrust) cos(s.heading) * cfg.thrust else 0.0
-        val ty = if (c.thrust) sin(s.heading) * cfg.thrust else 0.0
+        val power = if (s.gummed > 0) cfg.thrust * cfg.weapons.gumThrust else cfg.thrust
+        val tx = if (c.thrust) cos(s.heading) * power else 0.0
+        val ty = if (c.thrust) sin(s.heading) * power else 0.0
         physics.step(s, dt, tx, ty)
         s.cooldown = (s.cooldown - dt).coerceAtLeast(0.0)
         s.energy = (s.energy + cfg.energyRecharge * dt).coerceAtMost(cfg.energyMax)
@@ -135,6 +160,9 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         }
         s.ramTimer = (s.ramTimer - dt).coerceAtLeast(0.0)
         s.sinceHit += dt
+        s.gummed = (s.gummed - dt).coerceAtLeast(0.0)
+        s.beamShow = (s.beamShow - dt).coerceAtLeast(0.0)
+        s.sinceBurst += dt
         if (c.fire && s.cooldown == 0.0 && outcome == Outcome.PLAYING) fire(s)
         // Touching any planet's surface is a crash
         if (physics.planetAt(s.x, s.y, cfg.shipRadius * 0.5) >= 0) {
@@ -145,42 +173,155 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
     }
 
     /** True if [s] has the energy for a shot and isn't locked out (the cooldown is checked separately). */
-    fun canAfford(s: Ship) = !s.overheated && s.energy >= cfg.shotEnergy - 1e-9
+    fun canAfford(s: Ship) = !s.overheated && s.energy >= cfg.energyCost(s.weapon) - 1e-9
 
     /** True if firing now would leave [s] locked out (its last shot before the bar must refill). */
-    fun lastShot(s: Ship) = canAfford(s) && s.energy - cfg.shotEnergy < cfg.shotEnergy - 1e-9
+    fun lastShot(s: Ship): Boolean {
+        val cost = cfg.energyCost(s.weapon)
+        return canAfford(s) && s.energy - cost < cost - 1e-9
+    }
 
     /**
-     * Spawns a shot at the nose with the ship's velocity plus the muzzle speed and pays its energy. Returns
-     * false if the ship is locked out, short of energy, or all its shot slots are busy.
+     * Uses [s]'s weapon (bolt/glue/seeker: a projectile from the nose; beam and burst: instant) and pays its
+     * energy. Returns false if the ship is locked out, short of energy, or all its projectile slots are busy.
      */
     fun fire(s: Ship): Boolean {
         if (!canAfford(s)) return false
+        val ok = when (s.weapon) {
+            WeaponKind.BEAM -> { beam(s); true }
+            WeaponKind.BURST -> { burst(s); true }
+            else -> launch(s)
+        }
+        if (!ok) return false
+        s.cooldown = cfg.cooldownOf(s.weapon)
+        val cost = cfg.energyCost(s.weapon)
+        s.energy -= cost
+        if (s.energy < cost - 1e-9) s.overheated = true
+        return true
+    }
+
+    private fun launch(s: Ship): Boolean {
+        val k = s.weapon
         var live = 0
         var free: Shot? = null
         for (shot in shots) {
             if (shot.active) { if (shot.owner == s.side) live++ } else if (free == null) free = shot
         }
-        if (live >= cfg.maxShotsPerShip || free == null) return false
+        if (live >= cfg.maxLive(k) || free == null) return false
         val hx = cos(s.heading)
         val hy = sin(s.heading)
+        val speed = cfg.projectileSpeed(k)
+        val muzzle = cfg.shipRadius + cfg.projectileRadius(k) + 1
         free.active = true
         free.owner = s.side
-        free.life = cfg.shotLife
-        free.x = s.x + hx * (cfg.shipRadius + cfg.shotRadius + 1)
-        free.y = s.y + hy * (cfg.shipRadius + cfg.shotRadius + 1)
-        free.vx = s.vx + hx * cfg.muzzleSpeed
-        free.vy = s.vy + hy * cfg.muzzleSpeed
+        free.kind = k
+        free.heading = s.heading
+        free.life = cfg.projectileLife(k)
+        free.x = s.x + hx * muzzle
+        free.y = s.y + hy * muzzle
+        free.vx = s.vx + hx * speed
+        free.vy = s.vy + hy * speed
         physics.wrap(free)
-        s.cooldown = cfg.fireCooldown
-        s.energy -= cfg.shotEnergy
-        if (s.energy < cfg.shotEnergy - 1e-9) s.overheated = true
+        physics.prime(free)
         events.add(EventType.FIRE, s.side, free.x, free.y)
         return true
     }
 
+    /**
+     * How far a beam from [s] along [heading] reaches before a planet stops it (at most the beam range),
+     * marching along the line in small steps. Pure query, also used by the CPU.
+     */
+    fun beamReach(s: Ship, heading: Double): Double {
+        val hx = cos(heading)
+        val hy = sin(heading)
+        val start = cfg.shipRadius + 1
+        var d = start
+        val step = 6.0
+        while (d < cfg.weapons.beamRange) {
+            if (physics.planetAt(s.x + hx * d, s.y + hy * d) >= 0) return d
+            d += step
+        }
+        return cfg.weapons.beamRange
+    }
+
+    /** Distance along a ray from (ox, oy) heading (hx, hy) to its closest approach to (px, py), and that miss. */
+    private fun along(ox: Double, oy: Double, hx: Double, hy: Double, px: Double, py: Double, out: DoubleArray) {
+        val dx = physics.wrapDx(ox, px)
+        val dy = physics.wrapDy(oy, py)
+        val t = dx * hx + dy * hy
+        out[0] = t
+        out[1] = kotlin.math.abs(dx * hy - dy * hx)
+    }
+    private val rayTmp = DoubleArray(2)
+
+    private fun beam(s: Ship) {
+        val w = cfg.weapons
+        val hx = cos(s.heading)
+        val hy = sin(s.heading)
+        var reach = beamReach(s, s.heading)
+        // Burns through every enemy seeker on the way
+        for (shot in shots) {
+            if (!shot.active || shot.owner == s.side || shot.kind != WeaponKind.SEEKER) continue
+            along(s.x, s.y, hx, hy, shot.x, shot.y, rayTmp)
+            if (rayTmp[0] > 0 && rayTmp[0] < reach && rayTmp[1] < w.seekerRadius + 6) {
+                shot.active = false
+                events.add(EventType.ABSORBED, shot.owner, shot.x, shot.y)
+            }
+        }
+        // Stops at the foe's hull
+        val foe = foeOf(s)
+        if (foe.alive) {
+            along(s.x, s.y, hx, hy, foe.x, foe.y, rayTmp)
+            if (rayTmp[0] > 0 && rayTmp[1] < cfg.shipRadius && rayTmp[0] - cfg.shipRadius < reach) {
+                reach = maxOf(cfg.shipRadius + 1, rayTmp[0] - kotlin.math.sqrt(cfg.shipRadius * cfg.shipRadius - rayTmp[1] * rayTmp[1]))
+                damage(foe, w.beamDamage)
+            }
+        }
+        s.beamShow = w.beamShow
+        s.beamX = s.x; s.beamY = s.y; s.beamHeading = s.heading; s.beamLength = reach
+        events.add(EventType.FIRE, s.side, s.x + hx * cfg.shipRadius, s.y + hy * cfg.shipRadius)
+    }
+
+    private fun burst(s: Ship) {
+        val w = cfg.weapons
+        val r = w.burstRadius
+        // Pops enemy glue (and bolts), flings enemy seekers away (they turn back by themselves)
+        for (shot in shots) {
+            if (!shot.active || shot.owner == s.side) continue
+            val dx = physics.wrapDx(s.x, shot.x)
+            val dy = physics.wrapDy(s.y, shot.y)
+            val d = kotlin.math.sqrt(dx * dx + dy * dy)
+            if (d > r) continue
+            if (shot.kind == WeaponKind.SEEKER) {
+                val nx = if (d > 1e-6) dx / d else 1.0
+                val ny = if (d > 1e-6) dy / d else 0.0
+                shot.vx = nx * w.burstPush; shot.vy = ny * w.burstPush
+                shot.heading = kotlin.math.atan2(ny, nx)
+            } else {
+                shot.active = false
+                events.add(EventType.ABSORBED, shot.owner, shot.x, shot.y)
+            }
+        }
+        // Damages and shoves a foe inside the ring
+        val foe = foeOf(s)
+        if (foe.alive) {
+            val dx = physics.wrapDx(s.x, foe.x)
+            val dy = physics.wrapDy(s.y, foe.y)
+            val d = kotlin.math.sqrt(dx * dx + dy * dy)
+            if (d < r + cfg.shipRadius) {
+                val nx = if (d > 1e-6) dx / d else 1.0
+                val ny = if (d > 1e-6) dy / d else 0.0
+                val outward = foe.vx * nx + foe.vy * ny
+                if (outward < w.burstPush) { foe.vx += (w.burstPush - outward) * nx; foe.vy += (w.burstPush - outward) * ny }
+                damage(foe, w.burstDamage)
+            }
+        }
+        s.sinceBurst = 0.0
+        events.add(EventType.FIRE, s.side, s.x, s.y)
+    }
+
     private fun stepShot(shot: Shot, dt: Double) {
-        physics.step(shot, dt)
+        if (shot.kind == WeaponKind.SEEKER) stepSeeker(shot, dt) else physics.step(shot, dt)
         shot.life -= dt
         if (shot.life <= 0) {
             shot.active = false
@@ -195,10 +336,49 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         if (!target.alive) return
         val dx = physics.wrapDx(shot.x, target.x)
         val dy = physics.wrapDy(shot.y, target.y)
-        val r = cfg.shipRadius + cfg.shotRadius
+        val r = cfg.shipRadius + cfg.projectileRadius(shot.kind)
         if (dx * dx + dy * dy < r * r) {
             shot.active = false
-            damage(target, cfg.shotDamage)
+            if (shot.kind == WeaponKind.GLUE) target.gummed = cfg.weapons.gumTime
+            damage(target, cfg.damageOf(shot.kind))
+        }
+    }
+
+    /** A seeker: its nose swings towards the foe at a limited rate, its engine pushes along the nose, gravity bends it. */
+    private fun stepSeeker(m: Shot, dt: Double) {
+        val w = cfg.weapons
+        val target = if (m.owner == Side.HUMAN) alien else human
+        if (target.alive) {
+            val want = kotlin.math.atan2(physics.wrapDy(m.y, target.y), physics.wrapDx(m.x, target.x))
+            var diff = want - m.heading
+            while (diff > PI) diff -= 2 * PI
+            while (diff < -PI) diff += 2 * PI
+            val maxTurn = w.seekerTurn * dt
+            m.heading += diff.coerceIn(-maxTurn, maxTurn)
+        }
+        // Pointing well off its course (it overshot or got flung): it throttles back and brakes to turn tighter,
+        // instead of circling the target forever
+        val vx0 = m.vx
+        val vy0 = m.vy
+        val heading = kotlin.math.atan2(vy0, vx0)
+        var off = m.heading - heading
+        while (off > PI) off -= 2 * PI
+        while (off < -PI) off += 2 * PI
+        val turning = kotlin.math.abs(off) > w.seekerBrakeAngle
+        val accel = if (turning) 0.0 else w.seekerAccel
+        physics.step(m, dt, cos(m.heading) * accel, sin(m.heading) * accel)
+        var v = kotlin.math.sqrt(m.vx * m.vx + m.vy * m.vy)
+        if (turning && v > w.seekerLaunch) {
+            val slower = maxOf(w.seekerLaunch, v - w.seekerAccel * dt)
+            m.vx *= slower / v; m.vy *= slower / v; v = slower
+        }
+        if (v > w.seekerMaxSpeed) { m.vx *= w.seekerMaxSpeed / v; m.vy *= w.seekerMaxSpeed / v; v = w.seekerMaxSpeed }
+        // Its flight path follows the nose (a missile, not a sled): blend the velocity direction towards it
+        if (v > 1e-6) {
+            val k = (w.seekerGrip * dt).coerceAtMost(1.0)
+            val nx = cos(m.heading) * v
+            val ny = sin(m.heading) * v
+            m.vx += (nx - m.vx) * k; m.vy += (ny - m.vy) * k
         }
     }
 

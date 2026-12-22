@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Starship Salamis human weapon icon: RAY LANCE: emitter, straight beam, hit flash. Source of truth for app/src/main/res/drawable/weapon_human_beam.xml. Original design. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <path id="rim_fin_top" fill="none" stroke="#8FC4FF" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" d="M9,24 L13,17 L19,17 L19,24 Z"/>
+  <path id="rim_fin_bottom" fill="none" stroke="#8FC4FF" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" d="M9,40 L13,47 L19,47 L19,40 Z"/>
+  <path id="rim_emitter" fill="none" stroke="#8FC4FF" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" d="M6,24 L21,24 L25,28 L25,36 L21,40 L6,40 Z"/>
+  <path id="rim_beam" fill="none" stroke="#8FC4FF" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" d="M25,28.5 L49,28.5 L49,35.5 L25,35.5 Z"/>
+  <path id="rim_flash" fill="none" stroke="#8FC4FF" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" d="M59.5,32 L53.48,33.98 L51.5,40 L49.52,33.98 L43.5,32 L49.52,30.02 L51.5,24 L53.48,30.02 Z"/>
+  <path id="fin_top" fill="#2F5BE0" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M9,24 L13,17 L19,17 L19,24 Z"/>
+  <path id="fin_bottom" fill="#2F5BE0" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M9,40 L13,47 L19,47 L19,40 Z"/>
+  <path id="emitter" fill="#F4ECD8" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M6,24 L21,24 L25,28 L25,36 L21,40 L6,40 Z"/>
+  <path id="emitter_band" fill="#2F5BE0" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M11,24 L15,24 L15,40 L11,40 Z"/>
+  <path id="beam" fill="#6FD8FF" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M25,28.5 L49,28.5 L49,35.5 L25,35.5 Z"/>
+  <path id="beam_core" fill="#F7FCFF" stroke="none" stroke-linejoin="round" stroke-linecap="round" d="M26,31 L48,31 L48,33 L26,33 Z"/>
+  <path id="flash" fill="#F7FCFF" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M59.5,32 L53.48,33.98 L51.5,40 L49.52,33.98 L43.5,32 L49.52,30.02 L51.5,24 L53.48,30.02 Z"/>
+</svg>

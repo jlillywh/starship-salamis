@@ -69,7 +69,7 @@ class RendererTest {
         val s = session()
         for (i in s.arenas.indices) {
             s.selectArena(i)
-            s.startGame()
+            s.startRound()
             play(s, 1.5)
             frame(s, File(app, "build/gallery/arena_${i + 1}.png"))
             // Fly the camera to each planet in turn: its centre is drawn (not plain space)
@@ -87,7 +87,7 @@ class RendererTest {
     fun midDuelWithAnExplosionAndSavesThePreview() {
         val s = session()
         s.selectArena(1) // GIANT'S WAKE: the preview shows the giant
-        s.startGame()
+        s.startRound()
         play(s, 2.5)
         assertTrue("both ships still flying for the preview", s.match.human.alive && s.match.alien.alive)
         // Blow up an alien-coloured burst and a human-coloured burst near the player for the shot
@@ -112,7 +112,7 @@ class RendererTest {
 
         // The human's starburst pop at 0.05 s, and the DEFEAT screen
         val d = session()
-        d.startGame()
+        d.startRound()
         d.match.human.vx = 0.0; d.match.human.vy = 0.0
         var guard = 0
         while (d.match.human.alive && guard++ < 2000) d.tick(input)
@@ -126,7 +126,7 @@ class RendererTest {
     @Test
     fun pausePanelDraws() {
         val s = session()
-        s.startGame()
+        s.startRound()
         play(s, 1.0)
         s.requestPause()
         s.tick(input)
@@ -137,7 +137,7 @@ class RendererTest {
     @Test
     fun explosionsResultWrapAndCpuMarkerDraw() {
         val s = session()
-        s.startGame()
+        s.startRound()
         val m = s.match
         s.particles.humanExplosion(m.human.x - 300, m.human.y, 0.0, 0.0)
         s.particles.alienExplosion(m.human.x + 300, m.human.y, 0.0, 0.0)
@@ -174,7 +174,7 @@ class RendererTest {
     @Test
     fun energyBarsShowReadyLockedOutAndTheReadyFlash() {
         val s = session()
-        s.startGame()
+        s.startRound()
         play(s, 0.5)
         val m = s.match
         val lay = s.layout!!
@@ -200,5 +200,46 @@ class RendererTest {
         m.human.energy = 1.0; m.human.overheated = false; m.human.sinceReady = 0.05
         m.alien.overheated = false
         frame(s, File(app, "build/gallery/energy_ready_flash.png"))
+    }
+
+    @Test
+    fun pickScreenAndEveryWeaponDraw() {
+        // The pick screen: alien weapon revealed, a selected card, the COUNTER badge
+        val s = session()
+        s.openPick()
+        val counter = com.lillywhite.gravityrun.core.Counters.counterOf(s.alienPick)!!
+        s.pickWeapon(counter)
+        val bmp = frame(s, File(root, "previews/pick.png"))
+        val lay = s.layout!!
+        val i = com.lillywhite.gravityrun.core.WeaponKind.PICKABLE.indexOf(counter)
+        val gold = RuntimeEnvironment.getApplication().getColor(com.lillywhite.gravityrun.R.color.counter_badge)
+        val r = lay.cards[i]
+        var found = false
+        for (x in (r[2] - (r[2] - r[0]) * 0.3f).toInt() until minOf(w, (r[2] + 40).toInt())) for (y in maxOf(0, (r[1] - 60).toInt()) until (r[1] + 80).toInt()) if (bmp.getPixel(x, y) == gold) found = true
+        assertTrue("COUNTER badge on the counter card", found)
+
+        // Each weapon in action, both sides, for the artist's check
+        for (k in com.lillywhite.gravityrun.core.WeaponKind.PICKABLE) {
+            val g = session()
+            g.startRound(k)
+            val m = g.match
+            m.alien.weapon = k
+            // Put the alien 330 u ahead of the player, both nose to nose, and let both fire once
+            m.human.vx = 0.0; m.human.vy = 0.0; m.alien.vx = 0.0; m.alien.vy = 0.0
+            m.human.x = 1000.0; m.human.y = 2600.0 // open space in LONE STAR
+            m.alien.x = m.human.x + 330; m.alien.y = m.human.y
+            m.human.heading = 0.0; m.alien.heading = Math.PI
+            m.physics.prime(m.human); m.physics.prime(m.alien)
+            g.camera.snap(m.human)
+            m.fire(m.human); m.fire(m.alien)
+            val wait = when (k) {
+                com.lillywhite.gravityrun.core.WeaponKind.BEAM -> 0.04
+                com.lillywhite.gravityrun.core.WeaponKind.BURST -> 0.1
+                else -> 0.35
+            }
+            repeat((wait / m.cfg.dt).toInt()) { m.step(); g.camera.follow(m.human, m.cfg.dt) }
+            if (k == com.lillywhite.gravityrun.core.WeaponKind.GLUE) { m.alien.gummed = 2.0; m.human.gummed = 2.0 }
+            frame(g, File(app, "build/gallery/weapon_${k.name.lowercase()}.png"))
+        }
     }
 }

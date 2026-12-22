@@ -117,7 +117,10 @@ class MainActivity : Activity() {
             // Below API 33 the back key arrives here
             KeyEvent.KEYCODE_BACK -> { onBack(); return true }
             KeyEvent.KEYCODE_P, KeyEvent.KEYCODE_ESCAPE -> { view.session.requestBack(); return true }
-            KeyEvent.KEYCODE_ENTER -> { if (view.session.screen == Screen.TITLE) view.session.startGameSoon(); return true }
+            KeyEvent.KEYCODE_ENTER -> {
+                if (view.session.screen == Screen.TITLE || view.session.screen == Screen.PICK) view.session.startGameSoon()
+                return true
+            }
         }
         val b = button(keyCode) ?: return super.onKeyDown(keyCode, event)
         if (event.repeatCount == 0) view.controls.tap(-1f, -1f)

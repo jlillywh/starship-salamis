@@ -10,8 +10,11 @@ import com.lillywhite.gravityrun.core.Outcome
 import com.lillywhite.gravityrun.core.Particles
 import com.lillywhite.gravityrun.core.Sfx
 import com.lillywhite.gravityrun.core.Side
+import com.lillywhite.gravityrun.core.WeaponKind
+import com.lillywhite.gravityrun.core.chooseCpuWeapon
 
-enum class Screen { TITLE, PLAYING, PAUSED }
+/** PICK: before every round, the alien's weapon is shown and the player picks theirs (M3). */
+enum class Screen { TITLE, PICK, PLAYING, PAUSED }
 
 /** What the player can change; saved by the activity between launches. */
 class Settings(
@@ -78,6 +81,18 @@ class GameSession(
     private var shakeDur = 1.0
     private val rng = java.util.Random(seed xor 0x5a1a)
 
+    /** Pick screen: the alien's weapon for the coming round, and the player's current choice. */
+    var alienPick = WeaponKind.PICKABLE[0]
+        private set
+    var humanPick = WeaponKind.PICKABLE[0]
+        private set
+    /** What the player locked in last round (the Ace counters it). */
+    var lastHumanPick: WeaponKind? = null
+        private set
+    private val pickRng = java.util.Random(seed xor 0x77)
+    private val attractRng = java.util.Random(seed xor 0x3c)
+    init { attractWeapons(); match.reset(); camera.snap(match.human) }
+
     /** Seconds left showing FLY! pressed before the round starts (0 = not pressed). */
     var flyPress = 0.0
         private set
@@ -85,7 +100,7 @@ class GameSession(
     @Volatile private var backRequested = false
     @Volatile private var startRequested = false
 
-    /** Keyboard Enter on the title (UI thread): start a round on the next tick. */
+    /** Keyboard Enter (UI thread): on the title opens the pick screen, on the pick screen locks in. */
     fun startGameSoon() { startRequested = true }
     @Volatile private var pauseRequested = false
 
@@ -114,6 +129,7 @@ class GameSession(
             when (screen) {
                 Screen.PLAYING -> screen = Screen.PAUSED
                 Screen.PAUSED -> screen = Screen.PLAYING
+                Screen.PICK -> toTitle()
                 Screen.TITLE -> {}
             }
         }
@@ -121,6 +137,7 @@ class GameSession(
         if (startRequested) {
             startRequested = false
             if (screen == Screen.TITLE) { startGame(); return }
+            if (screen == Screen.PICK) { lockIn(); return }
         }
 
         when (screen) {
@@ -144,8 +161,18 @@ class GameSession(
                 advance(audible = false)
                 // Keep the attract duel going forever
                 if (match.outcome != Outcome.PLAYING && match.overTime > 2.5) {
+                    attractWeapons()
                     match.reset(); attractHuman.reset(); attractAlien.reset(); particles.clear()
                     camera.snap(match.human)
+                }
+            }
+            Screen.PICK -> {
+                if (tapped && lay != null) when (val hit = lay.hitPick(tx, ty)) {
+                    MenuHit.PICK_0, MenuHit.PICK_1, MenuHit.PICK_2, MenuHit.PICK_3 -> {
+                        pickWeapon(WeaponKind.PICKABLE[hit.ordinal - MenuHit.PICK_0.ordinal]); click()
+                    }
+                    MenuHit.LOCK_IN -> { click(); lockIn() }
+                    else -> {}
                 }
             }
             Screen.PLAYING -> {
@@ -153,10 +180,7 @@ class GameSession(
                     click(); screen = Screen.PAUSED; sfx.thrust(false); return
                 }
                 // Only a tap made while the result screen is showing restarts
-                if (tapped && resultShowing()) {
-                    match.reset(); cpu.reset(); particles.clear(); round++
-                    camera.snap(match.human)
-                }
+                if (tapped && resultShowing()) { openPick(); return }
                 input.read(match.human.controls)
                 cpu.control(match, match.alien)
                 advance(audible = true)
@@ -177,19 +201,66 @@ class GameSession(
     fun selectArena(index: Int) {
         settings.arena = Math.floorMod(index, arenas.size)
         match = Match(arena = arenas[settings.arena])
+        attractWeapons()
+        match.reset()
         attractHuman.reset(); attractAlien.reset(); particles.clear(); clearShake()
         camera.snap(match.human)
     }
 
-    /** New player round at the chosen skill. */
-    fun startGame() {
+    /** FLY!: on to the pick screen for the first round. */
+    fun startGame() = openPick()
+
+    /**
+     * Before every round: the CPU chooses its weapon (Cadet/Pilot at random, Ace countering the player's last
+     * pick) and it is shown; the player's choice starts on last round's pick.
+     */
+    fun openPick() {
         cpu = CpuPilot(settings.level, seed + round)
+        alienPick = chooseCpuWeapon(settings.level, pickRng, lastHumanPick)
+        humanPick = lastHumanPick ?: WeaponKind.PICKABLE[0]
+        match.human.weapon = humanPick
+        match.alien.weapon = alienPick
         match.reset()
+        particles.clear()
+        clearShake()
+        camera.snap(match.human)
+        sfx.thrust(false)
+        screen = Screen.PICK
+    }
+
+    /** Choose a weapon on the pick screen. Ignored anywhere else: weapons are locked for the whole round. */
+    fun pickWeapon(k: WeaponKind): Boolean {
+        if (screen != Screen.PICK || k !in WeaponKind.PICKABLE) return false
+        humanPick = k
+        match.human.weapon = k
+        return true
+    }
+
+    /** LOCK IN: both weapons are fixed until the round is won or lost; the round starts. */
+    fun lockIn(): Boolean {
+        if (screen != Screen.PICK) return false
+        match.human.weapon = humanPick
+        match.alien.weapon = alienPick
+        lastHumanPick = humanPick
+        match.reset()
+        cpu.reset()
         particles.clear()
         clearShake()
         camera.snap(match.human)
         round++
         screen = Screen.PLAYING
+        return true
+    }
+
+    /** Shortcut for tests and tools: pick screen, choose [weapon], lock in. */
+    fun startRound(weapon: WeaponKind = WeaponKind.PICKABLE[0]) {
+        openPick(); pickWeapon(weapon); lockIn()
+    }
+
+    /** The attract duel shows off a random weapon on each side. */
+    private fun attractWeapons() {
+        match.human.weapon = WeaponKind.PICKABLE[attractRng.nextInt(WeaponKind.PICKABLE.size)]
+        match.alien.weapon = WeaponKind.PICKABLE[attractRng.nextInt(WeaponKind.PICKABLE.size)]
     }
 
     companion object {
@@ -198,6 +269,7 @@ class GameSession(
     }
 
     fun toTitle() {
+        attractWeapons()
         match.reset(); attractHuman.reset(); attractAlien.reset(); particles.clear(); clearShake()
         camera.snap(match.human)
         sfx.thrust(false)
@@ -231,7 +303,13 @@ class GameSession(
         for (i in 0 until e.count) {
             val side = e.side[i]!!
             val s = when (e.type[i]!!) {
-                EventType.FIRE -> if (side == Side.HUMAN) Sfx.FIRE_HUMAN else Sfx.FIRE_ALIEN
+                EventType.FIRE -> when (match.ship(side).weapon) {
+                    WeaponKind.BOLT -> if (side == Side.HUMAN) Sfx.FIRE_HUMAN else Sfx.FIRE_ALIEN
+                    WeaponKind.GLUE -> Sfx.GLUE
+                    WeaponKind.SEEKER -> Sfx.SEEKER
+                    WeaponKind.BEAM -> Sfx.BEAM
+                    WeaponKind.BURST -> Sfx.BURST
+                }
                 EventType.HIT, EventType.RAM -> Sfx.HIT
                 EventType.DEATH -> Sfx.EXPLODE
                 EventType.ABSORBED -> Sfx.FIZZ

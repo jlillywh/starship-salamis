@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Starship Salamis human weapon icon: GUM MORTAR: mortar lobbing a gum ball. Source of truth for app/src/main/res/drawable/weapon_human_glue.xml. Original design. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <path id="rim_base" fill="none" stroke="#8FC4FF" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" d="M5,57 L32,57 L28,49 L9,49 Z"/>
+  <path id="rim_barrel" fill="none" stroke="#8FC4FF" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" d="M13.79,44.46 L26.52,27.73 L36.48,36.09 L22.21,51.54 Z"/>
+  <path id="rim_lip" fill="none" stroke="#8FC4FF" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" d="M24.08,28.3 L27.94,23.71 L40.2,33.99 L36.34,38.59 Z"/>
+  <path id="rim_ball" fill="none" stroke="#8FC4FF" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" d="M57,17 C57,22.52 52.52,27 47,27 C41.48,27 37,22.52 37,17 C37,11.48 41.48,7 47,7 C52.52,7 57,11.48 57,17 Z"/>
+  <path id="base" fill="#3B4160" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M5,57 L32,57 L28,49 L9,49 Z"/>
+  <path id="barrel" fill="#2F5BE0" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M13.79,44.46 L26.52,27.73 L36.48,36.09 L22.21,51.54 Z"/>
+  <path id="band" fill="#F4ECD8" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M18.55,38.01 L21.21,34.37 L30.86,42.47 L27.74,45.73 Z"/>
+  <path id="lip" fill="#F4ECD8" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M24.08,28.3 L27.94,23.71 L40.2,33.99 L36.34,38.59 Z"/>
+  <path id="ball" fill="#7286C2" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M57,17 C57,22.52 52.52,27 47,27 C41.48,27 37,22.52 37,17 C37,11.48 41.48,7 47,7 C52.52,7 57,11.48 57,17 Z"/>
+  <path id="ball_shine" fill="#E4ECFF" stroke="#15101F" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" d="M41.5,15.5 L43.5,11.3 L47.5,10 L45.5,14 Z"/>
+</svg>

@@ -46,6 +46,9 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         private set
     private var wantThrust = false
     private var wantFire = false
+    /** Fires only when the nose is within this of the target heading (set per decision and weapon). */
+    var aimTolerance = level.fireTolerance
+        private set
     private val probe = Body()
     private val shotProbe = Body()
     private val foeProbe = Body()
@@ -75,7 +78,7 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         c.thrust = wantThrust && abs(err) < 0.6
         // Same weapon-energy rule as the player: nothing while locked out or short of energy; a careful pilot
         // saves the shot that would lock it out for a near-certain aim
-        var tolerance = level.fireTolerance
+        var tolerance = aimTolerance
         if (level.managesEnergy && match.lastShot(me)) tolerance *= LAST_SHOT_AIM
         c.fire = wantFire && match.canAfford(me) && abs(err) < tolerance && me.cooldown == 0.0
     }
@@ -114,34 +117,69 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
             }
         }
 
-        // 2. Attack: lead the target in our own frame (shots inherit our velocity)
+        // 2. Attack, depending on the weapon locked in for this round
+        aimTolerance = level.fireTolerance
+        val defend = me.weapon == WeaponKind.BURST && projectileNear(match, me, cfg.weapons.burstRadius * BURST_DEFEND)
         if (foe.alive) {
             val dx = ph.wrapDx(me.x, foe.x)
             val dy = ph.wrapDy(me.y, foe.y)
-            val dvx = foe.vx - me.vx
-            val dvy = foe.vy - me.vy
-            val t = interceptTime(dx, dy, dvx, dvy, cfg.muzzleSpeed)
-            val range = cfg.muzzleSpeed * cfg.shotLife * ATTACK_REACH
-            if (t != null && t * cfg.muzzleSpeed < range) {
-                mode = AiMode.ATTACK
-                var aim = atan2(dy + dvy * t, dx + dvx * t)
-                wantFire = true
-                if (level.bendsShots) {
-                    aim = bestBentShot(match, me, foe, aim)
-                    wantFire = predictedMiss < (cfg.shipRadius + cfg.shotRadius) * 1.5
-                } else if (level.checksLineOfFire) {
-                    predictedMiss = simulateShot(match, me, foe, aim)
-                    wantFire = predictedMiss != BLOCKED
+            val dist = sqrt(dx * dx + dy * dy).coerceAtLeast(1e-6)
+            // Aim noise, drawn only when attacking (keeps each level's random sequence as it was)
+            fun noise() = (rng.nextDouble() * 2 - 1) * level.aimNoise
+            when (me.weapon) {
+                WeaponKind.BOLT, WeaponKind.GLUE -> {
+                    // Lead the target in our own frame (shots inherit our velocity)
+                    val speed = cfg.projectileSpeed(me.weapon)
+                    val dvx = foe.vx - me.vx
+                    val dvy = foe.vy - me.vy
+                    val t = interceptTime(dx, dy, dvx, dvy, speed)
+                    val range = speed * cfg.projectileLife(me.weapon) * ATTACK_REACH
+                    if (t != null && t * speed < range) {
+                        mode = AiMode.ATTACK
+                        var aim = atan2(dy + dvy * t, dx + dvx * t)
+                        wantFire = true
+                        if (level.bendsShots) {
+                            aim = bestBentShot(match, me, foe, aim)
+                            wantFire = predictedMiss < (cfg.shipRadius + cfg.projectileRadius(me.weapon)) * 1.5
+                        } else if (level.checksLineOfFire) {
+                            predictedMiss = simulateShot(match, me, foe, aim)
+                            wantFire = predictedMiss != BLOCKED
+                        }
+                        targetHeading = normalize(aim + noise())
+                        keepOrbitWhileAiming(ph, arena, me, aim)
+                        return
+                    }
                 }
-                val noise = (rng.nextDouble() * 2 - 1) * level.aimNoise
-                targetHeading = normalize(aim + noise)
-                // Keep enough speed for a stable orbit while attacking, but never thrust down into a planet:
-                // only when the aim doesn't point inward at the planet we're orbiting
-                val home = ph.dominantPlanet(me.x, me.y)
-                val r = orbitFrame(ph, me, arena.planets[home])
-                val inward = -(kotlin.math.cos(aim) * outX + kotlin.math.sin(aim) * outY)
-                wantThrust = speedOf(me) < ph.circularSpeed(r, home) * 0.75 && inward < 0.3
-                return
+                WeaponKind.SEEKER -> if (dist < SEEKER_RANGE) {
+                    // Point roughly at the foe and let the seeker do the rest
+                    mode = AiMode.ATTACK
+                    val aim = atan2(dy, dx)
+                    aimTolerance = SEEKER_AIM
+                    wantFire = true
+                    targetHeading = normalize(aim + noise())
+                    keepOrbitWhileAiming(ph, arena, me, aim)
+                    return
+                }
+                WeaponKind.BEAM -> if (dist < cfg.weapons.beamRange * BEAM_REACH) {
+                    // Instant: aim straight at it, within its angular size; Pilot/Ace check a planet isn't in the way
+                    mode = AiMode.ATTACK
+                    val aim = atan2(dy, dx)
+                    aimTolerance = atan2(cfg.shipRadius * 0.7, dist)
+                    wantFire = !level.checksLineOfFire || match.beamReach(me, aim) >= dist - cfg.shipRadius
+                    targetHeading = normalize(aim + noise() * 0.3)
+                    closeIn(match, me, foe, dx, dy, dist, cfg.weapons.beamRange * 0.6)
+                    return
+                }
+                WeaponKind.BURST -> if (dist < cfg.weapons.burstRadius * BURST_APPROACH) {
+                    // Close in nose-first; fire once the foe is inside the ring (aim doesn't matter)
+                    mode = AiMode.ATTACK
+                    val aim = atan2(dy, dx)
+                    aimTolerance = PI
+                    wantFire = dist < cfg.weapons.burstRadius + cfg.shipRadius * 0.5 || defend
+                    targetHeading = aim
+                    closeIn(match, me, foe, dx, dy, dist, cfg.weapons.burstRadius * 0.5)
+                    return
+                }
             }
         }
 
@@ -152,12 +190,29 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
             val dy = ph.wrapDy(me.y, foe.y)
             val d = sqrt(dx * dx + dy * dy).coerceAtLeast(1e-6)
             mode = AiMode.HUNT
-            wantFire = false
-            val ex = dx / d * HUNT_SPEED - me.vx
-            val ey = dy / d * HUNT_SPEED - me.vy
+            wantFire = defend
+            if (defend) aimTolerance = PI
+            // Arrive, don't overshoot: close at up to HUNT_SPEED relative to the foe, slowing towards the
+            // weapon's standoff distance, matching the foe's own motion
+            // (far away: just fly at the foe at HUNT_SPEED, so a pilot starting in a tight orbit isn't told to stop dead)
+            val gap = d - standoff(cfg, me.weapon)
+            val ex: Double
+            val ey: Double
+            if (detour(ph, me, dx, dy, d)) {
+                // A planet sits on the straight line: head for a point beside it instead
+                ex = wayX * HUNT_SPEED - me.vx
+                ey = wayY * HUNT_SPEED - me.vy
+            } else if (gap > ARRIVE_ZONE) {
+                ex = dx / d * HUNT_SPEED - me.vx
+                ey = dy / d * HUNT_SPEED - me.vy
+            } else {
+                val closeSpeed = (ARRIVE_GAIN * gap).coerceIn(0.0, HUNT_SPEED)
+                ex = dx / d * closeSpeed + foe.vx - me.vx
+                ey = dy / d * closeSpeed + foe.vy - me.vy
+            }
             if (sqrt(ex * ex + ey * ey) > HUNT_SLACK) {
                 targetHeading = atan2(ey, ex)
-                wantThrust = true
+                wantThrust = safeToThrust(match, me, targetHeading)
             } else {
                 targetHeading = atan2(dy, dx)
                 wantThrust = false
@@ -194,12 +249,100 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         return r
     }
 
+    /** Keep enough speed for a stable orbit while aiming, but never thrust down into a planet. */
+    private fun keepOrbitWhileAiming(ph: Physics, arena: Arena, me: Ship, aim: Double) {
+        val home = ph.dominantPlanet(me.x, me.y)
+        val r = orbitFrame(ph, me, arena.planets[home])
+        val inward = -(kotlin.math.cos(aim) * outX + kotlin.math.sin(aim) * outY)
+        wantThrust = speedOf(me) < ph.circularSpeed(r, home) * 0.75 && inward < 0.3
+    }
+
+    /** Short-range weapons: thrust nose-first towards the foe while further than [near] and not closing fast. */
+    private fun closeIn(match: Match, me: Ship, foe: Ship, dx: Double, dy: Double, dist: Double, near: Double) {
+        val closing = -((foe.vx - me.vx) * dx + (foe.vy - me.vy) * dy) / dist
+        // Never thrust at a foe on the far side of a planet: that's flying into the planet
+        val clear = match.beamReach(me, atan2(dy, dx)) >= minOf(dist, match.cfg.weapons.beamRange) - match.cfg.shipRadius
+        wantThrust = clear && dist > near && closing < CLOSE_IN_SPEED && safeToThrust(match, me, atan2(dy, dx))
+        // Too close and still closing fast: brake against the relative motion (skip the shot) rather than ram
+        if (dist < near && closing > BRAKE_CLOSING) {
+            targetHeading = atan2(foe.vy - me.vy, foe.vx - me.vx)
+            wantThrust = safeToThrust(match, me, targetHeading)
+            wantFire = false
+        }
+    }
+
+    /**
+     * Would a burn along [heading] keep us clear of every planet? Coasts our path as if we had thrust for
+     * [SAFE_BURN] s and checks it against our caution, so hunting or closing in never drops us into a well.
+     */
+    private fun safeToThrust(match: Match, me: Ship, heading: Double): Boolean {
+        val dv = match.cfg.thrust * SAFE_BURN
+        val keep = threat
+        val c = closestApproach(match.physics, me, level.lookAhead, me.vx + kotlin.math.cos(heading) * dv, me.vy + kotlin.math.sin(heading) * dv)
+        threat = keep
+        return c >= level.caution * 1.5
+    }
+
+    // Unit direction to the detour waypoint (set by [detour])
+    private var wayX = 0.0
+    private var wayY = 0.0
+
+    /**
+     * If the straight line to the foe (offset (dx, dy), length d) passes within a planet's safe distance,
+     * sets [wayX]/[wayY] to the direction of a waypoint beside the nearest such planet (on the side the line
+     * already passes) and returns true.
+     */
+    private fun detour(ph: Physics, me: Ship, dx: Double, dy: Double, d: Double): Boolean {
+        val ux = dx / d
+        val uy = dy / d
+        var bestT = Double.MAX_VALUE
+        for (i in ph.arena.planets.indices) {
+            val p = ph.arena.planets[i]
+            val px = ph.wrapDx(me.x, p.x)
+            val py = ph.wrapDy(me.y, p.y)
+            val along = px * ux + py * uy
+            if (along <= 0 || along >= d || along >= bestT) continue
+            val side = px * uy - py * ux // signed perpendicular distance of the planet from the line
+            val safe = p.radius * DETOUR_RADII + DETOUR_MARGIN
+            if (kotlin.math.abs(side) >= safe) continue
+            // Waypoint: beside the planet, perpendicular to the line, on the side the line already passes
+            val sgn = if (side >= 0) -1.0 else 1.0
+            val wx = px + uy * sgn * safe
+            val wy = py - ux * sgn * safe
+            val wl = sqrt(wx * wx + wy * wy).coerceAtLeast(1e-6)
+            wayX = wx / wl; wayY = wy / wl
+            bestT = along
+        }
+        return bestT != Double.MAX_VALUE
+    }
+
+    /** How far from the foe each weapon likes to fight (the hunt slows down towards this). */
+    private fun standoff(cfg: Config, k: WeaponKind) = when (k) {
+        WeaponKind.BOLT, WeaponKind.GLUE -> cfg.projectileSpeed(k) * cfg.projectileLife(k) * 0.5
+        WeaponKind.SEEKER -> SEEKER_RANGE * 0.5
+        WeaponKind.BEAM -> cfg.weapons.beamRange * 0.6
+        WeaponKind.BURST -> cfg.weapons.burstRadius * 0.5
+    }
+
+    /** True if an enemy projectile is within [r] of [me] (a reason to fire a burst). */
+    private fun projectileNear(match: Match, me: Ship, r: Double): Boolean {
+        for (s in match.shots) {
+            if (!s.active || s.owner == me.side) continue
+            val dx = match.physics.wrapDx(me.x, s.x)
+            val dy = match.physics.wrapDy(me.y, s.y)
+            if (dx * dx + dy * dy < r * r) return true
+        }
+        return false
+    }
+
     /**
      * Closest approach to any planet's surface over the next [horizon] s, coasting (no thrust).
      * Sets [threat] to that planet.
      */
-    fun closestApproach(ph: Physics, s: Ship, horizon: Double): Double {
-        probe.x = s.x; probe.y = s.y; probe.vx = s.vx; probe.vy = s.vy
+    fun closestApproach(ph: Physics, s: Ship, horizon: Double): Double = closestApproach(ph, s, horizon, s.vx, s.vy)
+
+    private fun closestApproach(ph: Physics, s: Ship, horizon: Double, vx: Double, vy: Double): Double {
+        probe.x = s.x; probe.y = s.y; probe.vx = vx; probe.vy = vy
         ph.prime(probe)
         val dt = 1.0 / 30.0
         var best = Double.MAX_VALUE
@@ -225,16 +368,21 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         val ph = match.physics
         val hx = kotlin.math.cos(heading)
         val hy = kotlin.math.sin(heading)
-        val muzzle = cfg.shipRadius + cfg.shotRadius + 1
+        val k = me.weapon
+        val speed = cfg.projectileSpeed(k)
+        val radius = cfg.projectileRadius(k)
+        val muzzle = cfg.shipRadius + radius + 1
         shotProbe.x = me.x + hx * muzzle; shotProbe.y = me.y + hy * muzzle
-        shotProbe.vx = me.vx + hx * cfg.muzzleSpeed; shotProbe.vy = me.vy + hy * cfg.muzzleSpeed
+        shotProbe.vx = me.vx + hx * speed; shotProbe.vy = me.vy + hy * speed
         ph.wrap(shotProbe)
+        ph.prime(shotProbe)
         foeProbe.x = foe.x; foeProbe.y = foe.y; foeProbe.vx = foe.vx; foeProbe.vy = foe.vy
         ph.prime(foeProbe)
         val dt = 1.0 / 30.0
         var best = Double.MAX_VALUE
         var t = 0.0
-        while (t < cfg.shotLife) {
+        val life = cfg.projectileLife(k)
+        while (t < life) {
             ph.step(shotProbe, dt)
             ph.step(foeProbe, dt)
             t += dt
@@ -244,7 +392,7 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
             if (d < best) best = d
             if (ph.planetAt(shotProbe.x, shotProbe.y) >= 0) {
                 // Swallowed: only blocked if it never got close to the foe first
-                return if (best < (cfg.shipRadius + cfg.shotRadius) * 1.5) best else BLOCKED
+                return if (best < (cfg.shipRadius + radius) * 1.5) best else BLOCKED
             }
             // Getting further away for a while: the closest pass is behind us
             if (d > best + 200) break
@@ -293,6 +441,27 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         const val HUNT_SLACK = 40.0
         /** Energy-managing levels fire the shot that would lock them out only within this fraction of their aim tolerance. */
         const val LAST_SHOT_AIM = 0.5
+        /** Seeker: launches at a foe within this range when its nose is within [SEEKER_AIM] rad. */
+        const val SEEKER_RANGE = 1500.0
+        const val SEEKER_AIM = 0.35
+        /** Beam: attacks inside this fraction of the beam's range. */
+        const val BEAM_REACH = 0.9
+        /** Burst: starts closing in from this many ring radii; fires defensively at projectiles within [BURST_DEFEND] of the ring. */
+        const val BURST_APPROACH = 1.8
+        const val BURST_DEFEND = 0.8
+        /** Short-range weapons stop thrusting at the foe once closing faster than this (u/s). */
+        const val CLOSE_IN_SPEED = 140.0
+        /** Short-range weapons brake once inside their near distance and closing faster than this (u/s). */
+        const val BRAKE_CLOSING = 90.0
+        /** Hunt arrival: desired closing speed per unit of distance beyond the standoff (1/s). */
+        const val ARRIVE_GAIN = 0.8
+        /** Arrival (matching the foe's motion) only starts within this distance of the standoff (u). */
+        const val ARRIVE_ZONE = 600.0
+        /** Safety check for optional burns: the path is predicted as if thrusting this long (s). */
+        const val SAFE_BURN = 0.4
+        /** Hunting routes around a planet on the straight line: it keeps this many radii plus a margin from its centre. */
+        const val DETOUR_RADII = 2.0
+        const val DETOUR_MARGIN = 140.0
         /** Ace's bent-shot search: headings up to +/- BEND_SPAN rad around the lead, in BEND_STEPS steps per side. */
         const val BEND_SPAN = 0.6
         const val BEND_STEPS = 6

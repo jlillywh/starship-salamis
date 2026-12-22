@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Starship Salamis human weapon icon: JOLT RING: hub, solid ring, 4 engineered arcs. Source of truth for app/src/main/res/drawable/weapon_human_burst.xml. Original design. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <path id="rim_hub" fill="none" stroke="#8FC4FF" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" d="M39,32 C39,35.87 35.87,39 32,39 C28.13,39 25,35.87 25,32 C25,28.13 28.13,25 32,25 C35.87,25 39,28.13 39,32 Z"/>
+  <path id="halo0" fill="#8FC4FF" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M58.9,37.72 L56.88,43.71 L53.55,49.08 L49.08,53.55 L43.71,56.88 L37.72,58.9 L36.68,54.01 L41.58,52.36 L45.98,49.63 L49.63,45.98 L52.36,41.58 L54.01,36.68 Z"/>
+  <path id="halo1" fill="#8FC4FF" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M26.28,58.9 L20.29,56.88 L14.92,53.55 L10.45,49.08 L7.12,43.71 L5.1,37.72 L9.99,36.68 L11.64,41.58 L14.37,45.98 L18.02,49.63 L22.42,52.36 L27.32,54.01 Z"/>
+  <path id="halo2" fill="#8FC4FF" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M5.1,26.28 L7.12,20.29 L10.45,14.92 L14.92,10.45 L20.29,7.12 L26.28,5.1 L27.32,9.99 L22.42,11.64 L18.02,14.37 L14.37,18.02 L11.64,22.42 L9.99,27.32 Z"/>
+  <path id="halo3" fill="#8FC4FF" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M37.72,5.1 L43.71,7.12 L49.08,10.45 L53.55,14.92 L56.88,20.29 L58.9,26.28 L54.01,27.32 L52.36,22.42 L49.63,18.02 L45.98,14.37 L41.58,11.64 L36.68,9.99 Z"/>
+  <path id="ring" fill="#8FC4FF" fill-rule="evenodd" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M49.5,32 C49.5,41.67 41.67,49.5 32,49.5 C22.33,49.5 14.5,41.67 14.5,32 C14.5,22.33 22.33,14.5 32,14.5 C41.67,14.5 49.5,22.33 49.5,32 Z M44.5,32 C44.5,38.9 38.9,44.5 32,44.5 C25.1,44.5 19.5,38.9 19.5,32 C19.5,25.1 25.1,19.5 32,19.5 C38.9,19.5 44.5,25.1 44.5,32 Z"/>
+  <path id="hub" fill="#2F5BE0" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M39,32 C39,35.87 35.87,39 32,39 C28.13,39 25,35.87 25,32 C25,28.13 28.13,25 32,25 C35.87,25 39,28.13 39,32 Z"/>
+  <path id="hub_glass" fill="#F4ECD8" stroke="#15101F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M35,32 C35,33.66 33.66,35 32,35 C30.34,35 29,33.66 29,32 C29,30.34 30.34,29 32,29 C33.66,29 35,30.34 35,32 Z"/>
+</svg>

@@ -7,7 +7,12 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** The game's sounds, all synthesized at start-up (original, no sample files). */
-enum class Sfx(val loops: Boolean = false) { FIRE_HUMAN, FIRE_ALIEN, HIT, EXPLODE, FIZZ, CLICK, READY, THRUST(loops = true) }
+enum class Sfx(val loops: Boolean = false) {
+    FIRE_HUMAN, FIRE_ALIEN, HIT, EXPLODE, FIZZ, CLICK, READY,
+    /** M3 weapons (shared by both sides). */
+    GLUE, SEEKER, BEAM, BURST,
+    THRUST(loops = true),
+}
 
 /** Deterministic little synthesizer: 16-bit mono PCM at [RATE] Hz, plus a WAV wrapper for SoundPool. */
 object Synth {
@@ -28,6 +33,14 @@ object Synth {
         Sfx.CLICK -> tone(0.035, 0.45, { 950.0 }) { t, ph -> sin(ph) * env(t, 0.035, 0.002) }
         // Blaster ready again after a lockout: a soft two-step rising chime (subtle, under the blasters)
         Sfx.READY -> tone(0.22, 0.32, { t -> if (t < 0.09) 880.0 else 1320.0 }) { t, ph -> sin(ph) * env(t, 0.22, 0.004) }
+        // Glue: a wet falling plop
+        Sfx.GLUE -> noisy(0.18, 0.6, 13, 0.25, { t -> 190 - 380 * t }) { t, n, ph -> (0.75 * sin(ph) + 0.3 * n) * env(t, 0.18, 0.006) }
+        // Seeker launch: a rising whoosh over a climbing tone
+        Sfx.SEEKER -> noisy(0.36, 0.55, 17, 0.5, { t -> 260 + 900 * t }) { t, n, ph -> (0.55 * n + 0.45 * sin(ph)) * ramp(t, 0.08) * env(t, 0.36, 0.002) }
+        // Beam: a short bright falling zap
+        Sfx.BEAM -> tone(0.12, 0.5, { t -> 2300 - 7000 * t }) { t, ph -> soft(square(ph) * 0.6 + sin(2 * ph) * 0.4) * env(t, 0.12, 0.002) }
+        // Burst: a low thump with a rushing edge
+        Sfx.BURST -> noisy(0.32, 0.75, 19, 0.15, { t -> 95 - 140 * t }) { t, n, ph -> (0.8 * sin(ph) + 0.45 * n) * env(t, 0.32, 0.003) }
         // Rocket roar: brown-ish noise, seamlessly looped
         Sfx.THRUST -> loop(noisy(0.65, 0.35, 5, 0.06, { 55.0 }) { _, n, ph -> 0.8 * n + 0.2 * sin(ph) }, 0.08)
     }
