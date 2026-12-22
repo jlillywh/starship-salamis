@@ -45,4 +45,24 @@
     <color name="overlay_scrim">#B30B0E26</color>
     <color name="win_text">#FFFFE08A</color>
     <color name="lose_text">#FFFF6FD8</color>
+    <!-- M2 EFFECTS (code-drawn particles; see ART_BIBLE "Effects") -->
+    <color name="explosion_human_1">#FFFFF1B8</color>
+    <color name="explosion_human_2">#FFFF9A2E</color>
+    <color name="explosion_human_3">#FFB8401A</color>
+    <color name="explosion_alien_1">#FFC6F03A</color>
+    <color name="explosion_alien_2">#FFFF6FD8</color>
+    <color name="explosion_alien_3">#FF5E1F78</color>
+    <color name="spark">#FFFFFBE8</color>
+    <color name="star_fizz">#CCFFE08A</color>
+
+    <!-- M2 SCREENS (title, skill picker, pause; see ART_BIBLE "Screens") -->
+    <color name="title_text">#FFFFE08A</color>
+    <color name="title_shadow">#FF15101F</color>
+    <color name="tagline_text">#FFF4ECD8</color>
+    <color name="menu_panel">#E61E2448</color>
+    <color name="menu_button">#FF1E2448</color>
+    <color name="menu_button_selected">#FFFFE08A</color>
+    <color name="menu_button_text">#FFF4ECD8</color>
+    <color name="menu_button_text_selected">#FF15101F</color>
+    <color name="pause_icon">#CCF4ECD8</color>
 </resources>

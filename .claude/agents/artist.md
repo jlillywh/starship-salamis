@@ -78,3 +78,4 @@ Jason, next art task.
 
 (append one dated line per job)
 - 2026-12-21: Gravity Run art bible + first ships. PIL previews understate in-game size; the PM's first render showed ships too small at 1600x900 world on a phone, fixed by drawing sprites 1.35x the hit radius. Check scale in a real render early.
+- 2026-12-21: Starship Salamis M2 effects + screens spec. Code-drawn effects need side identity in SHAPE (shards vs droplets/rings), not just colour, so they survive grayscale; give every selected UI state a non-colour cue (outline + offset shadow). latest.png still shows ships ~80 px tall on a 2400x1080 render; recheck scale on a real phone.

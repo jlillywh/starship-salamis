@@ -10,4 +10,14 @@
     <string name="result_restart">Tap to fly again</string>
     <string name="button_fire">FIRE</string>
     <string name="button_thrust">THRUST</string>
+    <string name="title_game">STARSHIP SALAMIS</string>
+    <string name="title_tagline">ONE STAR. TWO SHIPS. NO MERCY.</string>
+    <string name="title_cpu_skill">CPU SKILL</string>
+    <string name="level_cadet">CADET</string>
+    <string name="level_pilot">PILOT</string>
+    <string name="level_ace">ACE</string>
+    <string name="button_fly">FLY!</string>
+    <string name="pause_header">PAUSED</string>
+    <string name="pause_resume">RESUME</string>
+    <string name="pause_quit">QUIT TO TITLE</string>
 </resources>

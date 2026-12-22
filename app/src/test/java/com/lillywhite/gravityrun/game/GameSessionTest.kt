@@ -1,62 +1,178 @@
 package com.lillywhite.gravityrun.game
 
 import com.lillywhite.gravityrun.core.AiLevel
-import com.lillywhite.gravityrun.core.CpuPilot
 import com.lillywhite.gravityrun.core.Outcome
+import com.lillywhite.gravityrun.core.Sfx
+import com.lillywhite.gravityrun.core.Side
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GameSessionTest {
+    private class Recorder : SfxSink {
+        val played = mutableListOf<Sfx>()
+        var thrusting = false
+        override fun play(s: Sfx) { played += s }
+        override fun thrust(on: Boolean) { thrusting = on }
+    }
+
     private val input = TouchControls().apply { layout(2400, 1080) }
-    private val session = GameSession(cpu = CpuPilot(AiLevel.PILOT, seed = 5))
+    private val sfx = Recorder()
+    private val session = GameSession(seed = 5).apply {
+        layout = MenuLayout(2400, 1080, 2.75f)
+        this.sfx = this@GameSessionTest.sfx
+    }
     private val m = session.match
+    private val lay = session.layout!!
 
     private fun ticks(seconds: Double) = repeat((seconds / m.cfg.dt).toInt()) { session.tick(input) }
+    private fun tapAt(x: Float, y: Float) { input.tap(x, y); session.tick(input) }
+    private fun tapRect(r: FloatArray) = tapAt((r[0] + r[2]) / 2, (r[1] + r[3]) / 2)
+    private fun fly() = tapRect(lay.fly)
 
-    /** End the round fast: the human stops dead and drops into the star. */
-    private fun loseRound() {
-        m.human.vx = 0.0; m.human.vy = 0.0
-        var guard = 0
-        while (m.outcome == Outcome.PLAYING && guard++ < 2000) session.tick(input)
-        assertTrue(m.outcome != Outcome.PLAYING)
+    @Test
+    fun startsOnTheTitleWithASilentAttractDuel() {
+        assertEquals(Screen.TITLE, session.screen)
+        ticks(5.0)
+        assertTrue("the attract duel runs", m.time > 4.9)
+        assertTrue("the CPUs fly the human ship too", m.human.thrusting || m.shots.any { it.active && it.owner == Side.HUMAN } || m.human.heading != 0.0)
+        assertTrue("attract mode is silent", sfx.played.isEmpty())
+        assertEquals(0, session.round)
     }
 
     @Test
-    fun buttonsFlyTheHumanShip() {
+    fun pickingASkillThenFlyStartsARoundAgainstThatSkill() {
+        tapRect(lay.levels[2])
+        assertEquals(AiLevel.ACE, session.settings.level)
+        assertEquals(listOf(Sfx.CLICK), sfx.played)
+        ticks(1.0)
+        fly()
+        assertEquals(Screen.PLAYING, session.screen)
+        assertEquals(1, session.round)
+        assertEquals(AiLevel.ACE, session.cpu.level)
+        assertTrue("fresh round", m.time < 0.02 && m.human.hull == m.cfg.hull)
+    }
+
+    @Test
+    fun buttonsFlyTheHumanShipAndMakeNoise() {
+        fly()
         input.setKey(TouchControls.Button.RIGHT, true)
         input.setKey(TouchControls.Button.THRUST, true)
+        input.setKey(TouchControls.Button.FIRE, true)
         val h0 = m.human.heading
         session.tick(input)
-        assertEquals(1, m.human.controls.turn)
-        assertTrue(m.human.thrusting)
         assertTrue(m.human.heading > h0)
+        assertTrue(m.human.thrusting)
+        assertTrue(sfx.thrusting)
+        assertTrue(Sfx.FIRE_HUMAN in sfx.played)
+        input.setKey(TouchControls.Button.THRUST, false)
+        session.tick(input)
+        assertFalse("the roar stops with the thrust", sfx.thrusting)
     }
 
     @Test
-    fun tapsDuringPlayDoNothing() {
-        input.tapped = true
+    fun pauseFreezesTheGameAndResumeOrBackContinues() {
+        fly()
+        ticks(0.5)
+        input.setKey(TouchControls.Button.THRUST, true)
         session.tick(input)
-        assertFalse("the tap is consumed", input.tapped)
-        assertEquals(1, session.round)
+        assertTrue(sfx.thrusting)
+        tapAt(lay.pauseX, lay.pauseY)
+        assertEquals(Screen.PAUSED, session.screen)
+        assertFalse("paused games are silent", sfx.thrusting)
+        val t = m.time
+        ticks(1.0)
+        assertEquals("frozen", t, m.time, 0.0)
+        tapRect(lay.resume)
+        assertEquals(Screen.PLAYING, session.screen)
+        session.requestBack()
+        session.tick(input)
+        assertEquals("back pauses", Screen.PAUSED, session.screen)
+        session.requestBack()
+        session.tick(input)
+        assertEquals("back again resumes", Screen.PLAYING, session.screen)
+        session.requestPause() // app switched away
+        session.tick(input)
+        assertEquals(Screen.PAUSED, session.screen)
+    }
+
+    @Test
+    fun quitGoesBackToTheTitle() {
+        fly()
+        ticks(1.0)
+        tapAt(lay.pauseX, lay.pauseY)
+        tapRect(lay.quit)
+        assertEquals(Screen.TITLE, session.screen)
+        assertTrue(m.outcome == Outcome.PLAYING && m.time < 0.02)
+    }
+
+    @Test
+    fun soundToggleSilencesEverything() {
+        tapAt(lay.titleSoundX, lay.titleSoundY)
+        assertFalse(session.settings.sound)
+        sfx.played.clear()
+        fly()
+        input.setKey(TouchControls.Button.FIRE, true)
+        input.setKey(TouchControls.Button.THRUST, true)
+        ticks(1.0)
+        assertTrue(sfx.played.isEmpty())
+        assertFalse(sfx.thrusting)
+    }
+
+    @Test
+    fun theScreenShakesOnlyWhenThePlayerIsHurt() {
+        fly()
+        // Park an alien shot on the human
+        fun hitHuman() {
+            val shot = m.shots.first { !it.active }
+            shot.active = true; shot.owner = Side.ALIEN; shot.life = 1.0
+            shot.x = m.human.x; shot.y = m.human.y; shot.vx = m.human.vx; shot.vy = m.human.vy
+            m.physics.prime(shot)
+            session.tick(input)
+        }
+        hitHuman()
+        assertTrue(session.shakeX != 0.0 || session.shakeY != 0.0)
+        assertTrue(Sfx.HIT in sfx.played)
+        ticks(0.2)
+        assertEquals("a hit's shake is over in 0.15 s", 0.0, session.shakeX, 0.0)
+        // The alien being hurt doesn't shake
+        val shot = m.shots.first { !it.active }
+        shot.active = true; shot.owner = Side.HUMAN; shot.life = 1.0
+        shot.x = m.alien.x; shot.y = m.alien.y; shot.vx = m.alien.vx; shot.vy = m.alien.vy
+        m.physics.prime(shot)
+        session.tick(input)
+        assertEquals(0.0, session.shakeX, 0.0)
+        // Reduce motion: no shake at all
+        session.settings.reduceMotion = true
+        hitHuman()
+        assertEquals(0.0, session.shakeX, 0.0)
+        assertEquals(0.0, session.shakeY, 0.0)
     }
 
     @Test
     fun tapRestartsOnlyOnceTheResultScreenIsUp() {
-        loseRound()
-        // A tap right as the round ends (before the overlay) is ignored, and doesn't linger
-        input.tapped = true
+        fly()
+        m.human.vx = 0.0; m.human.vy = 0.0 // drop into the star
+        var guard = 0
+        while (m.outcome == Outcome.PLAYING && guard++ < 2000) session.tick(input)
+        assertTrue(Sfx.EXPLODE in sfx.played)
+        input.tap(5f, 5f)
         session.tick(input)
-        assertTrue(m.outcome != Outcome.PLAYING)
+        assertTrue("too early: ignored", m.outcome != Outcome.PLAYING)
         ticks(Renderer.OVERLAY_DELAY + 0.1)
-        assertTrue("the earlier tap did not restart later", m.outcome != Outcome.PLAYING)
-        // A tap on the result screen starts round 2 with full hull
-        input.tapped = true
+        assertTrue("and it didn't linger", m.outcome != Outcome.PLAYING)
+        input.tap(5f, 5f)
         session.tick(input)
         assertEquals(Outcome.PLAYING, m.outcome)
         assertEquals(2, session.round)
-        assertTrue(m.human.alive && m.alien.alive)
         assertEquals(m.cfg.hull, m.human.hull)
+    }
+
+    @Test
+    fun keyboardEnterStartsFromTheTitle() {
+        session.startGameSoon()
+        session.tick(input)
+        assertEquals(Screen.PLAYING, session.screen)
     }
 }

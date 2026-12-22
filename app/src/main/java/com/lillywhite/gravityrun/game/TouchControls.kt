@@ -17,8 +17,14 @@ class TouchControls {
 
     @Volatile private var touchMask = 0
     @Volatile private var keyMask = 0
-    /** Set by any new finger-down; the game uses it for "tap to restart". */
+    /** Where the latest new finger went down (screen px); written before [tapped]. */
+    @Volatile var tapX = -1f
+    @Volatile var tapY = -1f
+    /** Set by any new finger-down; the game uses it for menus and "tap to restart". */
     @Volatile var tapped = false
+
+    /** Records a tap at (x, y) (touch, or a key press with no position). */
+    fun tap(x: Float, y: Float) { tapX = x; tapY = y; tapped = true }
 
     fun layout(width: Int, height: Int) {
         val r = height * 0.105f
@@ -36,7 +42,9 @@ class TouchControls {
     /** Recomputes which buttons are held from every finger still down. */
     fun onTouch(e: MotionEvent) {
         val action = e.actionMasked
-        if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) tapped = true
+        if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
+            tap(e.getX(e.actionIndex), e.getY(e.actionIndex))
+        }
         var mask = 0
         if (action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_CANCEL) {
             val lifted = if (action == MotionEvent.ACTION_POINTER_UP) e.actionIndex else -1

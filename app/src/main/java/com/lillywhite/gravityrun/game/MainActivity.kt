@@ -7,14 +7,28 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
+import com.lillywhite.gravityrun.core.AiLevel
 
 class MainActivity : Activity() {
     private lateinit var view: GameView
+    private var backCallback: OnBackInvokedCallback? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        view = GameView(this)
+        view = GameView(this, loadSettings())
         setContentView(view)
+        if (Build.VERSION.SDK_INT >= 33) {
+            // Predictive back (API 33+; required from target 36): back pauses/resumes, and leaves from the title
+            backCallback = OnBackInvokedCallback { onBack() }.also {
+                onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, it)
+            }
+        }
+    }
+
+    private fun onBack() {
+        if (view.session.screen == Screen.TITLE) finish() else view.session.requestBack()
     }
 
     override fun onResume() {
@@ -25,7 +39,29 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         view.pause()
+        saveSettings()
         super.onPause()
+    }
+
+    override fun onDestroy() {
+        if (Build.VERSION.SDK_INT >= 33) backCallback?.let { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
+        view.release()
+        super.onDestroy()
+    }
+
+    private fun loadSettings(): Settings {
+        val p = getSharedPreferences(PREFS, MODE_PRIVATE)
+        val level = AiLevel.values().firstOrNull { it.name == p.getString(KEY_LEVEL, null) } ?: AiLevel.PILOT
+        return Settings(level = level, sound = p.getBoolean(KEY_SOUND, true), reduceMotion = p.getBoolean(KEY_REDUCE_MOTION, false))
+    }
+
+    private fun saveSettings() {
+        val s = view.session.settings
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+            .putString(KEY_LEVEL, s.level.name)
+            .putBoolean(KEY_SOUND, s.sound)
+            .putBoolean(KEY_REDUCE_MOTION, s.reduceMotion)
+            .apply()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -48,7 +84,7 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Desk/emulator keys: A/D or arrows rotate, W/Up thrust, Space fire, any key restarts. */
+    /** Desk/emulator keys: A/D or arrows rotate, W/Up thrust, Space fire, P or Esc pause. */
     private fun button(keyCode: Int): TouchControls.Button? = when (keyCode) {
         KeyEvent.KEYCODE_A, KeyEvent.KEYCODE_DPAD_LEFT -> TouchControls.Button.LEFT
         KeyEvent.KEYCODE_D, KeyEvent.KEYCODE_DPAD_RIGHT -> TouchControls.Button.RIGHT
@@ -58,8 +94,14 @@ class MainActivity : Activity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        when (keyCode) {
+            // Below API 33 the back key arrives here
+            KeyEvent.KEYCODE_BACK -> { onBack(); return true }
+            KeyEvent.KEYCODE_P, KeyEvent.KEYCODE_ESCAPE -> { view.session.requestBack(); return true }
+            KeyEvent.KEYCODE_ENTER -> { if (view.session.screen == Screen.TITLE) view.session.startGameSoon(); return true }
+        }
         val b = button(keyCode) ?: return super.onKeyDown(keyCode, event)
-        if (event.repeatCount == 0) view.controls.tapped = true
+        if (event.repeatCount == 0) view.controls.tap(-1f, -1f)
         view.controls.setKey(b, true)
         return true
     }
@@ -68,5 +110,12 @@ class MainActivity : Activity() {
         val b = button(keyCode) ?: return super.onKeyUp(keyCode, event)
         view.controls.setKey(b, false)
         return true
+    }
+
+    companion object {
+        private const val PREFS = "starship_salamis"
+        private const val KEY_LEVEL = "cpu_level"
+        private const val KEY_SOUND = "sound"
+        private const val KEY_REDUCE_MOTION = "reduce_motion"
     }
 }

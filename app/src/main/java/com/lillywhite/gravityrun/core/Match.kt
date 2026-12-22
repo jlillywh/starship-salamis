@@ -51,6 +51,8 @@ class Match(val cfg: Config = Config()) {
         private set
     var overTime = 0.0
         private set
+    /** What happened in the last step. */
+    val events = Events()
 
     init { reset() }
 
@@ -84,6 +86,7 @@ class Match(val cfg: Config = Config()) {
     /** Advance one fixed step using each ship's [Ship.controls]. */
     fun step() {
         val dt = cfg.dt
+        events.clear()
         time += dt
         if (outcome != Outcome.PLAYING) overTime += dt
         stepShip(human, dt)
@@ -116,6 +119,7 @@ class Match(val cfg: Config = Config()) {
         if (physics.distToStar(s.x, s.y) < cfg.starKillRadius + cfg.shipRadius * 0.5) {
             s.hull = 0
             s.alive = false
+            events.add(EventType.DEATH, s.side, s.x, s.y)
         }
     }
 
@@ -138,14 +142,20 @@ class Match(val cfg: Config = Config()) {
         free.vy = s.vy + hy * cfg.muzzleSpeed
         physics.wrap(free)
         s.cooldown = cfg.fireCooldown
+        events.add(EventType.FIRE, s.side, free.x, free.y)
         return true
     }
 
     private fun stepShot(shot: Shot, dt: Double) {
         physics.step(shot, dt)
         shot.life -= dt
-        if (shot.life <= 0 || physics.distToStar(shot.x, shot.y) < cfg.starKillRadius) {
+        if (shot.life <= 0) {
             shot.active = false
+            return
+        }
+        if (physics.distToStar(shot.x, shot.y) < cfg.starKillRadius) {
+            shot.active = false
+            events.add(EventType.STAR_FIZZ, shot.owner, shot.x, shot.y)
             return
         }
         val target = if (shot.owner == Side.HUMAN) alien else human
@@ -175,6 +185,7 @@ class Match(val cfg: Config = Config()) {
             alien.vx -= rel * nx; alien.vy -= rel * ny
         }
         if (human.ramTimer == 0.0 && alien.ramTimer == 0.0) {
+            events.add(EventType.RAM, Side.HUMAN, human.x + dx / 2, human.y + dy / 2)
             damage(human, cfg.ramDamage)
             damage(alien, cfg.ramDamage)
             human.ramTimer = cfg.ramCooldown
@@ -186,6 +197,10 @@ class Match(val cfg: Config = Config()) {
         if (outcome != Outcome.PLAYING) return
         s.hull = (s.hull - amount).coerceAtLeast(0)
         s.sinceHit = 0.0
-        if (s.hull == 0) s.alive = false
+        events.add(EventType.HIT, s.side, s.x, s.y)
+        if (s.hull == 0) {
+            s.alive = false
+            events.add(EventType.DEATH, s.side, s.x, s.y)
+        }
     }
 }

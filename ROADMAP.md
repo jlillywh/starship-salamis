@@ -21,17 +21,17 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   (3 tests). Proof: 32/32 green, `assembleDebug` OK (see git log).
 
 ## Active
-- M1 on-device check: install the debug APK on a real mid-range phone, confirm 60 fps and touch feel.
-  BLOCKED: no phone on adb; the emulator can't run here (user not in the `kvm` group, and the AVD wants
-  16 GB RAM vs 7.8 GB on this XPS). See Open CEO Questions.
-
+- **M2 feel** (Chief's order 2026-12-21): explosions/particles + screen shake, procedural sound, title screen
+  with CPU skill picker (Cadet/Pilot/Ace) and attract-mode duel, pause (button, back key, app switch), ships
+  drawn on both sides when wrapping across an edge. Artist: effects + screens section of the bible.
+- M1 on-device check: BLOCKED (no phone on adb; emulator can't run on this XPS: no KVM permission,
+  AVD wants 16 GB RAM vs 7.8 GB). See Open CEO Questions.
 
 ## Next
 0. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call; breaks open sessions).
-1. M2 feel: explosion particles, sound, screen shake, title screen, AI level picker, pause.
-2. M2: off-screen/wrap ghosting (draw ships near an edge on both sides), shot trails.
-3. M2: tuning pass on a phone (thrust, gravity, AI Pilot difficulty).
-4. M3: more ship pairs, arenas (binary star, moons), best-of-3.
+1. M2 tuning pass on a phone (thrust, gravity, CPU difficulty per level) once a phone is available.
+2. M3: more ship pairs (one per side per bible), arenas (binary star, moons), best-of-3 rounds.
+3. M4 release prep (CEO-gated): store listing, icon, performance pass on a mid-range phone.
 
 ## Open CEO Questions
 - Are the art theme names "Sunward Patrol" (humans) and "The Murk Bloom" (aliens) OK? Details: the artist also asks whether the alien eye stays acid-green, and whether to bundle the OFL "Bangers" font for titles in M2.

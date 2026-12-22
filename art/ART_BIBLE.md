@@ -1,6 +1,7 @@
 # Starship Salamis: art bible
 
-Version 1.0 (2026-12-21) · Owner: artist · Status: draft, pending Jason's review.
+Version 1.1 (2026-12-21) · Owner: artist · Status: draft, pending Jason's review.
+Changelog: 1.1 adds Effects and Screens (M2). 1.0 first bible + ships.
 Colour values live in `app/src/main/res/values/art_colors.xml` (the code reads these; keep both in sync).
 
 ## Style in 5 lines
@@ -94,6 +95,85 @@ Colour values live in `app/src/main/res/values/art_colors.xml` (the code reads t
   `sans-serif-condensed` bold italic if the font is not bundled. Headline gets a 3 dp ink outline.
 - **Buttons:** circles, 3 dp outline, simple glyphs (rotate arrows, flame, starburst), no text.
 
+## Effects (M2, all code-drawn with Canvas circles, lines and polygons)
+Sizes are in world units (u); the world is 1600x900. Particles get NO ink outline (bible rule: effects
+are un-inked) except the big explosion "pop" disc. Fade = alpha 255 -> 0 over the particle's life.
+
+| name | hex | use |
+|---|---|---|
+| explosion_human_1 / _2 / _3 | #FFF1B8 / #FF9A2E / #B8401A | cream flash, hot orange shards, burnt-rust embers |
+| explosion_alien_1 / _2 / _3 | #C6F03A / #FF6FD8 / #5E1F78 | acid droplets, pink bio-glow, violet goo rings |
+| spark | #FFFBE8 | hit sparks (both sides) |
+| star_fizz | #CCFFE08A | shot absorbed by the star (translucent) |
+
+- **Human explosion "comic KA-BOOM" (straight, hard, hot):** frame 0: an ink-outlined spiky starburst
+  (10-12 points, outer r 70 u, inner r 38 u) in explosion_human_1, 0.12 s. Then 18-24 straight shards:
+  thin triangles/lines 8-16 u long, oriented along their velocity, speeds 150-400 u/s, life 0.5-0.9 s,
+  colour fades _1 -> _2 -> _3 over life. 3-5 hull "chunks" (small cream/cobalt quads, spinning).
+- **Alien explosion "bio-burst" (round, wobbly, wet):** frame 0: an ink-outlined lumpy blob (circle with
+  5-7 bumps, r 60 u) in explosion_alien_2, 0.12 s. Then 16-20 ROUND droplets (r 3-7 u, no streaks) at
+  100-300 u/s, life 0.6-1.1 s, mixed _1 acid and _2 pink, plus 2 expanding rings (stroke 4 u) in _3
+  violet growing to r 110 u. Never straight shards, never orange.
+- **Grayscale rule:** human burst reads as LIGHT and spiky (cream/orange are high value); alien burst
+  reads as a bright-dot speckle inside DARK rings. Shape (shards vs droplets/rings) carries it alone.
+- **Particle motion:** no gravity on particles (keeps them readable); they inherit 50% of the
+  ship's velocity, then slow by 2%/frame. They wrap like everything else. Cap 200 live particles.
+- **Hit sparks:** on a hit, 6-8 spark lines (length 6-10 u, stroke 2 u) radiating from the impact
+  point, life 0.25 s, plus 3 droplets/shards in the shooter's shot colour. The hit ship blinks
+  (alpha 40%) twice in 0.2 s. Same spark for both sides: the shot colour tells who hit.
+- **Star fizz (shot absorbed):** where the shot meets the kill radius: a short ring (r 4 -> 14 u,
+  stroke 2 u) in star_fizz plus 4 tiny star_fizz dots drifting outward, 0.3 s. Small and quiet.
+- **Screen shake:** only when the PLAYER (human) is hit or dies. Hit: 6 u amplitude, 0.15 s;
+  death: 14 u, 0.4 s; random offset, linear decay. Translate the world layer only, never the HUD or
+  buttons. Alien hits/deaths do not shake. Honour a future "reduce motion" setting (amplitude 0).
+- **Wrap rule (ships drawn twice):** when a ship's sprite circle (1.35 x hit radius) crosses an
+  arena edge, draw the SAME sprite again at the opposite edge (x +- 1600 and/or y +- 900; corners up
+  to 4 copies). Same rotation, same flame, same blink, full opacity: no fade, no ghosting, no outline
+  change. Shots and particles near an edge follow the same rule.
+
+## Screens (M2, Canvas shapes + system fonts only)
+| name | hex | use |
+|---|---|---|
+| title_text | #FFE08A | STARSHIP SALAMIS lettering |
+| title_shadow | #15101F | ink offset shadow + outline of the title |
+| tagline_text | #F4ECD8 | tagline, small labels |
+| menu_panel | #E61E2448 | pause panel / picker backing (translucent navy) |
+| menu_button | #1E2448 | unselected button fill |
+| menu_button_selected | #FFE08A | selected button fill (and the FLY! button) |
+| menu_button_text / _selected | #F4ECD8 / #15101F | label on unselected / selected button |
+| pause_icon | #CCF4ECD8 | pause glyph during play |
+
+- **Fonts:** title = `sans-serif-black` (fallback `sans-serif-condensed` bold), ALL CAPS, italic skew
+  -0.2 (Paint.textSkewX). Everything else = `sans-serif-condensed` bold, ALL CAPS, spacing +0.05.
+  Bangers stays optional for later; do not block M2 on bundling it.
+- **Title screen layout (landscape):**
+  - Behind: an attract-mode CPU vs CPU duel (normal renderer), then a full-screen overlay_scrim
+    (#B30B0E26) to dim it. No HUD or touch buttons in attract mode.
+  - "STARSHIP SALAMIS" centred at 18-24% of height, text size ~11% of screen height (two lines
+    allowed on narrow screens). Draw order: shadow copy in title_shadow offset (+6 dp, +6 dp), then
+    the text stroked 6 dp in title_shadow (round join), then filled title_text on top.
+  - Tagline under it, 4% of height, tagline_text: "ONE STAR. TWO SHIPS. NO MERCY." (working copy).
+  - Skill picker row at ~55% height: label "CPU SKILL" (tagline style), then three pill buttons
+    CADET / PILOT / ACE side by side, each ~18% screen width x 11% height, corner radius = half height.
+    Unselected: menu_button fill, 3 dp tagline_text outline, menu_button_text label.
+    Selected: menu_button_selected fill, 4 dp ink outline, ink offset shadow (+4 dp) under the pill,
+    menu_button_text_selected label. Selection must read without colour (fill vs outline + shadow).
+    Default PILOT.
+  - FLY! button centred at ~78% height, ~26% width x 15% height, pill: menu_button_selected fill,
+    5 dp ink outline, +6 dp ink offset shadow, "FLY!" in title font, ink colour. Pressed: drop the
+    shadow and shift the button +4 dp (it "presses into" the page).
+  - Sound toggle: 48 dp circle, top-right, 16 dp margin, button_fill + 3 dp button_ink outline;
+    glyph = speaker (small square + triangle) in button_ink; ON adds two arcs, OFF adds a diagonal
+    slash (4 dp, button_ink). Min touch target 48 dp everywhere.
+- **Pause button (during play):** top centre, 16 dp from top, 44 dp circle, button_fill + 2 dp
+  pause_icon outline, two vertical bars (6 x 18 dp, 6 dp gap) in pause_icon. Hidden on the result screen.
+- **Pause panel:** game frozen, overlay_scrim over everything, centred panel ~44% width x 62% height,
+  menu_panel fill, 4 dp ink outline + 4 dp tagline_text inner outline (double comic border), corner
+  radius 16 dp. "PAUSED" header in the title style (smaller, ~8% height). Two stacked pill buttons:
+  RESUME (styled as selected, first) and QUIT TO TITLE (unselected style), plus the same sound toggle
+  in the panel's top-right corner. Back key = RESUME.
+- **Transitions:** none required; at most a 0.2 s scrim fade. No sliding panels.
+
 ## Do / don't
 - DO keep every ship inside the r=28 circle, nose +x, centred at (32,32).
 - DO use only the hex values above; add a colour here first, then to art_colors.xml.
@@ -104,3 +184,5 @@ Colour values live in `app/src/main/res/values/art_colors.xml` (the code reads t
 - DON'T copy or trace any existing ship, logo, character or name (Flash Gordon or any other property);
   no lightning-bolt emblems, no existing insignia. Era feel only.
 - DON'T add a third theme; new ships extend Sunward Patrol or The Murk Bloom.
+- DON'T give alien effects orange or straight shards, or human effects round goo/rings; effects follow the side.
+- DON'T shake the HUD or buttons, and never shake on the alien's hits.

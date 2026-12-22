@@ -9,23 +9,25 @@ import android.view.SurfaceView
 
 /**
  * The game surface: a render thread paced by the display (vsync on unlockCanvasAndPost) that runs the
- * match at a fixed 120 Hz physics step, whatever the frame rate.
+ * session at a fixed 120 Hz physics step, whatever the frame rate.
  */
-class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback, Runnable {
-    private val session = GameSession()
+class GameView(context: Context, settings: Settings) : SurfaceView(context), SurfaceHolder.Callback, Runnable {
+    val session = GameSession(settings)
     val controls = TouchControls()
     private val renderer = Renderer(context)
+    private val sounds = SoundBank(context)
 
     @Volatile private var running = false
     private var thread: Thread? = null
     private var surfaceReady = false
-    private var w = 0
-    private var h = 0
+    @Volatile private var w = 0
+    @Volatile private var h = 0
 
     init {
         holder.addCallback(this)
         isFocusable = true
         keepScreenOn = true
+        session.sfx = sounds
     }
 
     override fun surfaceCreated(holder: SurfaceHolder) { surfaceReady = true; start() }
@@ -33,13 +35,21 @@ class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback,
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
         w = width; h = height
         controls.layout(width, height)
+        session.layout = MenuLayout(width, height, resources.displayMetrics.density)
     }
 
     override fun surfaceDestroyed(holder: SurfaceHolder) { surfaceReady = false; stop() }
 
     fun resume() { if (surfaceReady) start() }
 
-    fun pause() = stop()
+    /** App going to the background: pause the game and silence it. */
+    fun pause() {
+        session.requestPause()
+        stop()
+        sounds.pauseAll()
+    }
+
+    fun release() = sounds.release()
 
     private fun start() {
         if (running) return
@@ -69,7 +79,7 @@ class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback,
             val canvas: Canvas = (if (Build.VERSION.SDK_INT >= 26) holder.lockHardwareCanvas() else holder.lockCanvas())
                 ?: continue
             try {
-                renderer.render(canvas, session.match, w, h, controls)
+                renderer.render(canvas, session, w, h, controls)
             } finally {
                 holder.unlockCanvasAndPost(canvas)
             }

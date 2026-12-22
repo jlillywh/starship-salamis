@@ -2,32 +2,215 @@ package com.lillywhite.gravityrun.game
 
 import com.lillywhite.gravityrun.core.AiLevel
 import com.lillywhite.gravityrun.core.CpuPilot
+import com.lillywhite.gravityrun.core.EventType
 import com.lillywhite.gravityrun.core.Match
 import com.lillywhite.gravityrun.core.Outcome
+import com.lillywhite.gravityrun.core.Particles
+import com.lillywhite.gravityrun.core.Sfx
+import com.lillywhite.gravityrun.core.Side
+
+enum class Screen { TITLE, PLAYING, PAUSED }
+
+/** What the player can change; saved by the activity between launches. */
+class Settings(
+    @Volatile var level: AiLevel = AiLevel.PILOT,
+    @Volatile var sound: Boolean = true,
+    /** Turns screen shake off (bible: "reduce motion"); no UI for it yet. */
+    @Volatile var reduceMotion: Boolean = false,
+)
+
+/** Where sounds go: the Android SoundBank in the app, a recorder in tests. */
+interface SfxSink {
+    fun play(s: Sfx)
+    fun thrust(on: Boolean)
+
+    object None : SfxSink {
+        override fun play(s: Sfx) {}
+        override fun thrust(on: Boolean) {}
+    }
+}
 
 /**
- * One fixed physics step of the live game: the player's buttons drive the human ship, the CPU flies the
- * alien, and a tap on the result screen starts a new round. Kept free of the SurfaceView so it is JVM-tested.
+ * The live game, one fixed physics step at a time: screens (title with an attract-mode duel, playing,
+ * paused), the player's buttons, the CPU, effects, screen shake and sound cues. No Android types, so it
+ * is JVM-tested; the view only feeds it input and draws it.
  */
 class GameSession(
+    val settings: Settings = Settings(),
+    private val seed: Long = System.nanoTime(),
     val match: Match = Match(),
-    val cpu: CpuPilot = CpuPilot(AiLevel.PILOT, seed = System.nanoTime()),
 ) {
-    /** Rounds started so far (the first round is 1). */
-    var round = 1
+    val particles = Particles(match.cfg, seed)
+    var cpu = CpuPilot(settings.level, seed)
+        private set
+    private val attractHuman = CpuPilot(AiLevel.ACE, seed + 1)
+    private val attractAlien = CpuPilot(AiLevel.PILOT, seed + 2)
+
+    @Volatile var screen = Screen.TITLE
+        private set
+    /** Player rounds started (0 while only the attract duel has run). */
+    var round = 0
         private set
 
+    var layout: MenuLayout? = null
+    var sfx: SfxSink = SfxSink.None
+
+    /** Screen-shake offset of the world layer, in world units. */
+    var shakeX = 0.0
+        private set
+    var shakeY = 0.0
+        private set
+    private var shakeAmp = 0.0
+    private var shakeLeft = 0.0
+    private var shakeDur = 1.0
+    private val rng = java.util.Random(seed xor 0x5a1a)
+
+    @Volatile private var backRequested = false
+    @Volatile private var startRequested = false
+
+    /** Keyboard Enter on the title (UI thread): start a round on the next tick. */
+    fun startGameSoon() { startRequested = true }
+    @Volatile private var pauseRequested = false
+
+    /** Back key (UI thread): playing -> paused, paused -> playing. Handled on the next tick. */
+    fun requestBack() { backRequested = true }
+
+    /** App going to the background (UI thread): pause a running game. */
+    fun requestPause() { pauseRequested = true }
+
+    /** True while the round's result screen is up (and the pause button hidden). */
+    fun resultShowing() = match.outcome != Outcome.PLAYING && match.overTime > Renderer.OVERLAY_DELAY
+
     fun tick(input: TouchControls) {
-        // Only a tap made while the result screen is showing restarts; taps during play are dropped
         val tapped = input.tapped
         input.tapped = false
-        if (match.outcome != Outcome.PLAYING && match.overTime > Renderer.OVERLAY_DELAY && tapped) {
-            match.reset()
-            cpu.reset()
-            round++
+        val tx = input.tapX
+        val ty = input.tapY
+        val lay = layout
+
+        if (pauseRequested) {
+            pauseRequested = false
+            if (screen == Screen.PLAYING) screen = Screen.PAUSED
         }
-        input.read(match.human.controls)
-        cpu.control(match, match.alien)
+        if (backRequested) {
+            backRequested = false
+            when (screen) {
+                Screen.PLAYING -> screen = Screen.PAUSED
+                Screen.PAUSED -> screen = Screen.PLAYING
+                Screen.TITLE -> {}
+            }
+        }
+
+        if (startRequested) {
+            startRequested = false
+            if (screen == Screen.TITLE) { startGame(); return }
+        }
+
+        when (screen) {
+            Screen.TITLE -> {
+                if (tapped && lay != null) when (val hit = lay.hitTitle(tx, ty)) {
+                    MenuHit.LEVEL_0, MenuHit.LEVEL_1, MenuHit.LEVEL_2 -> {
+                        settings.level = AiLevel.values()[hit.ordinal]; click()
+                    }
+                    MenuHit.FLY -> { click(); startGame(); return }
+                    MenuHit.SOUND -> toggleSound()
+                    else -> {}
+                }
+                attractHuman.control(match, match.human)
+                attractAlien.control(match, match.alien)
+                advance(audible = false)
+                // Keep the attract duel going forever
+                if (match.outcome != Outcome.PLAYING && match.overTime > 2.5) {
+                    match.reset(); attractHuman.reset(); attractAlien.reset(); particles.clear()
+                }
+            }
+            Screen.PLAYING -> {
+                if (tapped && lay != null && !resultShowing() && lay.hitPauseButton(tx, ty)) {
+                    click(); screen = Screen.PAUSED; sfx.thrust(false); return
+                }
+                // Only a tap made while the result screen is showing restarts
+                if (tapped && resultShowing()) {
+                    match.reset(); cpu.reset(); particles.clear(); round++
+                }
+                input.read(match.human.controls)
+                cpu.control(match, match.alien)
+                advance(audible = true)
+            }
+            Screen.PAUSED -> {
+                sfx.thrust(false)
+                if (tapped && lay != null) when (lay.hitPausePanel(tx, ty)) {
+                    MenuHit.RESUME -> { click(); screen = Screen.PLAYING }
+                    MenuHit.QUIT -> { click(); toTitle() }
+                    MenuHit.SOUND -> toggleSound()
+                    else -> {}
+                }
+            }
+        }
+    }
+
+    /** New player round at the chosen skill. */
+    fun startGame() {
+        cpu = CpuPilot(settings.level, seed + round)
+        match.reset()
+        particles.clear()
+        clearShake()
+        round++
+        screen = Screen.PLAYING
+    }
+
+    fun toTitle() {
+        match.reset(); attractHuman.reset(); attractAlien.reset(); particles.clear(); clearShake()
+        sfx.thrust(false)
+        screen = Screen.TITLE
+    }
+
+    private fun toggleSound() {
+        settings.sound = !settings.sound
+        if (!settings.sound) sfx.thrust(false)
+        click()
+    }
+
+    private fun click() { if (settings.sound) sfx.play(Sfx.CLICK) }
+
+    private fun clearShake() { shakeX = 0.0; shakeY = 0.0; shakeLeft = 0.0; shakeAmp = 0.0 }
+
+    private fun shake(amp: Double, dur: Double) {
+        if (settings.reduceMotion) return
+        if (amp >= shakeAmp * (shakeLeft / shakeDur)) { shakeAmp = amp; shakeDur = dur; shakeLeft = dur }
+    }
+
+    /** One physics step plus its effects; sound and shake only for the player's own game. */
+    private fun advance(audible: Boolean) {
+        val dt = match.cfg.dt
         match.step()
+        particles.react(match)
+        particles.step(dt.toFloat())
+        val e = match.events
+        var played = 0
+        for (i in 0 until e.count) {
+            val side = e.side[i]!!
+            val s = when (e.type[i]!!) {
+                EventType.FIRE -> if (side == Side.HUMAN) Sfx.FIRE_HUMAN else Sfx.FIRE_ALIEN
+                EventType.HIT, EventType.RAM -> Sfx.HIT
+                EventType.DEATH -> Sfx.EXPLODE
+                EventType.STAR_FIZZ -> Sfx.FIZZ
+            }
+            if (audible) {
+                if (side == Side.HUMAN && e.type[i] == EventType.HIT) shake(6.0, 0.15)
+                if (side == Side.HUMAN && e.type[i] == EventType.DEATH) shake(14.0, 0.4)
+                // At most one sound of each kind per step
+                val bit = 1 shl s.ordinal
+                if (settings.sound && played and bit == 0) { sfx.play(s); played = played or bit }
+            }
+        }
+        if (audible) sfx.thrust(settings.sound && match.human.alive && match.human.thrusting)
+        if (shakeLeft > 0) {
+            shakeLeft = (shakeLeft - dt).coerceAtLeast(0.0)
+            val a = shakeAmp * shakeLeft / shakeDur
+            shakeX = (rng.nextDouble() * 2 - 1) * a
+            shakeY = (rng.nextDouble() * 2 - 1) * a
+        } else {
+            shakeX = 0.0; shakeY = 0.0
+        }
     }
 }

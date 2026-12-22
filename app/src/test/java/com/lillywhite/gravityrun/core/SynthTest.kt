@@ -1,0 +1,64 @@
+package com.lillywhite.gravityrun.core
+
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.abs
+
+class SynthTest {
+    @Test
+    fun everySoundIsAudibleShortAndUnclipped() {
+        for (s in Sfx.values()) {
+            val pcm = Synth.render(s)
+            val seconds = pcm.size.toDouble() / Synth.RATE
+            assertTrue("$s length $seconds", seconds in 0.02..1.0)
+            val peak = Synth.peak(pcm)
+            // Above about -21 dBFS (the fizz is the quietest, on purpose)
+            assertTrue("$s is audible (peak $peak)", peak > 3000)
+            assertTrue("$s doesn't sit on the rails (peak $peak)", pcm.count { abs(it.toInt()) >= 32767 } < pcm.size / 100)
+        }
+    }
+
+    @Test
+    fun oneShotsEndInSilenceSoTheyDontClick() {
+        for (s in Sfx.values().filter { !it.loops }) {
+            val pcm = Synth.render(s)
+            val tail = pcm.takeLast(Synth.RATE / 200) // last 5 ms
+            assertTrue("$s ends quietly", tail.all { abs(it.toInt()) < 800 })
+        }
+    }
+
+    @Test
+    fun thrustLoopsWithoutAJump() {
+        val pcm = Synth.render(Sfx.THRUST)
+        assertTrue(Sfx.THRUST.loops)
+        // The seam (last sample -> first sample) is no bigger than a typical step inside the sound
+        val seam = abs(pcm.last() - pcm.first())
+        val typical = (1 until pcm.size).map { abs(pcm[it] - pcm[it - 1]) }.sorted()[pcm.size * 99 / 100]
+        assertTrue("seam $seam vs 99th-percentile step $typical", seam <= typical)
+    }
+
+    @Test
+    fun soundsAreDeterministic() {
+        for (s in Sfx.values()) assertArrayEquals(Synth.render(s), Synth.render(s))
+    }
+
+    @Test
+    fun wavHeaderIsCanonicalPcm() {
+        val pcm = shortArrayOf(0, 1000, -1000, 32767)
+        val wav = Synth.wav(pcm)
+        assertEquals(44 + 8, wav.size)
+        assertEquals("RIFF", String(wav, 0, 4))
+        assertEquals("WAVE", String(wav, 8, 4))
+        assertEquals("data", String(wav, 36, 4))
+        val b = java.nio.ByteBuffer.wrap(wav).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        assertEquals(36 + 8, b.getInt(4))
+        assertEquals(1, b.getShort(20).toInt()) // PCM
+        assertEquals(1, b.getShort(22).toInt()) // mono
+        assertEquals(Synth.RATE, b.getInt(24))
+        assertEquals(16, b.getShort(34).toInt())
+        assertEquals(8, b.getInt(40))
+        assertEquals(1000, b.getShort(46).toInt())
+    }
+}

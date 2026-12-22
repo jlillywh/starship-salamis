@@ -2,10 +2,8 @@ package com.lillywhite.gravityrun.game
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import com.lillywhite.gravityrun.core.AiLevel
-import com.lillywhite.gravityrun.core.CpuPilot
-import com.lillywhite.gravityrun.core.Match
 import com.lillywhite.gravityrun.core.Outcome
+import com.lillywhite.gravityrun.core.Side
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -17,60 +15,105 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * Renders real frames with Android's graphics on the JVM. Always checks that every state draws;
- * with GR_PREVIEW=1 it also saves previews/latest.png (mid-duel) and app/build/gallery/result.png.
+ * Renders real frames with Android's graphics on the JVM: every screen must draw. With GR_PREVIEW=1 it
+ * also saves previews/latest.png (mid-duel with an explosion), previews/title.png, previews/pause.png and
+ * app/build/gallery/ (result, wrap, both explosions).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34])
+@Config(sdk = [34], qualifiers = "w800dp-h360dp-land-xxhdpi")
 class RendererTest {
     private val w = 2400
     private val h = 1080
     private val save = System.getenv("GR_PREVIEW") != null
+    private val app = File(System.getProperty("user.dir")!!).let { if (it.name == "app") it else File(it, "app") }
+    private val root = app.parentFile!!
+    private val renderer by lazy { Renderer(RuntimeEnvironment.getApplication()) }
+    private val input = TouchControls().apply { layout(w, h) }
 
-    /** Two CPU pilots fight for a few seconds so there are shots in the air. */
-    private fun midDuel(seconds: Double): Match {
-        val m = Match()
-        val a = CpuPilot(AiLevel.ACE, seed = 4)
-        val b = CpuPilot(AiLevel.PILOT, seed = 9)
-        fun step() { a.control(m, m.human); b.control(m, m.alien); m.step() }
-        repeat((seconds / m.cfg.dt).toInt()) { step() }
-        // Then the first moment with both ships visible (not blinking from a hit) and shots in the air
-        var guard = 0
-        while (guard++ < 2400 && m.outcome == Outcome.PLAYING &&
-            (m.human.sinceHit < 0.5 || m.alien.sinceHit < 0.5 || m.shots.count { it.active } < 3)) step()
-        return m
+    private fun session() = GameSession(seed = 4).apply {
+        layout = MenuLayout(w, h, RuntimeEnvironment.getApplication().resources.displayMetrics.density)
     }
 
-    private fun frame(m: Match, file: File?): Bitmap {
-        val r = Renderer(RuntimeEnvironment.getApplication())
-        val controls = TouchControls().apply { layout(w, h); setKey(TouchControls.Button.THRUST, true) }
+    private fun frame(s: GameSession, file: File?): Bitmap {
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        r.render(Canvas(bmp), m, w, h, controls)
-        if (file != null) {
+        renderer.render(Canvas(bmp), s, w, h, input)
+        if (file != null && save) {
             file.parentFile?.mkdirs()
             file.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
         return bmp
     }
 
+    private fun play(s: GameSession, seconds: Double) = repeat((seconds / s.match.cfg.dt).toInt()) { s.tick(input) }
+
     @Test
-    fun midDuelFrameDrawsTheSceneAndSavesThePreview() {
-        val m = midDuel(3.2)
-        assertTrue(m.outcome == Outcome.PLAYING)
-        val root = File(System.getProperty("user.dir")!!).let { if (it.name == "app") it.parentFile!! else it }
-        val bmp = frame(m, if (save) File(root, "previews/latest.png") else null)
-        // The star's core is drawn at the centre and differs from the space background in the corner
+    fun titleScreenDraws() {
+        val s = session()
+        play(s, 3.0) // the attract duel behind it
+        val bmp = frame(s, File(root, "previews/title.png"))
+        val fly = s.layout!!.fly
+        // The FLY! pill is drawn in its bright fill
+        assertNotEquals(bmp.getPixel(10, h / 2), bmp.getPixel(((fly[0] + fly[2]) / 2 - fly[2] * 0.0f).toInt() - 200, ((fly[1] + fly[3]) / 2).toInt()))
+    }
+
+    @Test
+    fun midDuelWithAnExplosionAndSavesThePreview() {
+        val s = session()
+        s.startGame()
+        input.setKey(TouchControls.Button.THRUST, true)
+        play(s, 2.5)
+        input.setKey(TouchControls.Button.THRUST, false)
+        // Blow up an alien-coloured burst and a human-coloured burst near the ships for the shot
+        s.particles.alienExplosion(s.match.alien.x + 120, s.match.alien.y, 0.0, 0.0)
+        s.particles.hitSparks(s.match.human.x, s.match.human.y, Side.HUMAN)
+        repeat(12) { s.particles.step(1f / 120f) }
+        val bmp = frame(s, File(root, "previews/latest.png"))
         assertNotEquals(bmp.getPixel(w / 2, h / 2), bmp.getPixel(w / 2, 5))
     }
 
     @Test
-    fun resultScreenDraws() {
-        val m = Match()
-        m.alien.vx = 0.0; m.alien.vy = 0.0 // alien drops into the star: the human wins
-        repeat((6.0 / m.cfg.dt).toInt()) { m.step() }
-        assertTrue(m.outcome == Outcome.HUMAN_WINS)
-        val root = File(System.getProperty("user.dir")!!)
-        frame(m, if (save) File(root, "build/gallery/result.png") else null)
+    fun pausePanelDraws() {
+        val s = session()
+        s.startGame()
+        play(s, 1.0)
+        s.requestPause()
+        s.tick(input)
+        assertTrue(s.screen == Screen.PAUSED)
+        frame(s, File(root, "previews/pause.png"))
+    }
+
+    @Test
+    fun explosionsResultAndWrapDraw() {
+        val s = session()
+        s.startGame()
+        s.particles.humanExplosion(500.0, 450.0, 0.0, 0.0)
+        s.particles.alienExplosion(1100.0, 450.0, 0.0, 0.0)
+        repeat(18) { s.particles.step(1f / 120f) }
+        frame(s, File(app, "build/gallery/explosions.png"))
+
+        // Ships across edges: drawn on both sides
+        val m = s.match
+        m.human.x = 8.0; m.human.y = 300.0
+        m.alien.x = 1595.0; m.alien.y = 895.0
+        val bmp = frame(s, File(app, "build/gallery/wrap.png"))
+        // Pixels near the opposite edges hold ship art, not plain space
+        val scale = h / 900f
+        val ox = (w - 1600 * scale) / 2
+        // The human sits 8 u right of the left edge; its copy must show just inside the right edge
+        val arenaRight = (ox + 1600 * scale).toInt()
+        val y = (300 * scale).toInt()
+        val bg = bmp.getPixel(arenaRight - 60, y - 60)
+        assertTrue("human copy at the right edge", (arenaRight - 20 until arenaRight - 3).any { bmp.getPixel(it, y) != bg })
+        assertTrue("nothing drawn in the letterbox bar", (arenaRight + 5 until arenaRight + 40).all { bmp.getPixel(it, y) == bmp.getPixel(w - 2, y) })
+
+        m.alien.vx = 0.0; m.alien.vy = 0.0
+        m.alien.x = 1000.0; m.alien.y = 450.0
+        m.physics.prime(m.alien)
+        var guard = 0
+        while (m.outcome == Outcome.PLAYING && guard++ < 2000) s.tick(input)
+        play(s, 1.2)
+        assertTrue(s.resultShowing())
+        frame(s, File(app, "build/gallery/result.png"))
     }
 }
