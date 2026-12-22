@@ -76,6 +76,13 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   beam hit/range/planet block, beam burns seekers, burst shove/pops, CPU pick, lock-in, Ace counter, CPU with
   every weapon on every arena, hunt detour), `assembleDebug` OK, previews/pick.png, release v0.7.0.
 
+- **Playtest fix: easier CPU** (Jason's 0.6.0 playtest, 2026-12-21; dd64a9a): even Cadet fired too fast and
+  aimed too well. Per-level tuning moved into `Config` (`AiSkill`): own pause between shots, reaction delay,
+  per-shot aim error, lead or not, firing range, energy floor. Cadet: 2.2 s pause, 0.5-0.8 s reaction, +/-17 deg,
+  no lead, 65% range, fires only above 60% energy. Pilot in between; Ace unchanged. Proof: 116/116 green (new:
+  passive-player duel measuring shots and hits per minute per level against set targets, Cadet keeps an energy
+  reserve; the sitting-duck test gives Cadet 120 s to land a hit), `assembleDebug` OK, release v0.7.1.
+
 ## Active
 - Planets art check done (bible v1.4): lava hot rim, clean ring tips, ARENA control with arrows, ice caps,
   tagline (267bc1e). Next art step: check MOON FIELD's smallest rock and the lava on a real phone.
@@ -119,3 +126,4 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 - v0.6.0 (pre-release): + weapon energy with overheat lockout, 0.5 s minimum pause; versionCode 6.
 - No Play Store until Jason says so.
 - v0.7.0 (pre-release): + M3 Weapons (4 weapons per side, counter web, pick screen); versionCode 7.
+- v0.7.1 (pre-release): + easier CPU levels (Easy beginner-friendly); versionCode 8. (Asked for as 0.6.1, but 0.7.0 was already out and Android won't install a lower version over it.)
