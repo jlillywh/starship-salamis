@@ -110,6 +110,91 @@ class BalanceTest {
         for ((id, sum) in byType) assertTrue("$id wins %.2f of its bouts (35-65%%)".format(sum / 2), sum / 2 in 0.35..0.65)
     }
 
+    /**
+     * Whole fleet battles, CPU vs CPU (the real match flow: bouts, carry-over, elimination). Both sides pick at
+     * random ([picker] = PILOT) or both pick like the Ace; the Ace flies every bout. Returns the human match
+     * score (draws half) and fills [won]/[flown] with bouts won and flown per type.
+     */
+    private fun fleetBattles(cfg: Config, battles: Int, seed: Long, picker: AiLevel,
+                             won: MutableMap<String, Int>, flown: MutableMap<String, Int>): Double {
+        val rng = java.util.Random(seed)
+        val arenas = Arenas.all()
+        var score = 0.0
+        var k = 0
+        for (n in 0 until battles) {
+            val b = FleetBattle(cfg)
+            val base = arenas[n % arenas.size]
+            val arena = if ((n / arenas.size) % 2 == 0) base else swapped(base)
+            val m = Match(cfg, arena)
+            while (b.outcome == Outcome.PLAYING) {
+                // The alien picks first; the human side then picks knowing it (as the player does)
+                if (b.needsPick(Side.ALIEN)) b.choose(Side.ALIEN, chooseCpuShip(picker, rng, b.alien.ships, b.humanShip?.type)!!)
+                if (b.needsPick(Side.HUMAN)) b.choose(Side.HUMAN, chooseCpuShip(picker, rng, b.human.ships, b.alienShip?.type)!!)
+                b.startBout(m)
+                val h = CpuPilot(LEVEL, seed = seed * 7 + 100L + k)
+                val a = CpuPilot(LEVEL, seed = seed * 7 + 500L + k)
+                k++
+                var t = 0.0
+                while (t < ROUND_LIMIT && m.outcome == Outcome.PLAYING) { h.control(m, m.human); a.control(m, m.alien); m.step(); t += cfg.dt }
+                if (m.outcome == Outcome.PLAYING) {
+                    // Out of time: the ship with less hull left (as a fraction of its own) is lost
+                    val hf = m.human.hull.toDouble() / m.human.profile.hull
+                    val af = m.alien.hull.toDouble() / m.alien.profile.hull
+                    val loser = if (hf < af) m.human else m.alien
+                    loser.hull = 0; val p = m.arena.planets[0]; loser.x = p.x; loser.y = p.y; loser.vx = 0.0; loser.vy = 0.0
+                    m.step()
+                }
+                val ht = m.human.type!!.id
+                val at = m.alien.type!!.id
+                flown.merge(ht, 1, Int::plus); flown.merge(at, 1, Int::plus)
+                if (m.outcome == Outcome.HUMAN_WINS) won.merge(ht, 1, Int::plus)
+                if (m.outcome == Outcome.ALIEN_WINS) won.merge(at, 1, Int::plus)
+                b.endBout(m)
+            }
+            score += when (b.outcome) { Outcome.HUMAN_WINS -> 1.0; Outcome.DRAW -> 0.5; else -> 0.0 }
+        }
+        return score / battles
+    }
+
+    @Test
+    fun fleetBattlesCpuVsCpuAreEven() {
+        val cfg = Config()
+        val won = HashMap<String, Int>()
+        val flown = HashMap<String, Int>()
+        val rate = fleetBattles(cfg, BATTLES, 2026, AiLevel.PILOT, won, flown)
+        println("fleet battles, random picks: human match win rate %.3f over $BATTLES battles".format(rate))
+        println("bouts won/flown by type: " + flown.keys.sorted().joinToString { "%s %d/%d (%.2f)".format(it, won[it] ?: 0, flown[it], (won[it] ?: 0).toDouble() / flown[it]!!) })
+        if (System.getenv("GR_BALANCE_SWEEP") != null) {
+            val w2 = HashMap<String, Int>(); val f2 = HashMap<String, Int>()
+            println("(both sides counter-pick like the Ace: %.3f)".format(fleetBattles(cfg, BATTLES, 2027, AiLevel.ACE, w2, f2)))
+        }
+        // 200 battles: the same 45-55% band as the bout test
+        assertTrue("fleet battles balanced: human match win rate $rate within 45-55%", rate in 0.45..0.55)
+    }
+
+    /** Tuning aid (GR_FLEET_SWEEP=1): one ship type's candidate profiles against both fleet measures. */
+    @Test
+    fun fleetSweep() {
+        if (System.getenv("GR_FLEET_SWEEP") == null) return
+        val base = Config()
+        val id = System.getenv("GR_FLEET_SWEEP_TYPE") ?: "wailbell"
+        val candidates = listOf(
+            ShipProfile(200.0, 2.9, 6, 0.30, 0.46), ShipProfile(195.0, 2.8, 6, 0.30, 0.44),
+            ShipProfile(180.0, 2.5, 7, 0.24, 0.62), ShipProfile(175.0, 2.4, 7, 0.24, 0.66),
+            ShipProfile(185.0, 2.6, 7, 0.26, 0.58), ShipProfile(205.0, 3.0, 6, 0.30, 0.42),
+        )
+        for (p in candidates) {
+            val cfg = base.copy(alienFleet = base.alienFleet.map { if (it.id == id) it.copy(profile = p) else it },
+                humanFleet = base.humanFleet.map { if (it.id == id) it.copy(profile = p) else it })
+            val byType = HashMap<String, Double>()
+            val pair = fleetBoutRate(cfg, PER_PAIR, 2026, byType = byType)
+            val won = HashMap<String, Int>(); val flown = HashMap<String, Int>()
+            val battles = fleetBattles(cfg, BATTLES, 2026, AiLevel.PILOT, won, flown)
+            println("$id $p -> pairings %.3f (min %s %.2f, max %s %.2f, $id %.2f) | battles %.3f".format(pair,
+                byType.minByOrNull { it.value }!!.key, byType.values.min(), byType.maxByOrNull { it.value }!!.key, byType.values.max(), byType[id], battles))
+        }
+    }
+
     @Test
     fun sweep() {
         if (System.getenv("GR_BALANCE_SWEEP") == null) return
@@ -128,7 +213,9 @@ class BalanceTest {
     companion object {
         const val ROUNDS = 96
         /** Bouts per type pairing per seed in the fleet balance test (16 pairings, 2 seeds). */
-        const val PER_PAIR = 6
+        const val PER_PAIR = 20
+        /** Whole CPU-vs-CPU fleet battles in the fleet balance test. */
+        const val BATTLES = 200
         private val DEBUG = System.getenv("GR_BALANCE_DEBUG") != null
         const val ROUND_LIMIT = 120.0
         /** Both ships flown by the Ace: no artificial pauses, closest to a skilled player. */

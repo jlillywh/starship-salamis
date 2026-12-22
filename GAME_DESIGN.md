@@ -137,19 +137,24 @@ COUNTER! marks the card that beats the alien; lost ships are dimmed and stamped 
 is the only card that can fly ("YOUR DART FIGHTS ON"). Results: BOUT WON / SHIP LOST / BOTH DESTROYED with
 both fleets' counts, then FLEET VICTORY / FLEET DESTROYED / MUTUAL DESTRUCTION. The HUD shows the ship names.
 
-| Sunward Patrol | Special | Thrust | Turn | Hull | Blaster pause | The Murk Bloom | Special | Thrust | Turn | Hull | Blaster pause |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| DART (scout) | GUM MORTAR | 265 | 4.5 | 5 | 0.36 | SPORELING (scout) | SPORE GOBS | 225 | 3.1 | 6 | 0.46 |
-| COURSER (all-rounder) | GRAVITY HOUND | 240 | 4.1 | 5 | 0.40 | LEECHMAW (all-rounder) | LEECH SEEKER | 200 | 2.8 | 6 | 0.55 |
-| LANCER (gunship) | RAY LANCE | 230 | 3.9 | 6 | 0.40 | BLINKER (gunship) | GLARE BEAM | 195 | 2.8 | 7 | 0.50 |
-| BULWARK (heavy) | JOLT RING | 200 | 3.3 | 6 | 0.50 | WAILBELL (heavy) | SHRIEK RING | 180 | 2.5 | 6 | 0.52 |
+| Sunward Patrol | Special | Thrust | Turn | Hull | Recharge | Blaster pause | The Murk Bloom | Special | Thrust | Turn | Hull | Recharge | Blaster pause |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| DART (scout) | GUM MORTAR | 265 | 4.5 | 5 | 0.30 | 0.36 | SPORELING (scout) | SPORE GOBS | 225 | 3.1 | 6 | 0.30 | 0.46 |
+| COURSER (all-rounder) | GRAVITY HOUND | 240 | 4.1 | 5 | 0.28 | 0.40 | LEECHMAW (all-rounder) | LEECH SEEKER | 200 | 2.8 | 6 | 0.28 | 0.58 |
+| LANCER (gunship) | RAY LANCE | 230 | 3.9 | 6 | 0.28 | 0.41 | BLINKER (gunship) | GLARE BEAM | 195 | 2.8 | 7 | 0.28 | 0.48 |
+| BULWARK (heavy) | JOLT RING | 200 | 3.3 | 6 | 0.26 | 0.50 | WAILBELL (heavy) | SHRIEK RING | 195 | 2.8 | 6 | 0.30 | 0.44 |
 
-All numbers in `Config.humanFleet / alienFleet` (recharge 0.26-0.30 bar/s). Balance (BalanceTest): Ace vs
-Ace over all 16 type pairings, 12 bouts each, spawns swapped: human bout win rate 0.516 (target 45-55%),
-and every type wins 35-65% of its own bouts (v0.9.1: BLINKER 0.42, DART 0.44, LANCER 0.54, LEECHMAW 0.57,
-SPORELING 0.55, WAILBELL 0.40, COURSER 0.50, BULWARK 0.58). Single pairings still swing widely: that is the
-counter web at work. Small changes move a type a lot (BLINKER went 0.15 -> 0.83 for +10 thrust), so retune
-after phone play.
+All numbers in `Config.humanFleet / alienFleet`. Balance is checked two ways (BalanceTest, the Ace flying every
+bout, spawns swapped):
+- **Whole fleet battles, CPU vs CPU** (the real flow: picks, carry-over, elimination; 200 battles, random
+  picks, the human side picking after seeing the alien): human match win rate 0.470 (target 45-55%); every
+  type wins 0.47-0.52 of the bouts it flies.
+- **Fresh bouts over all 16 pairings** (20 bouts each per seed, 640 total): human 0.463 (45-55%); every type
+  wins 0.42-0.60 of its bouts (guard 35-65%).
+Carry-over magnifies small edges: a 51.8% bout edge became a 61.5% battle edge, so the battle test is the
+one to watch. Single changes swing a type a lot (the AI's caution scales with thrust, so slower ships also
+crash less); `fleetSweep` (env GR_FLEET_SWEEP=1) tries candidate profiles against both measures at once.
+Single pairings still swing widely: that is the counter web at work. Retune after phone play.
 
 ## Weapons (CEO decision 2026-12-21; since M4 each ship type carries one fixed special)
 M3 had one ship per side and a per-round weapon pick; M4 fleet battles replaced that (above). The weapon

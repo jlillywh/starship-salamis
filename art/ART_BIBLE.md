@@ -1,7 +1,11 @@
 # Starship Salamis: art bible
 
-Version 1.7 (2026-12-22) · Owner: artist · Status: draft, pending Jason's review.
-Changelog: 1.7 (FLEET BATTLES) adds Fleet ship types: 4 ship types per side (Dart / Courser / Lancer / Bulwark,
+Version 1.8 (2026-12-22) · Owner: artist · Status: draft, pending Jason's review.
+Changelog: 1.8 (HUD pass after FLEET BATTLES) adds "HUD and fleet screens": in-flight HUD (name labels,
+per-type hull pips, special icon + ammo, energy bars, edge markers, minimap), FIRE / SPECIAL buttons, fleet
+pick cards (selected / benched / LOST), bout and match result screens, all as shipped in 0.9.x; pick-card
+sprite size relaxed to the shipped card (>= 44 dp); dud-press button shake allowed. No new colours.
+1.7 (FLEET BATTLES) adds Fleet ship types: 4 ship types per side (Dart / Courser / Lancer / Bulwark,
 Sporeling / Leechmaw / Blinker / Wailbell), silhouette rules per type, no new colours.
 1.6 (M3 in-game check): spore-gob lumps deepened to read at 11 px, beam ink edge allowed,
 larva drawn head-on-top with no pointed exhaust, gum blobs inked and kept off the eye/porthole, pick screen
@@ -154,8 +158,8 @@ fainter than the dimmest starfield dot cluster and never compete with shots.
 | overlay_scrim | #B30B0E26 | win/lose overlay |
 | win_text / lose_text | #FFE08A / #FF6FD8 | result headline |
 - **HUD font:** `sans-serif-condensed` bold (Roboto Condensed, ships with Android), ALL CAPS, letter
-  spacing +0.05. Hull shown as 5 pips (human: squares; alien: ROUND dots, required, so the sides
-  differ in shape as well as colour). Pips must fit inside the letterbox bar where there is one
+  spacing +0.05. Hull shown as one pip per hull point of the ship TYPE (5-7 since 1.7; human: squares;
+  alien: ROUND dots, required, so the sides differ in shape as well as colour). Pips must fit inside the letterbox bar where there is one
   (shrink the pip or the gap), never crossing the arena rim.
 - **Titles / win-lose:** "Bangers" (SIL OFL, Google Fonts) for the pulp comic headline; fall back to
   `sans-serif-condensed` bold italic if the font is not bundled. Headline gets a 3 dp ink outline.
@@ -397,10 +401,71 @@ Rules for any future type:
 - Measured on the 60 px render: mean fill value humans 121-134, aliens 75-103 (0-255), so the light/dark
   side rule holds for every type; within a side no two silhouettes overlap more than IoU 0.72 (Leechmaw vs
   Wailbell, told apart by the frill fringe and flat bell front).
-- Fleet pick / bout screens (PM): show each type with its sprite at >= 64 dp and its name in condensed
-  caps; the same sprite in the HUD at 32-40 dp. Destroyed types (CEO decision 4f75c68e, 2026-12-22): the
+- Fleet pick / bout screens (PM): show each type with its sprite (1.8: ~0.36 of card height, >= 44 dp; the
+  shipped cards have no room for 64 dp) and its name; in flight the HUD shows the type NAME, not the sprite
+  (1.8, as shipped: the name reads better than a 32 dp sprite at the corner). Destroyed types (CEO decision 4f75c68e, 2026-12-22): the
   card and sprite are dimmed and stamped LOST (tilted ink plate, lose_text red), as built. Every type keeps the
   same hit size; the DART and SPORELING are only drawn smaller (CEO). The BLINKER's eye-on-a-neck look is approved.
+
+## HUD and fleet screens (1.8, as shipped in 0.9.x; checked on 2400x1080 renders)
+Density in the gallery renders is ~3.0 px/dp. Fractions are of screen height (H) unless stated. NO new colours.
+
+**In-flight HUD (top corners, human LEFT / alien RIGHT, mirrored)**
+- Ship TYPE name: sans-serif-condensed bold caps, 0.045 H, hud_human (left-aligned) / hud_alien
+  (right-aligned), inset 0.8 x text height from the corner.
+- Hull pips under the name: one per hull point of the type (5-7); human squares, alien round dots, 2 dp-ish
+  ink stroke; lost pips hud_hull_empty. Human pips run left-to-right, alien right-to-left.
+- Special icon (the type's fixed special, 1.7 x text height, sticker-rim icon from Weapons) beside the name,
+  with the clip as "x6" in 0.8 x text height in the side colour; energy_overheat orange when the clip is 0.
+  The icon sits AFTER the measured name with a gap of >= 0.5 x text height (never on top of the letters).
+- Energy bars under the pips. Human = BIG bar: human_shot cyan fill, hud_hull_empty track, ink notch per
+  blaster shot, ink outline, RECHARGING label to its right in energy_overheat. Alien = THIN bar (no notches,
+  no label): alien_shot acid fill. The size difference is intended: your own energy is the one you manage.
+  Locked out: blinking energy_overheat / energy_overheat_dim with ink hazard stripes (shared HUD warning
+  colours, allowed on the alien bar: the "no orange" rule is for alien EFFECTS). Ready flash: a 3 dp
+  tagline_text halo round the bar for 0.45 s.
+- Edge markers: CPU ship = 15 dp hud_alien arrowhead with ink outline + distance label ("1.6k",
+  condensed 14 dp, hud_text with an ink stroke); planets = 8 dp arrow in the planet's map colour + 11 dp
+  label. Markers live in the band between the top HUD and the bottom buttons and must never sit under or
+  on any touch button (1.8 fix list).
+- Minimap: top centre rounded box, menu_button fill, tagline_text 3 dp outline, camera rectangle in
+  hud_hull_empty, player = hud_human square, CPU = hud_alien dot, planets = small dots in map colours.
+- First seconds of a round: hint plates "TAP: <SPECIAL> · N SHOTS" and "HOLD: BLASTER" (hud_text on a
+  translucent ink plate) beside the SPECIAL and FIRE buttons.
+
+**FIRE and SPECIAL buttons (bottom right; SPECIAL smaller, above FIRE)**
+- Both: button_fill circle, button_ink outline, sink 7% when pressed, pulse on a shot.
+- FIRE: starburst glyph; outer energy ring in human_shot cyan with ink notches (one per shot). Locked out:
+  ring energy_overheat, glyph dimmed, RECHARGING on an ink plate across the button in energy_overheat.
+- SPECIAL: the type's weapon icon; one special_ammo #FFC233 gold ring segment per shot left (ink gaps);
+  spent segments hud_hull_empty. Clip empty: icon dimmed, EMPTY on an ink plate in energy_overheat.
+- Dud press (can't fire): the pressed button flashes orange and does a short sideways shake. This is the
+  ONE allowed button shake (feedback on your own press); the HUD never shakes on hits.
+- The FIRE ring must keep >= 12 dp from the screen edges (1.8 fix list).
+
+**Fleet pick screen (opaque space_bg)**
+- Header "BOUT N: THE MURK BLOOM SENDS" (tagline style, 0.04 H). Alien banner card: hud_alien 2 dp inner
+  rule, alien sprite facing LEFT at 0.84 card height, name in Bangers-style black italic hud_alien, role line
+  in hud_text (sentence case allowed for role lines: they are flavour copy, not labels), "SPECIAL: <NAME> xN"
+  in hud_alien, "FLEET n/4" top-right, hull dots bottom-right.
+- Second header "PICK YOUR SHIP", or "YOUR <TYPE> FIGHTS ON" when a winner carries over.
+- Four human cards: card = menu_button-ish panel, 4 dp ink outline + 2 dp hud_human inner rule; sprite nose
+  right at the top; name black italic hud_human; role line; special icon + "<NAME> ×N" in hud_human; hull
+  pips (carried damage shows as empty pips); STRONG vs / WEAK vs in win_text / lose_text.
+- Selected card: menu_button_selected 4 dp inner rule + 6 dp ink offset shadow, name in menu_button_selected.
+- COUNTER! ribbon (counter_badge) on the card whose special beats the alien's, top-right corner, +8 deg.
+- LOST card (CEO 4f75c68e): hud_hull_empty rule, sprite alpha ~35%, tilted -12 deg ink plate with a 3 dp
+  lose_text border and "LOST" in lose_text over the sprite.
+- Benched card (alive, but the carried-over winner must fight): hud_hull_empty rule, no stamp, and must
+  stay readable (1.8 fix list: dimmed less than LOST).
+- LAUNCH! = the big selected pill (menu_button_selected fill, ink outline + offset shadow, Bangers ink text).
+
+**Bout / match result (over the frozen, scrimmed bout)**
+- overlay_scrim over everything; headline in the title style (Bangers, cobalt offset shadow, ink outline):
+  BOUT WON! / FLEET VICTORY! in win_text, SHIP LOST! / FLEET DESTROYED! in lose_text, BOTH DESTROYED! /
+  MUTUAL DESTRUCTION! in hud_text. Bout headline 0.15 H, match headline 0.13 H, at 0.45 H.
+- Tally "YOUR FLEET n · ALIEN FLEET n" in tagline_text 0.045 H at 0.56 H; prompt "TAP FOR THE NEXT BOUT" /
+  "TAP TO FLY AGAIN" in hud_text 0.055 H at 0.66 H.
 
 ## Do / don't
 - DO keep every ship inside the r=28 circle, nose +x, centred at (32,32).
@@ -413,7 +478,7 @@ Rules for any future type:
   no lightning-bolt emblems, no existing insignia. Era feel only.
 - DON'T add a third theme; new ships extend Sunward Patrol or The Murk Bloom.
 - DON'T give alien effects orange or straight shards, or human effects round goo/rings; effects follow the side.
-- DON'T shake the HUD or buttons, and never shake on the alien's hits.
+- DON'T shake the HUD or buttons (only exception: the dud-press shake on your own FIRE / SPECIAL), and never shake on the alien's hits.
 - DON'T put orange in any weapon effect, or give a human weapon wobble/blobs or an alien weapon straight dashes or ticks.
 - DO give every weapon icon the side's sticker rim (1.5 u of hud_human / hud_alien outside the ink) on its
   main shapes; ring icons skip it (their rings are bright enough and the rim doubles the lines).
@@ -424,4 +489,4 @@ Rules for any future type:
 - Pick screen is opaque space_bg (ships behind it hidden).
 - Two weapon buttons: FIRE (blaster; starburst icon; energy ring in human_shot cyan) and SPECIAL (smaller, above
   FIRE; the picked weapon's icon; one `special_ammo` #FFC233 gold segment per shot left; EMPTY on an ink plate).
-  The SPECIAL button and its gold segments still need the artist's consistency pass (with the HUD pass).
+  Consistency pass done in bible 1.8 (see "HUD and fleet screens").
