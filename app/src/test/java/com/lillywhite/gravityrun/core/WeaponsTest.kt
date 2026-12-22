@@ -148,7 +148,7 @@ class WeaponsTest {
         var t = 0.0
         while (hits == 0 && t < 3.0) { m.step(); t += cfg.dt; hits += m.events.count(EventType.HIT) }
         assertEquals(1, hits)
-        assertEquals(cfg.hull - w.glueDamage, m.alien.hull)
+        assertEquals(cfg.alienShip.hull - w.glueDamage, m.alien.hull)
         assertTrue("gummed", m.alien.gummed > w.gumTime - 0.05)
         // Gummed thrust: 40% of the normal push
         fun push(gummed: Boolean): Double {
@@ -173,8 +173,8 @@ class WeaponsTest {
         val seeker = m.shots.first { it.active }
         assertEquals(WeaponKind.SEEKER, seeker.kind)
         var t = 0.0
-        while (m.alien.hull == cfg.hull && t < w.seekerLife) { m.step(); t += cfg.dt }
-        assertEquals("2 damage", cfg.hull - w.seekerDamage, m.alien.hull)
+        while (m.alien.hull == cfg.alienShip.hull && t < w.seekerLife) { m.step(); t += cfg.dt }
+        assertEquals("2 damage", cfg.alienShip.hull - w.seekerDamage, m.alien.hull)
         assertTrue("took a while to swing round ($t s)", t > 0.5)
         assertTrue("never faster than its top speed", hypot(seeker.vx, seeker.vy) <= w.seekerMaxSpeed + 1e-6)
     }
@@ -206,20 +206,20 @@ class WeaponsTest {
         val m = space(ax = 1000.0 + w.beamRange - 50)
         arm(m, m.human, WeaponKind.BEAM)
         assertTrue(m.fireSpecial(m.human))
-        assertEquals("instant: hit this very step", cfg.hull - w.beamDamage, m.alien.hull)
+        assertEquals("instant: hit this very step", cfg.alienShip.hull - w.beamDamage, m.alien.hull)
         assertTrue("drawn up to the hull", m.human.beamLength < w.beamRange && m.human.beamShow > 0)
 
         val far = space(ax = 1000.0 + w.beamRange + 80)
         arm(far, far.human, WeaponKind.BEAM)
         far.fireSpecial(far.human)
-        assertEquals("out of range", cfg.hull, far.alien.hull)
+        assertEquals("out of range", cfg.alienShip.hull, far.alien.hull)
 
         val rock = Planet(1200.0, 1000.0, 40.0, 1.0, PlanetLook.ROCK)
         val blocked = Match(cfg, Arena("B", listOf(rock), SpawnSpec.At(1000.0, 1000.0, 0.0, 0.0), SpawnSpec.At(1350.0, 1000.0, 0.0, 0.0)))
         blocked.human.heading = 0.0
         arm(blocked, blocked.human, WeaponKind.BEAM)
         blocked.fireSpecial(blocked.human)
-        assertEquals("a planet stops the beam", cfg.hull, blocked.alien.hull)
+        assertEquals("a planet stops the beam", cfg.alienShip.hull, blocked.alien.hull)
         assertEquals(1200.0 - 40.0 - 1000.0, blocked.human.beamLength, 7.0)
     }
 
@@ -243,13 +243,13 @@ class WeaponsTest {
         val m = space(ax = 1000.0 + w.burstRadius - 40)
         arm(m, m.human, WeaponKind.BURST)
         assertTrue(m.fireSpecial(m.human))
-        assertEquals(cfg.hull - w.burstDamage, m.alien.hull)
+        assertEquals(cfg.alienShip.hull - w.burstDamage, m.alien.hull)
         assertTrue("shoved straight away (${m.alien.vx})", m.alien.vx >= w.burstPush - 1e-6 && abs(m.alien.vy) < 1e-6)
 
         val out = space(ax = 1000.0 + w.burstRadius + cfg.shipRadius + 30)
         arm(out, out.human, WeaponKind.BURST)
         out.fireSpecial(out.human)
-        assertEquals("outside the ring: untouched", cfg.hull, out.alien.hull)
+        assertEquals("outside the ring: untouched", cfg.alienShip.hull, out.alien.hull)
         assertEquals(0.0, out.alien.vx, 0.0)
     }
 
@@ -278,7 +278,7 @@ class WeaponsTest {
             m.step(); t += cfg.dt
             closest = minOf(closest, hypot(seeker.x - m.human.x, seeker.y - m.human.y))
         }
-        assertTrue("came back for another try (closest $closest)", closest < cfg.shipRadius + w.seekerRadius + 5 || m.human.hull < cfg.hull)
+        assertTrue("came back for another try (closest $closest)", closest < cfg.shipRadius + w.seekerRadius + 5 || m.human.hull < cfg.humanShip.hull)
     }
 
     @Test

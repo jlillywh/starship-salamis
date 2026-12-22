@@ -61,7 +61,7 @@ class GameSessionTest {
         assertEquals(Screen.PLAYING, session.screen)
         assertEquals(1, session.round)
         assertEquals(AiLevel.ACE, session.cpu.level)
-        assertTrue("fresh round", m.time < 0.05 && m.human.hull == m.cfg.hull)
+        assertTrue("fresh round", m.time < 0.05 && m.human.hull == m.cfg.humanShip.hull)
     }
 
     @Test
@@ -183,7 +183,7 @@ class GameSessionTest {
         assertEquals(Screen.PLAYING, session.screen)
         assertEquals(Outcome.PLAYING, m.outcome)
         assertEquals(2, session.round)
-        assertEquals(m.cfg.hull, m.human.hull)
+        assertEquals(m.cfg.humanShip.hull, m.human.hull)
     }
 
     @Test
@@ -372,7 +372,7 @@ class GameSessionTest {
         input.setKey(TouchControls.Button.FIRE, false); session.tick(input)
         input.setKey(TouchControls.Button.FIRE, true); session.tick(input)
         assertFalse("the pause between shots is normal: the held button fires when it ends", Sfx.DUD in sfx.played)
-        ticks(m.cfg.fireCooldown)
+        ticks(m.cfg.humanShip.blasterPause)
         assertEquals("fired again on its own", 2, sfx.played.count { it == Sfx.FIRE_HUMAN })
         input.setKey(TouchControls.Button.FIRE, false)
     }

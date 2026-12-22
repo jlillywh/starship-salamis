@@ -12,7 +12,7 @@ class MatchTest {
     fun startsWithBothShipsInOrbitOppositeEachOther() {
         val m = Match()
         assertEquals(Outcome.PLAYING, m.outcome)
-        assertEquals(m.cfg.hull, m.human.hull)
+        assertEquals(m.cfg.humanShip.hull, m.human.hull)
         assertTrue(m.human.x < m.cfg.cx && m.alien.x > m.cfg.cx)
         run(m, 10.0) // no input: both just orbit
         assertEquals(Outcome.PLAYING, m.outcome)
@@ -71,14 +71,14 @@ class MatchTest {
     fun hitsCostHullAndTheLastHitWins() {
         val m = Match()
         val a = m.alien
-        repeat(m.cfg.hull) { i ->
+        repeat(m.cfg.alienShip.hull) { i ->
             // Park a human shot right on the alien
             val shot = m.shots.first { !it.active }
             shot.active = true; shot.owner = Side.HUMAN; shot.life = 1.0
             shot.x = a.x; shot.y = a.y; shot.vx = a.vx; shot.vy = a.vy
             m.physics.prime(shot)
             m.step()
-            assertEquals(m.cfg.hull - i - 1, a.hull)
+            assertEquals(m.cfg.alienShip.hull - i - 1, a.hull)
         }
         assertFalse(a.alive)
         assertEquals(Outcome.HUMAN_WINS, m.outcome)
@@ -92,7 +92,7 @@ class MatchTest {
         shot.x = m.human.x; shot.y = m.human.y; shot.vx = m.human.vx; shot.vy = m.human.vy
         m.physics.prime(shot)
         m.step()
-        assertEquals(m.cfg.hull, m.human.hull)
+        assertEquals(m.cfg.humanShip.hull, m.human.hull)
     }
 
     @Test
@@ -120,11 +120,11 @@ class MatchTest {
         m.alien.x = 530.0; m.alien.y = 100.0; m.alien.vx = -100.0; m.alien.vy = 0.0
         m.physics.prime(m.human); m.physics.prime(m.alien)
         m.step()
-        assertEquals(m.cfg.hull - 1, m.human.hull)
-        assertEquals(m.cfg.hull - 1, m.alien.hull)
+        assertEquals(m.cfg.humanShip.hull - 1, m.human.hull)
+        assertEquals(m.cfg.alienShip.hull - 1, m.alien.hull)
         assertTrue("bounced", m.human.vx < 0 && m.alien.vx > 0)
         m.step() // ram cooldown: no double damage
-        assertEquals(m.cfg.hull - 1, m.human.hull)
+        assertEquals(m.cfg.humanShip.hull - 1, m.human.hull)
     }
 
     @Test
@@ -135,7 +135,7 @@ class MatchTest {
         m.reset()
         assertEquals(Outcome.PLAYING, m.outcome)
         assertTrue(m.human.alive && m.alien.alive)
-        assertEquals(m.cfg.hull, m.human.hull)
+        assertEquals(m.cfg.humanShip.hull, m.human.hull)
         assertTrue(m.shots.none { it.active })
     }
 
@@ -145,7 +145,7 @@ class MatchTest {
         val h0 = m.human.heading
         m.human.controls.turn = 1
         m.step()
-        assertEquals(h0 + m.cfg.turnRate * m.cfg.dt, m.human.heading, 1e-9)
+        assertEquals(h0 + m.cfg.humanShip.turnRate * m.cfg.dt, m.human.heading, 1e-9)
         m.human.controls.turn = 0
         m.human.controls.thrust = true
         val e0 = m.physics.energy(m.human)
@@ -211,7 +211,7 @@ class MatchTest {
         assertEquals(cfg.energyMax - cfg.shotEnergy, m.human.energy, 1e-9)
         assertFalse(m.human.overheated)
         run(m, 0.5)
-        assertEquals(cfg.energyMax - cfg.shotEnergy + cfg.energyRecharge * 0.5, m.human.energy, cfg.energyRecharge * cfg.dt * 2)
+        assertEquals(cfg.energyMax - cfg.shotEnergy + cfg.humanShip.recharge * 0.5, m.human.energy, cfg.humanShip.recharge * cfg.dt * 2)
         run(m, 5.0)
         assertEquals("never above full", cfg.energyMax, m.human.energy, 0.0)
     }
@@ -254,7 +254,7 @@ class MatchTest {
     fun holdingFireRespectsTheMinimumPauseAndPacedFireNeverLocksOut() {
         val m = Match()
         val cfg = m.cfg
-        assertTrue("longer pause between shots than the old 0.3 s", cfg.fireCooldown >= 0.5)
+        assertTrue("longer pause between shots than the old 0.3 s", cfg.humanShip.blasterPause >= 0.4 && cfg.alienShip.blasterPause >= 0.4)
         m.human.heading = Math.PI
         m.human.controls.fire = true
         val times = mutableListOf<Double>()
@@ -262,7 +262,7 @@ class MatchTest {
             m.step()
             if (m.events.count(EventType.FIRE) > 0) times += m.time
         }
-        for (i in 1 until times.size) assertTrue("gap ${times[i] - times[i - 1]}", times[i] - times[i - 1] >= cfg.fireCooldown - 1e-9)
+        for (i in 1 until times.size) assertTrue("gap ${times[i] - times[i - 1]}", times[i] - times[i - 1] >= cfg.humanShip.blasterPause - 1e-9)
         assertEquals("0, 0.5, 1.0, 1.5 s", 4, times.size)
 
         // One shot every 0.8 s: the recharge keeps up, no lockout in 20 s

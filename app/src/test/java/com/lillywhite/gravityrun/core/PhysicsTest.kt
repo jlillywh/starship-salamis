@@ -80,7 +80,7 @@ class PhysicsTest {
         val v = ph.circularSpeed(r)
         val b = body(cfg.cx + r, cfg.cy, 0.0, v)
         val e0 = ph.energy(b)
-        repeat(60) { ph.step(b, cfg.dt, 0.0, cfg.thrust) } // prograde burn (+y here)
+        repeat(60) { ph.step(b, cfg.dt, 0.0, cfg.humanShip.thrust) } // prograde burn (+y here)
         assertTrue(ph.energy(b) > e0 + 1000)
     }
 

@@ -235,7 +235,7 @@ class Renderer(private val context: Context) {
         canvas.translate(width / 2f + (s.shakeX * scale).toFloat(), height / 2f + (s.shakeY * scale).toFloat())
         canvas.scale(scale, scale)
         canvas.translate(-cam.x.toFloat(), -cam.y.toFloat())
-        val art = planetArt.let { if (it != null && it.arena === m.arena) it else PlanetArt(m.arena, m.physics, cfg.thrust, planetColors).also { a -> planetArt = a } }
+        val art = planetArt.let { if (it != null && it.arena === m.arena) it else PlanetArt(m.arena, m.physics, cfg.humanShip.thrust, planetColors).also { a -> planetArt = a } }
         // The world wraps: draw it once per copy that overlaps the view (2-4 copies near a seam), with a margin
         // for gravity rings and big planets
         val n = cam.worldCopies(halfW + WORLD_MARGIN, halfH + WORLD_MARGIN, copies)
@@ -756,11 +756,11 @@ class Renderer(private val context: Context) {
         text.textAlign = Paint.Align.LEFT
         text.color = colHudHuman
         c.drawText(hudHuman, pad, pad + h, text)
-        pips(c, m.human.hull, m.cfg.hull, pad, pad + h * 1.5f, h, colHudHuman, rightToLeft = false)
+        pips(c, m.human.hull, m.cfg.humanShip.hull, pad, pad + h * 1.5f, h, colHudHuman, rightToLeft = false)
         text.textAlign = Paint.Align.RIGHT
         text.color = colHudAlien
         c.drawText(hudAlien, width - pad, pad + h, text)
-        pips(c, m.alien.hull, m.cfg.hull, width - pad, pad + h * 1.5f, h, colHudAlien, rightToLeft = true)
+        pips(c, m.alien.hull, m.cfg.alienShip.hull, width - pad, pad + h * 1.5f, h, colHudAlien, rightToLeft = true)
         // Each side's locked-in weapon, as its icon beside the hull pips
         val sz = (h * 1.7f).toInt()
         val top = pad.toInt()

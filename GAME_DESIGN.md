@@ -24,12 +24,12 @@ weird alien ship. Orbit, slingshot, and curve your shots around the star to land
   can't fire (recharging, or every seeker/gum ball already out) = a dud click plus an orange flash and shake;
   ready again = a cream pulse and the chime. The first 4 s of a round show "HOLD TO FIRE: <weapon>" above it.
   Overlapping hit areas go to the nearer button (FIRE's inner edge used to count as THRUST).
-- How each weapon fires (nothing needs charging): GUM MORTAR: hold FIRE, a gum ball every 0.35 s (6 in flight
-  max) on the energy bar. Heavy weapons have **fixed ammo** (CEO, 2026-12-22): one shot per tap, no recharge,
-  refilled each round, the same for the alien. GRAVITY HOUND: 4 homing missiles per round (1.2 s apart, 2 in
-  flight). RAY LANCE: 7 instant 420 u beams (0.8 s apart). JOLT RING: 7 ring blasts (0.9 s apart). The FIRE
-  button shows one segment per shot left and EMPTY when spent; counts are in `Config.seekerAmmo/beamAmmo/
-  burstAmmo` (a kill takes 3 seeker hits or 5 beam/ring hits).
+- **Two weapon buttons** (CEO 2026-12-22, "regular ammo reloads, big-weapon ammo doesn't"): **FIRE** is the
+  ship's BLASTER (hold = auto-fire, energy bar with lockout, reloads); **SPECIAL** (smaller, above FIRE) is
+  the weapon picked for the round with a fixed clip: one shot per tap, no reload, refilled each new round.
+  The blaster always works, so a round never stalls with both clips empty. Clips: GUM MORTAR 6, GRAVITY
+  HOUND 3, RAY LANCE 5, JOLT RING 5 (`Config.glueAmmo / seekerAmmo / beamAmmo / burstAmmo`). SPECIAL shows
+  the weapon's icon and one gold segment per shot left, EMPTY when spent; keyboard E or Left Shift.
 
 ## Screens (M2)
 - **Title:** STARSHIP SALAMIS over a dimmed, silent CPU-vs-CPU attract duel; CPU skill picker
@@ -103,7 +103,22 @@ remembered.
   RECHARGING; when it's full again the bar flashes cream and a soft two-note chime plays (player only).
 - Hull 5. Shot damage 1. Minimum pause between shots (`fireCooldown`) 0.5 s (was 0.3 s). Shots live 1.5 s (`shotLife`; about 630 u, under half a screen, so the sky never fills up) and fade out over the last 15% (`shotFadeFraction`). Up to 4 live shots per ship (`maxShotsPerShip`); all three are tunable in `Config.kt` (playtest 0.2.0: 3 s shots made the arena too crowded to fly). Thrust 220 u/s^2, turn 3.6 rad/s.
 - Hit radius 28 units; sprites are drawn 1.35x larger (forgiving hitbox, readable at phone size). Ramming costs both 1 hull.
-- Human and alien ships share the same stats in milestone 1 (fairness first; asymmetry later, CEO call).
+- M1-M3 had identical stats; since 2026-12-22 each side has its own profile:
+- **Ship profiles** (CEO 2026-12-22: not identical, each fits its look; `Config.humanShip / alienShip`):
+
+  | | Human rocket (light, nimble) | Alien bloom (heavy, tough) |
+  |---|---|---|
+  | Thrust | 240 u/s^2 | 200 u/s^2 |
+  | Turn rate | 4.1 rad/s | 2.8 rad/s |
+  | Hull | 5 | 6 |
+  | Blaster pause | 0.40 s | 0.50 s |
+  | Blaster recharge | 0.28 bar/s | 0.28 bar/s |
+
+  Balance (BalanceTest): Ace flies both ships for 192 rounds over every arena with random specials, spawns
+  swapped every other round; human win rate 0.497 (target 45-55%). Hull decides most duels, so the human's
+  quicker blaster is what pays for the alien's extra hull point; recharge barely matters. With Pilot flying
+  both (its own 1 s pause between shots hides the quicker blaster) the human wins 0.30; a real player holding
+  FIRE gets the full rate, which is why the Ace is the balance reference.
 
 ## Weapons (CEO decision 2026-12-21: one ship, many weapons)
 One ship per side, no roster. Before every round a **pick screen** reveals the alien's weapon; the player

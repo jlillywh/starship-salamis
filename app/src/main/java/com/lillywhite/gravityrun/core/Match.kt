@@ -112,7 +112,7 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
     private fun place(s: Ship, spec: SpawnSpec) {
         physics.spawn(spec, s)
         s.heading = kotlin.math.atan2(s.vy, s.vx)
-        s.hull = cfg.hull
+        s.hull = cfg.ship(s.side).hull
         s.alive = true
         s.cooldown = 0.0
         s.energy = cfg.energyMax
@@ -157,16 +157,17 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
     private fun stepShip(s: Ship, dt: Double) {
         if (!s.alive) return
         val c = s.controls
-        s.heading += c.turn * cfg.turnRate * dt
+        val prof = cfg.ship(s.side)
+        s.heading += c.turn * prof.turnRate * dt
         if (s.heading > PI) s.heading -= 2 * PI else if (s.heading < -PI) s.heading += 2 * PI
         s.thrusting = c.thrust
-        val power = if (s.gummed > 0) cfg.thrust * cfg.weapons.gumThrust else cfg.thrust
+        val power = if (s.gummed > 0) prof.thrust * cfg.weapons.gumThrust else prof.thrust
         val tx = if (c.thrust) cos(s.heading) * power else 0.0
         val ty = if (c.thrust) sin(s.heading) * power else 0.0
         physics.step(s, dt, tx, ty)
         s.cooldown = (s.cooldown - dt).coerceAtLeast(0.0)
         s.specialCooldown = (s.specialCooldown - dt).coerceAtLeast(0.0)
-        s.energy = (s.energy + cfg.energyRecharge * dt).coerceAtMost(cfg.energyMax)
+        s.energy = (s.energy + prof.recharge * dt).coerceAtMost(cfg.energyMax)
         s.sinceReady += dt
         if (s.overheated && s.energy >= cfg.energyMax) {
             s.overheated = false
@@ -226,7 +227,7 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         if (!canAfford(s)) return false
         val k = cfg.primary
         if (!launch(s, k, EventType.FIRE)) return false
-        s.cooldown = cfg.cooldownOf(k)
+        s.cooldown = cfg.cooldownOf(k, s.side)
         val cost = cfg.energyCost(k)
         s.energy -= cost
         if (s.energy < cost - 1e-9) s.overheated = true

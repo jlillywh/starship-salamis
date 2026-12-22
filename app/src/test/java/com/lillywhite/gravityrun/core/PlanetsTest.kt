@@ -150,12 +150,12 @@ class PlanetsTest {
     @Test
     fun gravityRingIsWherePullEqualsThrust() {
         val ph = Physics(cfg, arena(big, small))
-        val r = ph.holdRadius(0, cfg.thrust)
-        assertEquals(cfg.thrust, ph.pullAt(0, r), 0.5)
+        val r = ph.holdRadius(0, cfg.humanShip.thrust)
+        assertEquals(cfg.humanShip.thrust, ph.pullAt(0, r), 0.5)
         assertTrue(r > big.radius)
-        assertTrue("further out than the ring the pull is weaker", ph.pullAt(0, r + 10) < cfg.thrust)
+        assertTrue("further out than the ring the pull is weaker", ph.pullAt(0, r + 10) < cfg.humanShip.thrust)
         val weak = Physics(cfg, arena(Planet(800.0, 450.0, 40.0, 1e5, PlanetLook.ROCK)))
-        assertEquals("too light for a ring", 0.0, weak.holdRadius(0, cfg.thrust), 0.0)
+        assertEquals("too light for a ring", 0.0, weak.holdRadius(0, cfg.humanShip.thrust), 0.0)
     }
 
     @Test

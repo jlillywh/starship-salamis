@@ -80,7 +80,7 @@ Colour values live in `app/src/main/res/values/art_colors.xml` (the code reads t
 | star_core | #FFF4D0 | central star disc |
 | star_mid | #FFE08A | inner ring |
 | star_glow | #FFB238 | glow ring |
-| star_glow_outer | #66FF7A1A | outer halo (translucent) |
+| star_glow_outer | #40FF7A1A | outer halo (translucent; lightened from #66 with CEO OK 2026-12-22, size kept) |
 | star_kill_ring | #80FF7A1A | optional thin ring at kill radius 40 |
 | ink | #15101F | all outlines |
 - **Star look:** concentric hard-edged rings (core, mid, glow, outer halo), comic style, no smooth
@@ -207,7 +207,7 @@ are un-inked) except the big explosion "pop" disc. Fade = alpha 255 -> 0 over th
 | name | hex | use |
 |---|---|---|
 | title_text | #FFE08A | STARSHIP SALAMIS lettering |
-| title_shadow | #15101F | ink offset shadow + outline of the title |
+| title_shadow | #2F5BE0 | cobalt offset shadow of the title (CEO OK 2026-12-22; the outline stays ink #15101F) |
 | tagline_text | #F4ECD8 | tagline, small labels |
 | menu_panel | #E61E2448 | pause panel / picker backing (translucent navy) |
 | menu_button | #1E2448 | unselected button fill |
@@ -217,13 +217,14 @@ are un-inked) except the big explosion "pop" disc. Fade = alpha 255 -> 0 over th
 
 - **Fonts:** title = `sans-serif-black` (fallback `sans-serif-condensed` bold), ALL CAPS, italic skew
   -0.2 (Paint.textSkewX). Everything else = `sans-serif-condensed` bold, ALL CAPS, spacing +0.05.
-  Bangers stays optional for later; do not block M2 on bundling it.
+  Bangers is now bundled (CEO OK 2026-12-22): `app/src/main/assets/fonts/Bangers-Regular.ttf` with its
+  SIL OFL licence beside it (`OFL-Bangers.txt`, also in `art/fonts/`); used for every display headline.
 - **Title screen layout (landscape):**
   - Behind: an attract-mode CPU vs CPU duel (normal renderer), then a full-screen overlay_scrim
     (#B30B0E26) to dim it. No HUD or touch buttons in attract mode.
   - "STARSHIP SALAMIS" centred at 18-24% of height, text size ~11% of screen height (two lines
     allowed on narrow screens). Draw order: shadow copy in title_shadow offset (+6 dp, +6 dp), then
-    the text stroked 6 dp in title_shadow (round join), then filled title_text on top.
+    the text stroked 6 dp in ink (round join), then filled title_text on top.
   - Tagline under it, 4% of height, tagline_text: "TWO SHIPS. MANY WORLDS. NO MERCY." (working copy; arenas
     now have several planets, so the old "ONE STAR" line is out).
   - Skill picker row at ~55% height: label "CPU SKILL" (tagline style), then three pill buttons
@@ -374,3 +375,11 @@ No colour tint on the ship itself (keeps the side colours readable).
 - DON'T put orange in any weapon effect, or give a human weapon wobble/blobs or an alien weapon straight dashes or ticks.
 - DO give every weapon icon the side's sticker rim (1.5 u of hud_human / hud_alien outside the ink) on its
   main shapes; ring icons skip it (their rings are bright enough and the rim doubles the lines).
+
+## CEO decisions 2026-12-22 (batch a9a7d7f2)
+- Theme names "Sunward Patrol" (humans) and "The Murk Bloom" (aliens) confirmed; the alien eye stays acid-green.
+- Title lettering in Bangers with a cobalt offset shadow and ink outline; star outer halo at #40 alpha, same size.
+- Pick screen is opaque space_bg (ships behind it hidden).
+- Two weapon buttons: FIRE (blaster; starburst icon; energy ring in human_shot cyan) and SPECIAL (smaller, above
+  FIRE; the picked weapon's icon; one `special_ammo` #FFC233 gold segment per shot left; EMPTY on an ink plate).
+  The SPECIAL button and its gold segments still need the artist's consistency pass (with the HUD pass).

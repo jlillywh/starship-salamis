@@ -108,7 +108,10 @@ class CpuPilotTest {
         // Target within one shot's reach (shotLife 1.5 s ~ 630 u); geometry and mass scaled by 0.643 from the
         // 3 s-shot version so the curved paths keep the same shape (GM ~ length at equal speed)
         val giant = Planet(800.0, 450.0, 58.0, 1.93e6, PlanetLook.GIANT)
-        val m = Match(arena = Arena("BLOCK", listOf(giant), SpawnSpec.At(1025.0, 520.7, 0.0, 0.0), SpawnSpec.At(575.0, 450.0, 0.0, 0.0)))
+        // (the alien flies the reference ship here: a parked, slow-turning bloom this close to the giant would
+        // rightly decide to get clear first, which isn't what these aiming tests are about)
+        val cfg = Config().let { it.copy(alienShip = it.alienShip.copy(turnRate = CpuPilot.REF_TURN, thrust = CpuPilot.REF_THRUST)) }
+        val m = Match(cfg, Arena("BLOCK", listOf(giant), SpawnSpec.At(1025.0, 520.7, 0.0, 0.0), SpawnSpec.At(575.0, 450.0, 0.0, 0.0)))
         m.alien.heading = 0.0
         return m
     }
@@ -161,7 +164,7 @@ class CpuPilotTest {
                 t += m.cfg.dt
             }
             assertTrue("$level stays alive in ${arena.name}", m.alien.alive)
-            assertTrue("$level hits the passive human in ${arena.name} (hull ${m.human.hull})", m.human.hull < m.cfg.hull || !m.human.alive)
+            assertTrue("$level hits the passive human in ${arena.name} (hull ${m.human.hull})", m.human.hull < m.cfg.humanShip.hull || !m.human.alive)
         }
     }
 
@@ -281,7 +284,7 @@ class CpuPilotTest {
         var hits = 0
         var t = 0.0
         while (t < 60.0) {
-            m.human.hull = m.cfg.hull
+            m.human.hull = m.cfg.humanShip.hull
             ai.control(m, m.alien)
             m.step()
             for (i in 0 until m.events.count) {
@@ -332,7 +335,7 @@ class CpuPilotTest {
             var bolts = 0
             var t = 0.0
             while (t < 90.0 && m.alien.alive) {
-                m.human.hull = m.cfg.hull
+                m.human.hull = m.cfg.humanShip.hull
                 ai.control(m, m.alien)
                 if (m.ammoLeft(m.alien) == 0) assertFalse("$level $k: no special when empty", m.alien.controls.special)
                 m.step()
@@ -362,7 +365,7 @@ class CpuPilotTest {
                 t += m.cfg.dt
             }
             assertTrue("$k: alive in ${arena.name}", m.alien.alive)
-            assertTrue("$k: hits the passive human in ${arena.name} (hull ${m.human.hull})", m.human.hull < m.cfg.hull || !m.human.alive)
+            assertTrue("$k: hits the passive human in ${arena.name} (hull ${m.human.hull})", m.human.hull < m.cfg.humanShip.hull || !m.human.alive)
         }
     }
 

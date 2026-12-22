@@ -30,20 +30,23 @@ data class Config(
     val dt: Double = 1.0 / 120.0,
 
     val shipRadius: Double = 28.0,
-    val hull: Int = 5,
-    val thrust: Double = 220.0,
-    val turnRate: Double = 3.6,
-    /** Minimum pause between two shots (s). Playtest 0.2.0: 0.3 s let you spray a barrage. */
-    val fireCooldown: Double = 0.5,
+    /**
+     * Each side's ship (CEO, 2026-12-22: not identical; each fits its look, balanced so neither side wins more
+     * often, checked by BalanceTest: Ace vs Ace over 192 rounds, human win rate 45-55%). Humans: a light,
+     * nimble rocket with a quick-cycling blaster (more thrust, quicker turn, 0.4 s between shots, 5 hull).
+     * Aliens: a heavy, tough bloom (6 hull, sluggish turn and thrust, 0.5 s between shots). Hull decides most
+     * duels, so the human's faster blaster is what pays for the alien's extra hull point.
+     */
+    val humanShip: ShipProfile = ShipProfile(thrust = 240.0, turnRate = 4.1, hull = 5, recharge = 0.28, blasterPause = 0.4),
+    val alienShip: ShipProfile = ShipProfile(thrust = 200.0, turnRate = 2.8, hull = 6, recharge = 0.28, blasterPause = 0.5),
     /**
      * Weapon energy (playtest 0.2.0: "firing is too easy"). The bar holds [energyMax]; each shot costs
-     * [shotEnergy]; it refills at [energyRecharge] per second. When a shot leaves too little for another, the
+     * [shotEnergy]; it refills at each ship's [ShipProfile.recharge] per second. When a shot leaves too little for another, the
      * blaster locks out until the bar is completely full again. Defaults: 4 quick shots empty it, the lockout
      * lasts about 3 s, and firing about once every 0.8 s never locks out.
      */
     val energyMax: Double = 1.0,
     val shotEnergy: Double = 0.22,
-    val energyRecharge: Double = 0.28,
     val muzzleSpeed: Double = 420.0,
     /** Seconds a shot lives. Playtest 0.2.0: 3 s let shots loop the arena; 1.5 s ~ 630 u, under half a screen's width. */
     val shotLife: Double = 1.5,
@@ -99,6 +102,8 @@ data class Config(
         WeaponKind.BOLT -> 0
     }
 
+    fun ship(side: Side): ShipProfile = if (side == Side.HUMAN) humanShip else alienShip
+
     fun skill(level: AiLevel): AiSkill = when (level) {
         AiLevel.CADET -> aiCadet
         AiLevel.PILOT -> aiPilot
@@ -138,3 +143,9 @@ data class AiSkill(
     /** Least time (s) between two uses of its special (Easy rarely uses it). */
     val specialInterval: Double,
 )
+
+/**
+ * One side's ship performance: thrust (u/s^2), turn rate (rad/s), hull points, blaster recharge (bar/s) and
+ * the blaster's minimum pause between shots (s; playtest 0.2.0: 0.3 s let you spray a barrage).
+ */
+data class ShipProfile(val thrust: Double, val turnRate: Double, val hull: Int, val recharge: Double, val blasterPause: Double)

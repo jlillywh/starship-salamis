@@ -19,7 +19,7 @@ class EffectsTest {
         assertEquals("the shot fizzled in the star", 1, fizz)
 
         val m2 = Match()
-        repeat(m2.cfg.hull) {
+        repeat(m2.cfg.alienShip.hull) {
             val shot = m2.shots.first { !it.active }
             shot.active = true; shot.owner = Side.HUMAN; shot.life = 1.0
             shot.x = m2.alien.x; shot.y = m2.alien.y; shot.vx = m2.alien.vx; shot.vy = m2.alien.vy
