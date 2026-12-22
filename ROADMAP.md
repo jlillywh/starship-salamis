@@ -29,7 +29,7 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 
 - M2 art consistency pass (artist, bible v1.2): fixes applied (pause button into the side bar on wide
   phones, round alien hull pips, speaker icon, pips fit the bar, lopsided alien pop, caps prompt).
-  Proof: 56/56 green, `assembleDebug` OK, previews refreshed (see git log for SHA).
+  Proof: 56/56 green, `assembleDebug` OK, previews refreshed (88d1c47).
 
 ## Active
 - M1 on-device check: BLOCKED (no phone on adb; emulator can't run on this XPS: no KVM permission,
