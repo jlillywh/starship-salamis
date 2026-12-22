@@ -1,0 +1,102 @@
+package com.lillywhite.gravityrun.game
+
+import android.content.Context
+import android.graphics.Canvas
+import android.os.Build
+import android.view.MotionEvent
+import android.view.SurfaceHolder
+import android.view.SurfaceView
+import com.lillywhite.gravityrun.core.AiLevel
+import com.lillywhite.gravityrun.core.CpuPilot
+import com.lillywhite.gravityrun.core.Match
+import com.lillywhite.gravityrun.core.Outcome
+
+/**
+ * The game surface: a render thread paced by the display (vsync on unlockCanvasAndPost) that runs the
+ * match at a fixed 120 Hz physics step, whatever the frame rate.
+ */
+class GameView(context: Context) : SurfaceView(context), SurfaceHolder.Callback, Runnable {
+    val match = Match()
+    private val cpu = CpuPilot(AiLevel.PILOT, seed = System.nanoTime())
+    val controls = TouchControls()
+    private val renderer = Renderer(context)
+
+    @Volatile private var running = false
+    private var thread: Thread? = null
+    private var surfaceReady = false
+    private var w = 0
+    private var h = 0
+
+    init {
+        holder.addCallback(this)
+        isFocusable = true
+        keepScreenOn = true
+    }
+
+    override fun surfaceCreated(holder: SurfaceHolder) { surfaceReady = true; start() }
+
+    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+        w = width; h = height
+        controls.layout(width, height)
+    }
+
+    override fun surfaceDestroyed(holder: SurfaceHolder) { surfaceReady = false; stop() }
+
+    fun resume() { if (surfaceReady) start() }
+
+    fun pause() = stop()
+
+    private fun start() {
+        if (running) return
+        running = true
+        thread = Thread(this, "gravity-run-loop").also { it.start() }
+    }
+
+    private fun stop() {
+        running = false
+        thread?.join(500)
+        thread = null
+    }
+
+    override fun run() {
+        var last = System.nanoTime()
+        var acc = 0.0
+        val dt = match.cfg.dt
+        while (running) {
+            val now = System.nanoTime()
+            // Clamp long gaps (app switch, debugger) so the game never fast-forwards
+            acc += ((now - last) / 1e9).coerceAtMost(0.1)
+            last = now
+            while (acc >= dt) {
+                tick()
+                acc -= dt
+            }
+            val canvas: Canvas = (if (Build.VERSION.SDK_INT >= 26) holder.lockHardwareCanvas() else holder.lockCanvas())
+                ?: continue
+            try {
+                renderer.render(canvas, match, w, h, controls)
+            } finally {
+                holder.unlockCanvasAndPost(canvas)
+            }
+        }
+    }
+
+    private fun tick() {
+        if (match.outcome != Outcome.PLAYING) {
+            if (match.overTime > Renderer.OVERLAY_DELAY && controls.tapped) {
+                match.reset()
+                cpu.reset()
+            }
+        }
+        // A tap only counts for a restart once the result screen is up
+        controls.tapped = false
+        controls.read(match.human.controls)
+        cpu.control(match, match.alien)
+        match.step()
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        controls.onTouch(event)
+        return true
+    }
+}

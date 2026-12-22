@@ -30,6 +30,7 @@ weird alien ship. Orbit, slingshot, and curve your shots around the star to land
 
 ## Ships
 - Hull 5. Shot damage 1. Fire cooldown 0.3 s. Up to 8 live shots per ship. Thrust 220 u/s^2, turn 3.6 rad/s.
+- Hit radius 28 units; sprites are drawn 1.35x larger (forgiving hitbox, readable at phone size). Ramming costs both 1 hull.
 - Human and alien ships share the same stats in milestone 1 (fairness first; asymmetry later, CEO call).
 
 ## CPU AI levels

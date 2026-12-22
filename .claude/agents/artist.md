@@ -77,3 +77,4 @@ Jason, next art task.
 ## Lessons learned
 
 (append one dated line per job)
+- 2026-12-21: Gravity Run art bible + first ships. PIL previews understate in-game size; the PM's first render showed ships too small at 1600x900 world on a phone, fixed by drawing sprites 1.35x the hit radius. Check scale in a real render early.

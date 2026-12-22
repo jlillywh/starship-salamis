@@ -4,20 +4,31 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 
 ## Done
 - Agent definitions `.claude/agents/artist.md`, `.claude/agents/product-manager.md` (a769dcd).
-- ROADMAP.md + GAME_DESIGN.md.
+- ROADMAP.md + GAME_DESIGN.md (b14f33f).
+- Art bible (`art/ART_BIBLE.md`): humans "Sunward Patrol" (cream/cobalt finned rocket), aliens "The Murk Bloom"
+  (violet lopsided organism, acid-green eye); ship vector drawables, palette, manifest (e423e6f).
+- M1 core: Gradle 8.13 / AGP 8.13 / Kotlin 1.9.24 / JDK 17 project; softened-gravity leapfrog physics, wrap,
+  star kill, shots, hits, ramming, outcome; CPU pilot (Cadet/Pilot/Ace) (4bebcba). 25 unit tests green.
+- **M1 playable**: SurfaceView game loop (120 Hz fixed step), Canvas renderer per the bible, 4-button
+  multi-touch controls + keyboard, HUD hull pips, win/lose/draw screen, tap to restart (see git log for SHA).
+  Proof: `./gradlew testDebugUnitTest` 29/29 green (physics 8, match 11, AI 6, controls 2, render 2);
+  `assembleDebug` OK; preview `previews/latest.png` (Robolectric render, `GR_PREVIEW=1`).
 
 ## Active
-- Art bible + first human and alien ship (artist subagent).
+- M1 on-device check: install the debug APK on a real mid-range phone, confirm 60 fps and touch feel
+  (needs Jason's phone on adb; not done yet).
 
 ## Next
-1. M1: Android project (Kotlin, Gradle 8.13 / AGP 8.13 / Kotlin 1.9 / JDK 17, Sled Summit toolchain style).
-2. M1: physics core (gravity, leapfrog, wrap, star kill) + unit tests.
-3. M1: CPU AI (Pilot level) + unit tests.
-4. M1: game view (Canvas renderer, touch controls, HUD, win/lose, restart).
-5. M1: debug APK, screenshot to previews/latest.png.
-6. M2: feel pass (explosions, sound, title screen, AI level picker, pause).
+1. M2 feel: explosion particles, sound, screen shake, title screen, AI level picker, pause.
+2. M2: off-screen/wrap ghosting (draw ships near an edge on both sides), shot trails.
+3. M2: tuning pass on a phone (thrust, gravity, AI Pilot difficulty).
+4. M3: more ship pairs, arenas (binary star, moons), best-of-3.
 
 ## Open CEO Questions
+- What should the public store name be? Details: "Gravity Run" is the working title (used by other small games); changing it is one line each in `app/build.gradle.kts` (app id) and `strings.xml` (app_name).
+- Are the art theme names "Sunward Patrol" (humans) and "The Murk Bloom" (aliens) OK? Details: the artist also asks whether the alien eye stays acid-green, and whether to bundle the OFL "Bangers" font for titles in M2.
+- Should human and alien ships stay identical in stats? Details: M1 keeps them equal for fairness; asymmetric ships are a scope change.
+- Can you plug your phone in (wireless adb) for a 60 fps check? Details: only an install of the debug APK from `review/apk/`, no store or push.
 
 ## Release
 - Nothing released. No GitHub pushes, no Play Store, until Jason says so.

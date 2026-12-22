@@ -11,14 +11,14 @@ data class Config(
     val starKillRadius: Double = 40.0,
     val dt: Double = 1.0 / 120.0,
 
-    val shipRadius: Double = 18.0,
+    val shipRadius: Double = 28.0,
     val hull: Int = 5,
     val thrust: Double = 220.0,
     val turnRate: Double = 3.6,
     val fireCooldown: Double = 0.3,
     val muzzleSpeed: Double = 420.0,
     val shotLife: Double = 3.0,
-    val shotRadius: Double = 4.0,
+    val shotRadius: Double = 5.0,
     val maxShotsPerShip: Int = 8,
     val shotDamage: Int = 1,
     /** Ship-on-ship ram: damage to each, then this long before another ram can count. */
