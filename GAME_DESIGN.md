@@ -140,14 +140,16 @@ both fleets' counts, then FLEET VICTORY / FLEET DESTROYED / MUTUAL DESTRUCTION. 
 | Sunward Patrol | Special | Thrust | Turn | Hull | Blaster pause | The Murk Bloom | Special | Thrust | Turn | Hull | Blaster pause |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | DART (scout) | GUM MORTAR | 265 | 4.5 | 5 | 0.36 | SPORELING (scout) | SPORE GOBS | 225 | 3.1 | 6 | 0.46 |
-| COURSER (all-rounder) | GRAVITY HOUND | 240 | 4.1 | 5 | 0.40 | LEECHMAW (all-rounder) | LEECH SEEKER | 200 | 2.8 | 6 | 0.50 |
-| LANCER (gunship) | RAY LANCE | 225 | 3.8 | 6 | 0.42 | BLINKER (gunship) | GLARE BEAM | 190 | 2.7 | 7 | 0.52 |
+| COURSER (all-rounder) | GRAVITY HOUND | 240 | 4.1 | 5 | 0.40 | LEECHMAW (all-rounder) | LEECH SEEKER | 200 | 2.8 | 6 | 0.55 |
+| LANCER (gunship) | RAY LANCE | 230 | 3.9 | 6 | 0.40 | BLINKER (gunship) | GLARE BEAM | 195 | 2.8 | 7 | 0.50 |
 | BULWARK (heavy) | JOLT RING | 200 | 3.3 | 6 | 0.50 | WAILBELL (heavy) | SHRIEK RING | 180 | 2.5 | 6 | 0.52 |
 
 All numbers in `Config.humanFleet / alienFleet` (recharge 0.26-0.30 bar/s). Balance (BalanceTest): Ace vs
-Ace over all 16 type pairings, 12 bouts each, spawns swapped: human bout win rate 0.482 (target 45-55%).
-Single pairings swing widely (that is the counter web at work), but by type the LANCER (0.31) is weakest
-and LEECHMAW strongest; a per-type tuning pass on a phone is on the roadmap.
+Ace over all 16 type pairings, 12 bouts each, spawns swapped: human bout win rate 0.516 (target 45-55%),
+and every type wins 35-65% of its own bouts (v0.9.1: BLINKER 0.42, DART 0.44, LANCER 0.54, LEECHMAW 0.57,
+SPORELING 0.55, WAILBELL 0.40, COURSER 0.50, BULWARK 0.58). Single pairings still swing widely: that is the
+counter web at work. Small changes move a type a lot (BLINKER went 0.15 -> 0.83 for +10 thrust), so retune
+after phone play.
 
 ## Weapons (CEO decision 2026-12-21; since M4 each ship type carries one fixed special)
 M3 had one ship per side and a per-round weapon pick; M4 fleet battles replaced that (above). The weapon

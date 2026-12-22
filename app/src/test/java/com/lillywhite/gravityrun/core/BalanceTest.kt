@@ -61,7 +61,7 @@ class BalanceTest {
      * M4 fleet battles: every human type against every alien type (16 pairings), each flying its own profile and
      * special, Ace vs Ace with swapped spawns. Neither fleet may win more bouts; per pairing results are printed.
      */
-    private fun fleetBoutRate(cfg: Config, perPair: Int, seed: Long, show: Boolean = false): Double {
+    private fun fleetBoutRate(cfg: Config, perPair: Int, seed: Long, show: Boolean = false, byType: MutableMap<String, Double>? = null): Double {
         var score = 0.0
         var n = 0
         val arenas = Arenas.all()
@@ -91,6 +91,9 @@ class BalanceTest {
                 pair += r; score += r; n++
             }
             if (show) println("  ${ht.id} vs ${at.id}: %.2f".format(pair / perPair))
+            // Each type's own bout win rate (the alien's is 1 - the human's), summed over its 4 pairings
+            byType?.merge(ht.id, pair / perPair / 4, Double::plus)
+            byType?.merge(at.id, (1 - pair / perPair) / 4, Double::plus)
         }
         return score / n
     }
@@ -98,9 +101,13 @@ class BalanceTest {
     @Test
     fun noFleetWinsMoreBoutsOverEveryTypePairing() {
         val cfg = Config()
-        val rate = (fleetBoutRate(cfg, PER_PAIR, 2026, show = true) + fleetBoutRate(cfg, PER_PAIR, 2027)) / 2
+        val byType = HashMap<String, Double>()
+        val rate = (fleetBoutRate(cfg, PER_PAIR, 2026, show = true, byType = byType) + fleetBoutRate(cfg, PER_PAIR, 2027, byType = byType)) / 2
         println("fleet bouts: human win rate %.3f over ${16 * PER_PAIR * 2} Ace-vs-Ace bouts".format(rate))
+        println("by type: " + byType.entries.joinToString { "%s %.2f".format(it.key, it.value / 2) })
         assertTrue("balanced fleets: human bout win rate $rate within 45-55%", rate in 0.45..0.55)
+        // No dead or must-pick ship: every type wins between 35% and 65% of its bouts over all its pairings
+        for ((id, sum) in byType) assertTrue("$id wins %.2f of its bouts (35-65%%)".format(sum / 2), sum / 2 in 0.35..0.65)
     }
 
     @Test

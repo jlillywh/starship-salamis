@@ -85,13 +85,13 @@ data class Config(
     val humanFleet: List<ShipType> = listOf(
         ShipType("dart", Side.HUMAN, WeaponKind.GLUE, ShipProfile(thrust = 265.0, turnRate = 4.5, hull = 5, recharge = 0.30, blasterPause = 0.36)),
         ShipType("courser", Side.HUMAN, WeaponKind.SEEKER, humanShip),
-        ShipType("lancer", Side.HUMAN, WeaponKind.BEAM, ShipProfile(thrust = 225.0, turnRate = 3.8, hull = 6, recharge = 0.28, blasterPause = 0.42)),
+        ShipType("lancer", Side.HUMAN, WeaponKind.BEAM, ShipProfile(thrust = 230.0, turnRate = 3.9, hull = 6, recharge = 0.28, blasterPause = 0.40)),
         ShipType("bulwark", Side.HUMAN, WeaponKind.BURST, ShipProfile(thrust = 200.0, turnRate = 3.3, hull = 6, recharge = 0.26, blasterPause = 0.5)),
     ),
     val alienFleet: List<ShipType> = listOf(
         ShipType("sporeling", Side.ALIEN, WeaponKind.GLUE, ShipProfile(thrust = 225.0, turnRate = 3.1, hull = 6, recharge = 0.30, blasterPause = 0.46)),
-        ShipType("leechmaw", Side.ALIEN, WeaponKind.SEEKER, alienShip),
-        ShipType("blinker", Side.ALIEN, WeaponKind.BEAM, ShipProfile(thrust = 190.0, turnRate = 2.7, hull = 7, recharge = 0.28, blasterPause = 0.52)),
+        ShipType("leechmaw", Side.ALIEN, WeaponKind.SEEKER, alienShip.copy(blasterPause = 0.55)),
+        ShipType("blinker", Side.ALIEN, WeaponKind.BEAM, ShipProfile(thrust = 195.0, turnRate = 2.8, hull = 7, recharge = 0.28, blasterPause = 0.50)),
         ShipType("wailbell", Side.ALIEN, WeaponKind.BURST, ShipProfile(thrust = 180.0, turnRate = 2.5, hull = 6, recharge = 0.26, blasterPause = 0.52)),
     ),
 

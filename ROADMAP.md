@@ -139,6 +139,10 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   - Full flow: title > pick > bouts > match result > a new battle, drawn every frame (CrashSmokeTest).
   Tests: 139/139 pass (was 128), `assembleDebug` OK. Not run on a device. Release v0.9.0.
 
+- Fleet per-type tuning (SHA_Y): LANCER faster with a quicker blaster, BLINKER quicker, LEECHMAW's blaster
+  slower. Every type now wins 0.40-0.58 of its bouts (was 0.15-0.83 across tries); overall human 0.516. New
+  BalanceTest guard: each type 35-65%. Tests 139/139, `assembleDebug` OK. Not run on a device. Release v0.9.1.
+
 ## Active
 - Planets art check done (bible v1.4): lava hot rim, clean ring tips, ARENA control with arrows, ice caps,
   tagline (267bc1e). Next art step: check MOON FIELD's smallest rock and the lava on a real phone.
@@ -147,9 +151,8 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   AVD wants 16 GB RAM vs 7.8 GB). See Open CEO Questions.
 
 ## Next
-1. M4 Fleet Battles follow-ups: per-type tuning (by type the LANCER wins 0.31 and LEECHMAW is strongest; the
-   overall 0.482 is in band), artist in-game check of the 8 types at 2400x1080, a pick-screen preview with a
-   lost and a carried ship.
+1. M4 Fleet Battles follow-ups: artist in-game check of the 8 types at 2400x1080; a pick-screen preview with
+   a lost and a carried ship; retune ship types after Jason's phone play.
 2. Artist pass on the new HUD pieces (edge arrows, distance labels, minimap, energy bars, overheat colours,
    SPECIAL button) and add them to the bible and manifest; feel check of camera lead/lag on a phone.
 3. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call; breaks open sessions).
@@ -199,3 +202,4 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 - v0.8.0 (pre-release): + blaster + special (fixed clip) on two buttons, per-side ship profiles, Bangers title, CEO art answers; versionCode 11.
 - v0.8.1 (pre-release): crash fix (sound volume table) + crash guard with Send report; versionCode 12.
 - v0.9.0 (pre-release): + M4 Fleet Battles (4 ship types per side, bouts with carry-over, fleet pick screen); versionCode 13.
+- v0.9.1 (pre-release): fleet per-type balance (every type 40-58% bout wins); versionCode 14.
