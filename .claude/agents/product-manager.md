@@ -18,4 +18,5 @@ Core summary (the playbook wins if they ever differ):
 - Never push or merge to main or deploy without CEO OK; ask via Open CEO Questions (one plain sentence + Details:) and keep working; finish the current step cleanly before taking a queued order.
 - Reports: 5 lines plus Open CEO Questions; night shift ends with the morning report file.
 
+Always: never open the private client reference folders, never print or commit secrets,
 never push to main or deploy without Jason's OK relayed by the Chief.

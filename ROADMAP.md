@@ -3,14 +3,14 @@
 Single source of truth. Mode: **Build**. Owner: product manager (Mission Control). CEO: Jason.
 
 ## Done
-- Agent definitions `.claude/agents/artist.md`, `.claude/agents/product-manager.md` (a769dcd).
-- ROADMAP.md + GAME_DESIGN.md (b14f33f).
+- Agent definitions `.claude/agents/artist.md`, `.claude/agents/product-manager.md` (77fb298).
+- ROADMAP.md + GAME_DESIGN.md (8ce7cac).
 - Art bible (`art/ART_BIBLE.md`): humans "Sunward Patrol" (cream/cobalt finned rocket), aliens "The Murk Bloom"
-  (violet lopsided organism, acid-green eye); ship vector drawables, palette, manifest (e423e6f).
+  (violet lopsided organism, acid-green eye); ship vector drawables, palette, manifest (1199d35).
 - M1 core: Gradle 8.13 / AGP 8.13 / Kotlin 1.9.24 / JDK 17 project; softened-gravity leapfrog physics, wrap,
-  star kill, shots, hits, ramming, outcome; CPU pilot (Cadet/Pilot/Ace) (4bebcba). 25 unit tests green.
+  star kill, shots, hits, ramming, outcome; CPU pilot (Cadet/Pilot/Ace) (49404a8). 25 unit tests green.
 - **M1 playable**: SurfaceView game loop (120 Hz fixed step), Canvas renderer per the bible, 4-button
-  multi-touch controls + keyboard, HUD hull pips, win/lose/draw screen, tap to restart (ac1732b).
+  multi-touch controls + keyboard, HUD hull pips, win/lose/draw screen, tap to restart (b50dde9).
   Proof: `./gradlew testDebugUnitTest` 29/29 green (physics 8, match 11, AI 6, controls 2, render 2);
   `assembleDebug` OK; preview `previews/latest.png` (Robolectric render, `GR_PREVIEW=1`).
 
@@ -20,7 +20,7 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 - M1 hardening: game-loop tick (input, CPU, restart-on-tap) moved into `GameSession`, JVM-tested
   (3 tests). Proof: 32/32 green, `assembleDebug` OK (see git log).
 
-- **M2 feel** (af92471): explosions/particles per the bible, screen shake (player only), synthesized sound
+- **M2 feel** (ae1ac45): explosions/particles per the bible, screen shake (player only), synthesized sound
   via SoundPool, title screen with attract duel + CPU skill picker + sound toggle, pause (button, back key,
   app switch), quit to title, saved settings, ships/shots drawn on both sides across edges, arena
   letterboxed with a rim. Proof: `./gradlew testDebugUnitTest` 55/55 green (core 36: physics 8, match 11,
@@ -29,9 +29,9 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 
 - M2 art consistency pass (artist, bible v1.2): fixes applied (pause button into the side bar on wide
   phones, round alien hull pips, speaker icon, pips fit the bar, lopsided alien pop, caps prompt).
-  Proof: 56/56 green, `assembleDebug` OK, previews refreshed (88d1c47).
+  Proof: 56/56 green, `assembleDebug` OK, previews refreshed (c71b4d1).
 
-- **Planets & multi-body gravity** (CEO direction 2026-12-21; df59fd0): several planets per arena with
+- **Planets & multi-body gravity** (CEO direction 2026-12-21; 47297c0): several planets per arena with
   distinct looks (bible v1.3: sun, giant, rock, ice, lava) and dotted gravity rings; summed softened
   inverse-square gravity with a per-planet cap, wrap-aware; surface contact = crash; shots curve and are
   absorbed; `.arena` text format with validation; LONE STAR, GIANT'S WAKE, MOON FIELD; ARENA button on the
@@ -39,9 +39,12 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   around planets. Proof: `./gradlew testDebugUnitTest` 77/77 green (new: planets 11, arena file 4,
   CPU +3, session +2); `assembleDebug` OK; previews/latest.png shows GIANT'S WAKE.
 
+- Published to GitHub (Chief order 2026-12-21): local commits rebased onto the cleaned public history with the
+  noreply author; no private folder names in working files; v0.3.0 release. Proof: 79/79 green, `assembleDebug` OK.
+
 ## Active
 - Planets art check done (bible v1.4): lava hot rim, clean ring tips, ARENA control with arrows, ice caps,
-  tagline (efe86fd). Next art step: check MOON FIELD's smallest rock and the lava on a real phone.
+  tagline (267bc1e). Next art step: check MOON FIELD's smallest rock and the lava on a real phone.
 - M2 leftovers: artist review of the new gallery renders (FLY! pressed, sound off, human pop, defeat).
 - M1 on-device check: BLOCKED (no phone on adb; emulator can't run on this XPS: no KVM permission,
   AVD wants 16 GB RAM vs 7.8 GB). See Open CEO Questions.
@@ -65,4 +68,10 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 - Keep the sun's wide brown outer halo, or shrink it to about 1.8x its radius? Details: the artist says it can read as solid ground, though only the bright core kills; shrinking it is a look change.
 
 ## Release
-- Nothing released. No GitHub pushes, no Play Store, until Jason says so.
+- Public repo: https://github.com/jlillywh/starship-salamis (Jason approved, 2026-12-21). Published from a cleaned
+  history, so all SHAs in this file are the public ones (local pre-publish SHAs are gone).
+- Each milestone: bump `versionName`/`versionCode` in `app/build.gradle.kts`, build the debug APK, post a GitHub
+  release with the APK attached, link it in README. Never push the private email address or client folder names.
+- v0.2.0-test (pre-release, posted by Jason): M2 debug build.
+- v0.3.0 (pre-release): Planets & multi-body gravity + M2 finish, `starship-salamis-0.3.0-debug.apk`, versionCode 3.
+- No Play Store until Jason says so.
