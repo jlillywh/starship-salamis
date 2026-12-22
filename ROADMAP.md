@@ -47,9 +47,9 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 
 ## Next
 0. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call; breaks open sessions).
-2. M2 tuning pass on a phone (thrust, gravity, CPU difficulty per level) once a phone is available.
-3. M3: more ship pairs (one per side per bible), arenas (binary star, moons), best-of-3 rounds.
-4. M4 release prep (CEO-gated): store listing, icon, performance pass on a mid-range phone.
+1. M2 tuning pass on a phone (thrust, gravity, CPU difficulty per level) once a phone is available.
+2. M3: more ship pairs (one per side per bible), moving moons, more arenas, best-of-3 rounds.
+3. M4 release prep (CEO-gated): store listing, icon, performance pass on a mid-range phone.
 
 ## Open CEO Questions
 - Are the art theme names "Sunward Patrol" (humans) and "The Murk Bloom" (aliens) OK? Details: the artist also asks whether the alien eye stays acid-green, and whether to bundle the OFL "Bangers" font for titles in M2.
