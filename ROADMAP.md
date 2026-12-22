@@ -10,7 +10,7 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 - M1 core: Gradle 8.13 / AGP 8.13 / Kotlin 1.9.24 / JDK 17 project; softened-gravity leapfrog physics, wrap,
   star kill, shots, hits, ramming, outcome; CPU pilot (Cadet/Pilot/Ace) (4bebcba). 25 unit tests green.
 - **M1 playable**: SurfaceView game loop (120 Hz fixed step), Canvas renderer per the bible, 4-button
-  multi-touch controls + keyboard, HUD hull pips, win/lose/draw screen, tap to restart (see git log for SHA).
+  multi-touch controls + keyboard, HUD hull pips, win/lose/draw screen, tap to restart (ac1732b).
   Proof: `./gradlew testDebugUnitTest` 29/29 green (physics 8, match 11, AI 6, controls 2, render 2);
   `assembleDebug` OK; preview `previews/latest.png` (Robolectric render, `GR_PREVIEW=1`).
 
