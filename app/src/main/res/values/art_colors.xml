@@ -31,7 +31,7 @@
     <color name="star_core">#FFFFF4D0</color>
     <color name="star_mid">#FFFFE08A</color>
     <color name="star_glow">#FFFFB238</color>
-    <color name="star_glow_outer">#66FF7A1A</color>
+    <color name="star_glow_outer">#40FF7A1A</color>
     <color name="star_kill_ring">#80FF7A1A</color>
 
     <!-- HUD / UI -->
@@ -57,7 +57,7 @@
 
     <!-- M2 SCREENS (title, skill picker, pause; see ART_BIBLE "Screens") -->
     <color name="title_text">#FFFFE08A</color>
-    <color name="title_shadow">#FF15101F</color>
+    <color name="title_shadow">#FF2F5BE0</color>
     <color name="tagline_text">#FFF4ECD8</color>
     <color name="menu_panel">#E61E2448</color>
     <color name="menu_button">#FF1E2448</color>

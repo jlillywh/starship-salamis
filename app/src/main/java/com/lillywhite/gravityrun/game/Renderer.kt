@@ -55,7 +55,12 @@ class Renderer(private val context: Context) {
     }
     private val starPaint = Paint().apply { strokeCap = Paint.Cap.ROUND }
     private val condensed = Typeface.create("sans-serif-condensed", Typeface.BOLD)
-    private val black = Typeface.create("sans-serif-black", Typeface.NORMAL)
+    /** Display lettering: the bundled OFL "Bangers" (licence in assets/fonts/OFL-Bangers.txt; CEO OK 2026-12-22). */
+    private val black: Typeface = try {
+        Typeface.createFromAsset(context.assets, "fonts/Bangers-Regular.ttf")
+    } catch (e: RuntimeException) {
+        Typeface.create("sans-serif-black", Typeface.NORMAL)
+    }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = condensed; letterSpacing = 0.05f }
 
     private val hudHuman = str(R.string.hud_human)
@@ -256,7 +261,8 @@ class Renderer(private val context: Context) {
                 if (lay != null) drawTitle(canvas, s, lay)
             }
             Screen.PICK -> {
-                fill.color = colScrim
+                // Opaque: the ships waiting behind the pick screen stay hidden (CEO, 2026-12-22)
+                fill.color = spaceBg
                 canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
                 if (lay != null) drawPick(canvas, s, lay)
             }
@@ -1151,6 +1157,7 @@ class Renderer(private val context: Context) {
         text.textSize = size
         text.color = colTitleShadow
         c.drawText(s, x + dp(6f), y + dp(6f), text)
+        text.color = ink
         text.style = Paint.Style.STROKE
         text.strokeJoin = Paint.Join.ROUND
         text.strokeWidth = dp(6f)
