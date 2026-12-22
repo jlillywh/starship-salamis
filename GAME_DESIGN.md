@@ -92,6 +92,41 @@ remembered.
 - Hit radius 28 units; sprites are drawn 1.35x larger (forgiving hitbox, readable at phone size). Ramming costs both 1 hull.
 - Human and alien ships share the same stats in milestone 1 (fairness first; asymmetry later, CEO call).
 
+## Weapons (CEO decision 2026-12-21: one ship, many weapons)
+One ship per side, no roster. Before every round a **pick screen** reveals the alien's weapon; the player
+then picks a counter-weapon, and both are **locked in until the round is won or lost**. A new round (tap
+after the result) goes back to the pick screen with a fresh alien choice.
+
+Four weapon **kinds**, each in a human and an alien version: same mechanics and numbers on both sides
+(the two ships stay equal), different names and looks. Every weapon draws on the weapon-energy bar.
+
+| Kind | Human | Alien | What it does | Energy / pause |
+|---|---|---|---|---|
+| Glue | **GUM MORTAR**: tar balls | **SPORE GOBS**: sticky spores | Slow lobbed blobs (gravity bends them). A hit does 1 damage and **gums** the ship: 40% thrust for 2.5 s | 0.15 / 0.35 s |
+| Seeker | **GRAVITY HOUND**: homing missile | **LEECH SEEKER**: homing larva | Launches slowly, then accelerates and steers at the foe (limited turn rate); gravity pulls it, so it swings round planets. 2 damage. 5 s fuel | 0.50 / 1.2 s |
+| Beam | **RAY LANCE**: laser | **GLARE BEAM**: eye ray | Instant straight beam, 420 u; stopped by planets; burns through enemy seekers in its path. 1 damage | 0.45 / 0.8 s |
+| Burst | **SHOCK HALO**: repulsor ring | **SHRIEK RING**: scream wave | A ring out to 260 u around the ship: 1 damage and a hard shove to a foe inside it, pops enemy glue blobs, flings enemy seekers away (they turn back) | 0.40 / 0.9 s |
+
+**Counter web** (a 4-cycle; the other pairs are even):
+
+| Kind | Strong vs | Weak vs | Why |
+|---|---|---|---|
+| Beam | Seeker | Glue | burns seekers out of the sky; but a gummed ship can't close to beam range |
+| Seeker | Burst | Beam | out-ranges the 260 u ring, and a shoved seeker turns back; but beams burn it |
+| Burst | Glue | Seeker | pops every blob that comes close; but can't reach a seeker pilot far away |
+| Glue | Beam | Burst | gums the beam ship before it can close in; but the ring pops the blobs |
+
+The pick screen shows each card's one-line description and "STRONG vs / WEAK vs" with the alien weapon
+names; the card that counters the revealed alien weapon is marked **COUNTER**.
+
+**CPU choice:** Cadet and Pilot pick at random; Ace picks the weapon that counters what the player used
+last round (random on the first round). **CPU use:** glue and the old shot logic aim with lead and bent
+paths; the seeker fires when roughly facing a foe within range; the beam fires when the foe is inside
+420 u and within its angular size; the burst fires when the foe or an enemy projectile is inside the ring.
+The weapon-energy rules apply to every weapon, and Pilot/Ace still save their lockout shot.
+
+All numbers live in `WeaponStats` (core/Weapons.kt) and are tunable.
+
 ## CPU AI levels
 The AI is a pure function `decide(world, me, foe) -> (turn, thrust, fire)`, unit-tested.
 1. **Survive:** coast its own path 1.2-1.8 s ahead; if it would pass too close to any planet's surface,
@@ -117,5 +152,7 @@ Reduce the foe's hull to 0 or let it crash into a planet. Both lost in the same 
 - **Planets (CEO 2026-12-21):** multi-body gravity, planets with distinct looks, arena files, arena picker;
   playtest fixes: shorter fading bullets, a 4 x 4-screen world with a following camera, parallax, edge
   markers and a minimap, weapon energy with an overheat lockout.
-- **M3 content:** more ship pairs (one per side per bible), more arenas (moving moons), best-of-3 rounds.
-- **M4 release prep:** store name, icon, Play listing, performance pass on a mid-range phone (CEO-gated).
+- **M3 weapons (CEO 2026-12-21):** one ship per side; 4 weapon kinds x 2 sides in a counter web; pick
+  screen with the alien's weapon revealed first; weapons locked in per round; weapon icons and effects.
+- **M4 content:** more arenas (moving moons), best-of-3 rounds.
+- **M5 release prep:** store name, icon, Play listing, performance pass on a mid-range phone (CEO-gated).

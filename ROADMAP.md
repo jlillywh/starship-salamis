@@ -74,12 +74,17 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   AVD wants 16 GB RAM vs 7.8 GB). See Open CEO Questions.
 
 ## Next
+- **M3 Weapons (CEO decision 2026-12-21; ACTIVE next)**: one player ship, many weapons. 4 kinds (glue, seeker,
+  beam, burst) x human/alien versions in a counter web (GAME_DESIGN "Weapons"); pick screen before every
+  round (alien weapon revealed, player picks, both locked until the round ends); CPU picks at random, Ace
+  counters the player's last pick; every weapon uses weapon energy; artist icons + effects per weapon.
+  Tests: each weapon's mechanics, counter table, lock-in rule, CPU picks and uses each weapon. Ships as v0.7.0.
 - Artist pass on the new HUD pieces (edge arrows, distance labels, minimap, energy bars, overheat colours)
   and add them to the bible and manifest; feel check of camera lead/lag on a phone.
 0. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call; breaks open sessions).
 1. M2 tuning pass on a phone (thrust, gravity, CPU difficulty per level) once a phone is available.
-2. M3: more ship pairs (one per side per bible), moving moons, more arenas, best-of-3 rounds.
-3. M4 release prep (CEO-gated): store listing, icon, performance pass on a mid-range phone.
+2. M4: moving moons, more arenas, best-of-3 rounds (ship pairs dropped: CEO chose one ship, many weapons).
+3. M5 release prep (CEO-gated): store listing, icon, performance pass on a mid-range phone.
 
 ## Open CEO Questions
 - Are the art theme names "Sunward Patrol" (humans) and "The Murk Bloom" (aliens) OK? Details: the artist also asks whether the alien eye stays acid-green, and whether to bundle the OFL "Bangers" font for titles in M2.
