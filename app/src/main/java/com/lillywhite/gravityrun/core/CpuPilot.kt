@@ -5,18 +5,8 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.sqrt
 
-/** The CPU's skill levels: same rules, different reaction time, aim and caution. */
+/** The CPU's skill levels: same rules, different behaviours; their numbers are in [Config.skill]. */
 enum class AiLevel(
-    /** Seconds between fresh decisions (the pilot's reaction time). */
-    val thinkInterval: Double,
-    /** Fires only when the nose is within this many radians of the aim point. */
-    val fireTolerance: Double,
-    /** How far ahead (seconds) it checks its own path for the star. */
-    val lookAhead: Double,
-    /** Danger: its coasting path passes closer than this to any planet's surface (world units). */
-    val caution: Double,
-    /** Aim noise (radians, +/-) added to each decision. */
-    val aimNoise: Double,
     /** Simulates its shot first and holds fire if a planet is in the way. */
     val checksLineOfFire: Boolean,
     /** Searches nearby headings for a shot that curves around planets onto the target. */
@@ -24,9 +14,9 @@ enum class AiLevel(
     /** Manages weapon energy: the shot that would lock it out needs a much tighter aim. */
     val managesEnergy: Boolean,
 ) {
-    CADET(0.35, 0.20, 1.2, 48.0, 0.25, checksLineOfFire = false, bendsShots = false, managesEnergy = false),
-    PILOT(0.15, 0.10, 1.4, 64.0, 0.08, checksLineOfFire = true, bendsShots = false, managesEnergy = true),
-    ACE(0.05, 0.05, 1.8, 72.0, 0.02, checksLineOfFire = true, bendsShots = true, managesEnergy = true),
+    CADET(checksLineOfFire = false, bendsShots = false, managesEnergy = false),
+    PILOT(checksLineOfFire = true, bendsShots = false, managesEnergy = true),
+    ACE(checksLineOfFire = true, bendsShots = true, managesEnergy = true),
 }
 
 enum class AiMode { EVADE, ATTACK, HUNT, CRUISE }
@@ -47,8 +37,19 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
     private var wantThrust = false
     private var wantFire = false
     /** Fires only when the nose is within this of the target heading (set per decision and weapon). */
-    var aimTolerance = level.fireTolerance
+    var aimTolerance = 0.1
         private set
+    /** Seconds since its last shot (for [AiSkill.fireInterval]). */
+    private var sinceShot = 99.0
+    /** How long it has wanted to fire, and how long it needs this time before it may (its reaction delay). */
+    private var lockedOn = 0.0
+    private var reactionNeed = -1.0
+    private val reactRng = java.util.Random(seed * 31 + 7)
+    /** This shot's aim error (rad): drawn once per shot and held until it fires, so it can't average out. */
+    private var spread = 0.0
+    private var spreadDrawn = false
+    /** A defensive burst at an incoming projectile is a reflex: no reaction delay. */
+    private var reflex = false
     private val probe = Body()
     private val shotProbe = Body()
     private val foeProbe = Body()
@@ -60,16 +61,23 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         private set
 
     /** Forget past decisions (new round). */
-    fun reset() { thinkTimer = 0.0; mode = AiMode.CRUISE; wantThrust = false; wantFire = false }
+    fun reset() {
+        thinkTimer = 0.0; mode = AiMode.CRUISE; wantThrust = false; wantFire = false
+        sinceShot = 99.0; lockedOn = 0.0; reactionNeed = -1.0; spreadDrawn = false
+    }
 
     /** Fill [me].controls for this step. Call once per physics step before [Match.step]. */
     fun control(match: Match, me: Ship) {
         val c = me.controls
         if (!me.alive) { c.clear(); return }
+        val sk = match.cfg.skill(level)
+        if (reactionNeed < 0) reactionNeed = sk.reactionMin + reactRng.nextDouble() * (sk.reactionMax - sk.reactionMin)
+        if (!spreadDrawn) { spread = (reactRng.nextDouble() * 2 - 1) * sk.aimNoise; spreadDrawn = true }
+        sinceShot += match.cfg.dt
         thinkTimer -= match.cfg.dt
         if (thinkTimer <= 0) {
             decide(match, me, match.foeOf(me))
-            thinkTimer = level.thinkInterval
+            thinkTimer = sk.thinkInterval
         }
         // Between decisions: steer towards the chosen heading every step
         val err = angleDiff(targetHeading, me.heading)
@@ -80,7 +88,19 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         // saves the shot that would lock it out for a near-certain aim
         var tolerance = aimTolerance
         if (level.managesEnergy && match.lastShot(me)) tolerance *= LAST_SHOT_AIM
-        c.fire = wantFire && match.canAfford(me) && abs(err) < tolerance && me.cooldown == 0.0
+        // Reaction delay: the clock runs from the moment it wants to shoot, not from a perfect aim, so its aim
+        // error still shows in where the shot goes
+        lockedOn = if (wantFire) lockedOn + match.cfg.dt else 0.0
+        val linedUp = wantFire && abs(err) < tolerance
+        c.fire = linedUp && match.canAfford(me) && me.cooldown == 0.0 &&
+            (lockedOn >= reactionNeed || reflex) && sinceShot >= sk.fireInterval &&
+            me.energy >= sk.energyFloor * match.cfg.energyMax
+        if (c.fire) {
+            sinceShot = 0.0
+            lockedOn = 0.0
+            reactionNeed = sk.reactionMin + reactRng.nextDouble() * (sk.reactionMax - sk.reactionMin)
+            spreadDrawn = false
+        }
     }
 
     /** The decision itself: sets mode, target heading, thrust and fire wishes. */
@@ -88,10 +108,11 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         val cfg = match.cfg
         val ph = match.physics
         val arena = match.arena
+        val sk = cfg.skill(level)
 
         // 1. Survive: coast a probe along our path; if it skims a planet, climb away from that planet
-        val danger = closestApproach(ph, me, level.lookAhead)
-        if (danger < level.caution) {
+        val danger = closestApproach(ph, me, sk.lookAhead)
+        if (danger < sk.caution) {
             mode = AiMode.EVADE
             val p = arena.planets[threat]
             orbitFrame(ph, me, p)
@@ -118,25 +139,28 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         }
 
         // 2. Attack, depending on the weapon locked in for this round
-        aimTolerance = level.fireTolerance
+        aimTolerance = sk.fireTolerance
+        reflex = false
         val defend = me.weapon == WeaponKind.BURST && projectileNear(match, me, cfg.weapons.burstRadius * BURST_DEFEND)
+        reflex = defend
         if (foe.alive) {
             val dx = ph.wrapDx(me.x, foe.x)
             val dy = ph.wrapDy(me.y, foe.y)
             val dist = sqrt(dx * dx + dy * dy).coerceAtLeast(1e-6)
-            // Aim noise, drawn only when attacking (keeps each level's random sequence as it was)
-            fun noise() = (rng.nextDouble() * 2 - 1) * level.aimNoise
+            // Aim error: this shot's held spread (see [spread])
+            fun noise() = spread
             when (me.weapon) {
                 WeaponKind.BOLT, WeaponKind.GLUE -> {
                     // Lead the target in our own frame (shots inherit our velocity)
                     val speed = cfg.projectileSpeed(me.weapon)
                     val dvx = foe.vx - me.vx
                     val dvy = foe.vy - me.vy
-                    val t = interceptTime(dx, dy, dvx, dvy, speed)
-                    val range = speed * cfg.projectileLife(me.weapon) * ATTACK_REACH
+                    // (Easy doesn't lead: it aims at where the foe is now)
+                    val t = if (sk.leadsTarget) interceptTime(dx, dy, dvx, dvy, speed) else dist / speed
+                    val range = speed * cfg.projectileLife(me.weapon) * ATTACK_REACH * sk.rangeFraction
                     if (t != null && t * speed < range) {
                         mode = AiMode.ATTACK
-                        var aim = atan2(dy + dvy * t, dx + dvx * t)
+                        var aim = if (sk.leadsTarget) atan2(dy + dvy * t, dx + dvx * t) else atan2(dy, dx)
                         wantFire = true
                         if (level.bendsShots) {
                             aim = bestBentShot(match, me, foe, aim)
@@ -150,7 +174,7 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
                         return
                     }
                 }
-                WeaponKind.SEEKER -> if (dist < SEEKER_RANGE) {
+                WeaponKind.SEEKER -> if (dist < SEEKER_RANGE * sk.rangeFraction) {
                     // Point roughly at the foe and let the seeker do the rest
                     mode = AiMode.ATTACK
                     val aim = atan2(dy, dx)
@@ -278,9 +302,9 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
     private fun safeToThrust(match: Match, me: Ship, heading: Double): Boolean {
         val dv = match.cfg.thrust * SAFE_BURN
         val keep = threat
-        val c = closestApproach(match.physics, me, level.lookAhead, me.vx + kotlin.math.cos(heading) * dv, me.vy + kotlin.math.sin(heading) * dv)
+        val c = closestApproach(match.physics, me, match.cfg.skill(level).lookAhead, me.vx + kotlin.math.cos(heading) * dv, me.vy + kotlin.math.sin(heading) * dv)
         threat = keep
-        return c >= level.caution * 1.5
+        return c >= match.cfg.skill(level).caution * 1.5
     }
 
     // Unit direction to the detour waypoint (set by [detour])
@@ -318,7 +342,8 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
 
     /** How far from the foe each weapon likes to fight (the hunt slows down towards this). */
     private fun standoff(cfg: Config, k: WeaponKind) = when (k) {
-        WeaponKind.BOLT, WeaponKind.GLUE -> cfg.projectileSpeed(k) * cfg.projectileLife(k) * 0.5
+        // (scaled by the level's range so a short-range Easy CPU parks where it can actually shoot)
+        WeaponKind.BOLT, WeaponKind.GLUE -> cfg.projectileSpeed(k) * cfg.projectileLife(k) * 0.5 * minOf(1.0, cfg.skill(level).rangeFraction / 0.85)
         WeaponKind.SEEKER -> SEEKER_RANGE * 0.5
         WeaponKind.BEAM -> cfg.weapons.beamRange * 0.6
         WeaponKind.BURST -> cfg.weapons.burstRadius * 0.5

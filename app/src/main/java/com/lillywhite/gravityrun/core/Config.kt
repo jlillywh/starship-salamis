@@ -61,7 +61,58 @@ data class Config(
 
     /** M3 weapons: every weapon number (see [WeaponStats]). */
     val weapons: WeaponStats = WeaponStats(),
+
+    /** CPU skill tuning per level (see [AiSkill]); Cadet = Easy, Pilot = Normal, Ace = Hard. */
+    val aiCadet: AiSkill = AiSkill(
+        thinkInterval = 0.15, fireTolerance = 0.12, lookAhead = 1.4, caution = 64.0, aimNoise = 0.3,
+        fireInterval = 2.2, reactionMin = 0.5, reactionMax = 0.8, leadsTarget = false, rangeFraction = 0.65,
+        energyFloor = 0.6,
+    ),
+    val aiPilot: AiSkill = AiSkill(
+        thinkInterval = 0.15, fireTolerance = 0.10, lookAhead = 1.4, caution = 64.0, aimNoise = 0.08,
+        fireInterval = 1.0, reactionMin = 0.25, reactionMax = 0.4, leadsTarget = true, rangeFraction = 1.0,
+        energyFloor = 0.3,
+    ),
+    val aiAce: AiSkill = AiSkill(
+        thinkInterval = 0.05, fireTolerance = 0.05, lookAhead = 1.8, caution = 72.0, aimNoise = 0.02,
+        fireInterval = 0.0, reactionMin = 0.0, reactionMax = 0.0, leadsTarget = true, rangeFraction = 1.0,
+        energyFloor = 0.0,
+    ),
 ) {
+    fun skill(level: AiLevel): AiSkill = when (level) {
+        AiLevel.CADET -> aiCadet
+        AiLevel.PILOT -> aiPilot
+        AiLevel.ACE -> aiAce
+    }
+
     val cx get() = width / 2
     val cy get() = height / 2
 }
+
+/**
+ * One CPU skill level's numbers. Playtest 0.6.0: "even on the easiest level the CPU fires too rapidly and aims
+ * too well", so Easy now waits long between shots, reacts slowly, doesn't lead, and spends energy lazily.
+ */
+data class AiSkill(
+    /** Seconds between fresh decisions. */
+    val thinkInterval: Double,
+    /** Fires only when the nose is within this many radians of its (noisy) aim heading. */
+    val fireTolerance: Double,
+    /** How far ahead (s) it checks its own coasting path for planets. */
+    val lookAhead: Double,
+    /** Danger: its coasting path passes closer than this to a planet's surface (world units). */
+    val caution: Double,
+    /** Random aim spread (radians, +/-) drawn with each decision. */
+    val aimNoise: Double,
+    /** Its own minimum pause between shots (s), on top of the weapon's cooldown; 0 = weapon cooldown only. */
+    val fireInterval: Double,
+    /** Reaction delay: it must hold a lined-up aim for a random time in this range (s) before each shot. */
+    val reactionMin: Double,
+    val reactionMax: Double,
+    /** Aims where the target will be (true) or simply where it is now (false). */
+    val leadsTarget: Boolean,
+    /** Fires only within this fraction of a shot's or seeker's reach. */
+    val rangeFraction: Double,
+    /** Lazy spender: fires only with at least this fraction of a full energy bar. */
+    val energyFloor: Double,
+)

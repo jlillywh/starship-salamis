@@ -84,7 +84,8 @@ remembered.
   (`energyMax` 1.0). A shot costs `shotEnergy` 0.22, the bar refills at `energyRecharge` 0.28/s. If a shot
   leaves too little for another, the blaster **locks out** until the bar is 100% full again (about 3 s after
   4 quick shots). Firing about once every 0.8 s never locks out, so pacing your shots pays. The CPU obeys the
-  same rule; Pilot and Ace save the shot that would lock them out for a near-perfect aim, Cadet sprays.
+  same rule; Pilot and Ace save the shot that would lock them out for a near-perfect aim; Cadet spends
+  lazily (only fires with at least 60% of a bar, so it never locks out).
 - HUD: the player's bar under the hull pips (top left, notched one notch per shot); the CPU's thin bar top
   right. Ready = the side's shot colour; locked out = blinking hot orange with ink hazard stripes and
   RECHARGING; when it's full again the bar flashes cream and a soft two-note chime plays (player only).
@@ -129,7 +130,7 @@ All numbers live in `WeaponStats` (core/Weapons.kt) and are tunable.
 
 ## CPU AI levels
 The AI is a pure function `decide(world, me, foe) -> (turn, thrust, fire)`, unit-tested.
-1. **Survive:** coast its own path 1.2-1.8 s ahead; if it would pass too close to any planet's surface,
+1. **Survive:** coast its own path 1.4-1.8 s ahead; if it would pass too close to any planet's surface,
    climb away from that planet (outward + prograde around it) and thrust.
 2. **Aim:** point at the lead-predicted foe position (straight-line lead, corrected by its own muzzle speed).
 3. **Fire:** when the aim error is under the level's tolerance and the cooldown is ready.
@@ -139,8 +140,22 @@ The AI is a pure function `decide(world, me, foe) -> (turn, thrust, fire)`, unit
 6. **Cruise:** (foe gone) hold an orbit around whichever planet pulls hardest; never thrust down into a planet.
 - **Using planets:** Pilot simulates its shot and holds fire if a planet is in the way; Ace searches
   headings and bends shots around planets onto the target.
-- Levels: **Cadet** (slow reactions, wide aim error, rarely fires), **Pilot** (default, milestone 1),
-  **Ace** (fast, tight aim, bends shots around planets). Same rules, different parameters.
+- Levels (all numbers in `Config.aiCadet / aiPilot / aiAce`; retuned after Jason's 0.6.0 playtest, where even
+  the easiest CPU "fires too rapidly and aims too well"):
+
+  | | Cadet (Easy) | Pilot (Normal) | Ace (Hard) |
+  |---|---|---|---|
+  | Own pause between shots | 2.2 s | 1.0 s | weapon cooldown only (0.5 s) |
+  | Reaction delay before each shot | 0.5-0.8 s | 0.25-0.4 s | none |
+  | Aim error per shot (held until it fires) | +/-0.30 rad (17 deg) | +/-0.08 rad | +/-0.02 rad |
+  | Leads its target | no | yes | yes, and bends shots around planets |
+  | Fires within | 65% of shot reach | full reach | full reach |
+  | Fires only with energy of at least | 60% | 30% | any |
+
+  Planet avoidance is the same for Cadet and Pilot (a weak CPU should miss, not crash). Measured against a
+  passive player over every arena (test `easyIsBeginnerFriendlyAndHardStaysSharp`): Cadet about 12 shots and
+  3 hits a minute (23% hit rate; targets: at most 25 shots, 4 hits, 25%), Pilot about 13 shots and 8 hits, Ace
+  about 65 shots and 64 hits. A defensive JOLT/SHRIEK RING at an incoming shot is a reflex (no reaction delay).
 
 ## Win condition
 Reduce the foe's hull to 0 or let it crash into a planet. Both lost in the same step = draw.

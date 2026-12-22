@@ -11,6 +11,13 @@ import kotlin.math.abs
 import kotlin.math.atan2
 
 class CpuPilotTest {
+    companion object {
+        /** Easy's targets against a passive player (per minute; the player's hull is 5). */
+        const val EASY_MAX_SHOTS = 25.0
+        const val EASY_MAX_HITS = 4.0
+        const val EASY_MAX_RATE = 0.25
+    }
+
     private fun put(m: Match, s: Ship, x: Double, y: Double, vx: Double, vy: Double, heading: Double) {
         s.x = x; s.y = y; s.vx = vx; s.vy = vy; s.heading = heading; m.physics.prime(s)
     }
@@ -142,12 +149,13 @@ class CpuPilotTest {
     @Test
     fun cpuSurvivesAndScoresAgainstASittingDuck() {
         // Integration: the human never touches the controls; the CPU must not fall into the star
-        // and should land hits within 60 s.
+        // and should land hits within 60 s (Easy, deliberately weak since playtest 0.6.0: within 120 s).
         for (arena in Arenas.all()) for (level in AiLevel.values()) {
             val m = Match(arena = arena)
             val ai = CpuPilot(level, seed = 11)
+            val limit = if (level == AiLevel.CADET) 120.0 else 60.0
             var t = 0.0
-            while (t < 60.0 && m.outcome == Outcome.PLAYING) {
+            while (t < limit && m.outcome == Outcome.PLAYING) {
                 ai.control(m, m.alien)
                 m.step()
                 t += m.cfg.dt
@@ -223,33 +231,38 @@ class CpuPilotTest {
         }
         // Locked out with a perfect aim: no fire (and Match would refuse it anyway)
         var (m, ai) = setup()
-        m.alien.heading = ai.targetHeading
         m.alien.energy = m.cfg.energyMax * 0.9; m.alien.overheated = true
-        ai.control(m, m.alien)
-        assertFalse("never fires while locked out", m.alien.controls.fire)
+        assertFalse("never fires while locked out", holdAim(m, ai, 0.0))
 
         // Full bar, aim a little off but inside its tolerance: fires
         setup().let { (mm, a) -> m = mm; ai = a }
-        val slightlyOff = AiLevel.PILOT.fireTolerance * 0.7
-        m.alien.heading = ai.targetHeading + slightlyOff
-        ai.control(m, m.alien)
-        assertTrue("fires on a decent aim with energy to spare", m.alien.controls.fire)
+        val slightlyOff = Config().aiPilot.fireTolerance * 0.7
+        assertTrue("fires on a decent aim with energy to spare (after its reaction time)", holdAim(m, ai, slightlyOff))
 
         // Same aim, but this shot would lock it out: holds it
         setup().let { (mm, a) -> m = mm; ai = a }
         m.alien.energy = m.cfg.shotEnergy * 1.5
         assertTrue(m.lastShot(m.alien))
-        m.alien.heading = ai.targetHeading + slightlyOff
-        ai.control(m, m.alien)
-        assertFalse("saves its last shot", m.alien.controls.fire)
+        assertFalse("saves its last shot", holdAim(m, ai, slightlyOff))
         // ...and takes it with a near-perfect aim
-        m.alien.heading = ai.targetHeading
-        ai.control(m, m.alien)
-        assertTrue("last shot on a near-certain aim", m.alien.controls.fire)
+        assertTrue("last shot on a near-certain aim", holdAim(m, ai, 0.0))
+    }
+
+    /** Holds the CPU's nose [offset] off its aim for up to [seconds] (no physics): did it fire? */
+    private fun holdAim(m: Match, ai: CpuPilot, offset: Double, seconds: Double = 0.6): Boolean {
+        var t = 0.0
+        while (t < seconds) {
+            m.alien.heading = ai.targetHeading + offset
+            ai.control(m, m.alien)
+            if (m.alien.controls.fire) return true
+            t += m.cfg.dt
+        }
+        return false
     }
 
     @Test
-    fun cadetSpendsFreely() {
+    fun cadetSpendsLazily() {
+        // Easy (playtest 0.6.0): with energy for only 1.5 shots it holds fire, even lined up and with no lockout
         val m = Match()
         val v = m.physics.circularSpeed(350.0)
         put(m, m.alien, m.cfg.cx - 150, m.cfg.cy - 350, v, 0.0, 0.0)
@@ -257,9 +270,53 @@ class CpuPilotTest {
         val ai = CpuPilot(AiLevel.CADET, seed = 5)
         ai.control(m, m.alien)
         m.alien.energy = m.cfg.shotEnergy * 1.5
-        m.alien.heading = ai.targetHeading + AiLevel.CADET.fireTolerance * 0.7
-        ai.control(m, m.alien)
-        assertTrue("no energy management at Cadet level", m.alien.controls.fire)
+        assertFalse("Easy keeps a reserve", holdAim(m, ai, 0.0, 2.0))
+    }
+
+    /** A 60 s duel against a passive player (no input, hull topped up so the duel lasts): CPU shots and hits. */
+    private fun passiveDuel(level: AiLevel, arena: Arena, seed: Long): Pair<Int, Int> {
+        val m = Match(arena = arena)
+        val ai = CpuPilot(level, seed)
+        var shots = 0
+        var hits = 0
+        var t = 0.0
+        while (t < 60.0) {
+            m.human.hull = m.cfg.hull
+            ai.control(m, m.alien)
+            m.step()
+            for (i in 0 until m.events.count) {
+                if (m.events.type[i] == EventType.FIRE && m.events.side[i] == Side.ALIEN) shots++
+                if (m.events.type[i] == EventType.HIT && m.events.side[i] == Side.HUMAN) hits++
+            }
+            if (!m.alien.alive) break
+            t += m.cfg.dt
+        }
+        return shots to hits
+    }
+
+    @Test
+    fun easyIsBeginnerFriendlyAndHardStaysSharp() {
+        // Playtest 0.6.0: Easy fired too fast and aimed too well. Measured per minute over every arena and
+        // a few seeds against a player who does nothing
+        val per = HashMap<AiLevel, Pair<Double, Double>>()
+        for (level in AiLevel.values()) {
+            var shots = 0; var hits = 0; var runs = 0
+            for (arena in Arenas.all()) for (seed in 1L..3L) {
+                val (s, h) = passiveDuel(level, arena, seed); shots += s; hits += h; runs++
+            }
+            per[level] = shots.toDouble() / runs to hits.toDouble() / runs
+            println("$level: ${"%.1f".format(shots.toDouble() / runs)} shots/min, ${"%.1f".format(hits.toDouble() / runs)} hits/min, hit rate ${"%.2f".format(hits.toDouble() / shots.coerceAtLeast(1))}")
+        }
+        val (easyShots, easyHits) = per.getValue(AiLevel.CADET)
+        val normalHits = per.getValue(AiLevel.PILOT).second
+        val (hardShots, hardHits) = per.getValue(AiLevel.ACE)
+        assertTrue("Easy fires at most ${EASY_MAX_SHOTS} shots/min (got $easyShots)", easyShots <= EASY_MAX_SHOTS)
+        assertTrue("Easy lands at most ${EASY_MAX_HITS} hits/min (got $easyHits)", easyHits <= EASY_MAX_HITS)
+        assertTrue("Easy hit rate at most $EASY_MAX_RATE", easyHits / easyShots.coerceAtLeast(1.0) <= EASY_MAX_RATE)
+        assertTrue("Easy still fights (got $easyShots shots/min)", easyShots >= 3)
+        assertTrue("Normal sits between Easy and Hard", normalHits > easyHits && normalHits < hardHits)
+        assertTrue("Hard fires more than Easy", hardShots > easyShots)
+        assertTrue("Hard hits more than Easy", hardHits > easyHits * 2)
     }
 
     @Test
