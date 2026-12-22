@@ -1,0 +1,115 @@
+package com.lillywhite.gravityrun.game
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.media.SoundPool
+import com.lillywhite.gravityrun.core.AiLevel
+import com.lillywhite.gravityrun.core.Arenas
+import com.lillywhite.gravityrun.core.Outcome
+import com.lillywhite.gravityrun.core.Sfx
+import com.lillywhite.gravityrun.core.WeaponKind
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/**
+ * v0.8.0 crashed on Jason's phone. Root cause: SoundBank's per-sound volume table still had M2's 7 entries,
+ * so the first weapon sound (GLUE, SEEKER, BEAM, BURST, DUD) threw ArrayIndexOutOfBounds on the game thread.
+ * These tests drive the real SoundBank (SoundPool shadowed, every sample marked loaded) and the real renderer
+ * through the whole flow, so a crash anywhere on that path fails here instead of on a phone.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w800dp-h360dp-land-xxhdpi")
+class CrashSmokeTest {
+    private val ctx = RuntimeEnvironment.getApplication()
+
+    /** The real SoundBank with every sample reported loaded, as on a phone a moment after start-up. */
+    private fun loadedBank(): SoundBank {
+        val bank = SoundBank(ctx)
+        val pool = SoundBank::class.java.getDeclaredField("pool").apply { isAccessible = true }.get(bank) as SoundPool
+        File(ctx.cacheDir, "sfx").listFiles()!!.forEach { shadowOf(pool).notifyPathLoaded(it.path, true) }
+        return bank
+    }
+
+    @Test
+    fun theRealSoundBankPlaysEverySound() {
+        // Regression: threw ArrayIndexOutOfBounds for GLUE and every sound after it
+        val bank = loadedBank()
+        for (s in Sfx.values()) {
+            assertTrue("$s has a mix volume", s.volume > 0f && s.volume <= 1f)
+            if (s.loops) { bank.thrust(true); bank.thrust(false) } else bank.play(s)
+        }
+        bank.release()
+    }
+
+    @Test
+    fun aWholeGameWithEveryWeaponRunsAndDrawsWithoutCrashing() {
+        // Title > pick > round 1 > result > pick > round 2 > result, for each special, with sound on through
+        // the real SoundBank, random thumbs on all five buttons (both weapons), a pause, and frames drawn
+        val w = 2400
+        val h = 1080
+        val bank = loadedBank()
+        val renderer = Renderer(ctx)
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val rng = java.util.Random(81)
+        for (k in WeaponKind.PICKABLE) {
+            val input = TouchControls().apply { layout(w, h) }
+            val s = GameSession(Settings(level = AiLevel.ACE), seed = 9, arenas = Arenas.all()).apply {
+                layout = MenuLayout(w, h, ctx.resources.displayMetrics.density)
+                sfx = bank
+            }
+            val lay = s.layout!!
+            var ticks = 0
+            fun tick() { s.tick(input); if (++ticks % 12 == 0) renderer.render(canvas, s, w, h, input) }
+            fun tap(r: FloatArray) { input.tap((r[0] + r[2]) / 2, (r[1] + r[3]) / 2); tick() }
+            repeat(60) { tick() }
+            tap(lay.fly); repeat(30) { tick() }
+            assertEquals(Screen.PICK, s.screen)
+            for (round in 1..2) {
+                tap(lay.cards[WeaponKind.PICKABLE.indexOf(k)]); tick()
+                tap(lay.lockIn)
+                assertEquals("$k round $round", Screen.PLAYING, s.screen)
+                var t = 0.0
+                var paused = false
+                while (!s.resultShowing() && t < 150.0) {
+                    if (ticks % 30 == 0) for (b in TouchControls.Button.values()) input.setKey(b, rng.nextInt(3) == 0)
+                    if (!paused && t > 3.0) { paused = true; s.requestBack(); repeat(20) { tick() }; s.requestBack() }
+                    tick(); t += s.match.cfg.dt
+                }
+                for (b in TouchControls.Button.values()) input.setKey(b, false)
+                assertTrue("$k round $round reaches its result (outcome ${s.match.outcome})", s.resultShowing())
+                assertTrue(s.match.outcome != Outcome.PLAYING)
+                repeat(10) { tick() }
+                input.tap(w / 2f, h / 2f); tick() // tap to fly again
+                assertEquals(Screen.PICK, s.screen)
+            }
+        }
+        bank.release()
+    }
+
+    @Test
+    fun aCrashLeavesAReportThatCanBeSentAndCleared() {
+        CrashReports.clear(ctx)
+        assertNull(CrashReports.pending(ctx))
+        val boom = try { intArrayOf(1, 2)[listOf(5).first()] } catch (e: ArrayIndexOutOfBoundsException) { e }
+        CrashReports.write(ctx, boom as Throwable, "starship-salamis-loop")
+        val report = CrashReports.pending(ctx)!!
+        assertTrue(report.startsWith("Starship Salamis crash report"))
+        assertTrue("names the error", "ArrayIndexOutOfBoundsException" in report)
+        assertTrue("has the stack trace", "at com.lillywhite.gravityrun.game.CrashSmokeTest" in report)
+        assertTrue("names the thread", "thread: starship-salamis-loop" in report)
+        assertTrue("app version", "app: " in report)
+        CrashReports.clear(ctx)
+        assertNull(CrashReports.pending(ctx))
+    }
+}

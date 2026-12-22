@@ -43,8 +43,7 @@ class SoundBank(context: Context) : SfxSink {
 
     override fun play(s: Sfx) {
         if (!loaded[s.ordinal]) return
-        val vol = VOLUME[s.ordinal]
-        pool.play(ids[s.ordinal], vol, vol, 1, 0, 1f)
+        pool.play(ids[s.ordinal], s.volume, s.volume, 1, 0, 1f)
     }
 
     override fun thrust(on: Boolean) {
@@ -53,7 +52,8 @@ class SoundBank(context: Context) : SfxSink {
         val i = Sfx.THRUST.ordinal
         if (on) {
             if (!loaded[i]) { thrustOn = false; return }
-            thrustStream = if (thrustStream == 0) pool.play(ids[i], 0.5f, 0.5f, 0, -1, 1f).also { if (it == 0) thrustOn = false }
+            val v = Sfx.THRUST.volume
+            thrustStream = if (thrustStream == 0) pool.play(ids[i], v, v, 0, -1, 1f).also { if (it == 0) thrustOn = false }
             else { pool.resume(thrustStream); thrustStream }
         } else if (thrustStream != 0) {
             pool.pause(thrustStream)
@@ -67,7 +67,5 @@ class SoundBank(context: Context) : SfxSink {
 
     companion object {
         const val SYNTH_VERSION = 1
-        /** Mix levels per Sfx (in enum order). */
-        private val VOLUME = floatArrayOf(0.55f, 0.6f, 0.8f, 1f, 0.35f, 0.5f, 0.5f)
     }
 }

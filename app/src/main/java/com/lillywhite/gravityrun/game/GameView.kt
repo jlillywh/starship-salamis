@@ -19,6 +19,9 @@ class GameView(context: Context, settings: Settings, arenas: List<Arena>) :
     private val renderer = Renderer(context)
     private val sounds = SoundBank(context)
 
+    /** Called on the UI thread if the game loop crashed (its report is already saved). */
+    var onCrash: (() -> Unit)? = null
+
     @Volatile private var running = false
     private var thread: Thread? = null
     private var surfaceReady = false
@@ -66,6 +69,18 @@ class GameView(context: Context, settings: Settings, arenas: List<Arena>) :
     }
 
     override fun run() {
+        try {
+            loop()
+        } catch (e: Throwable) {
+            // Crash guard: save the report and let the activity show "Something went wrong" instead of
+            // the app vanishing
+            running = false
+            CrashReports.write(context, e, Thread.currentThread().name)
+            post { onCrash?.invoke() }
+        }
+    }
+
+    private fun loop() {
         var last = System.nanoTime()
         var acc = 0.0
         val dt = session.match.cfg.dt

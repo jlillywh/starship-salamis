@@ -1,6 +1,10 @@
 package com.lillywhite.gravityrun.game
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import com.lillywhite.gravityrun.R
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
@@ -20,14 +24,51 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CrashReports.install(this)
         view = GameView(this, loadSettings(), loadArenas())
+        view.onCrash = { showCrashReport(restart = true) }
         setContentView(view)
+        // Crashed last time (on any thread)? Offer the report now
+        if (CrashReports.pending(this) != null) view.post { showCrashReport(restart = false) }
         if (Build.VERSION.SDK_INT >= 33) {
             // Predictive back (API 33+; required from target 36): back pauses/resumes, and leaves from the title
             backCallback = OnBackInvokedCallback { onBack() }.also {
                 onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, it)
             }
         }
+    }
+
+    private var crashDialog: AlertDialog? = null
+
+    /**
+     * "Something went wrong" with a Send report button (Android's share sheet: mail, chat, notes...). After a
+     * crash in the running game the activity restarts cleanly once the dialog is closed.
+     */
+    private fun showCrashReport(restart: Boolean) {
+        if (isFinishing || crashDialog?.isShowing == true) return
+        val report = CrashReports.pending(this) ?: return
+        crashDialog = AlertDialog.Builder(this)
+            .setTitle(R.string.crash_title)
+            .setMessage(R.string.crash_message)
+            .setCancelable(false)
+            .setPositiveButton(R.string.crash_send) { _, _ ->
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_SUBJECT, getString(R.string.crash_subject))
+                    putExtra(Intent.EXTRA_TEXT, report)
+                }
+                try {
+                    startActivity(Intent.createChooser(send, getString(R.string.crash_send)))
+                } catch (_: ActivityNotFoundException) {
+                }
+                CrashReports.clear(this)
+                if (restart) recreate()
+            }
+            .setNegativeButton(R.string.crash_close) { _, _ ->
+                CrashReports.clear(this)
+                if (restart) recreate()
+            }
+            .show()
     }
 
     private fun onBack() {

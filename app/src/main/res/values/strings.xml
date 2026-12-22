@@ -23,6 +23,11 @@
     <!-- Shown next to the player's weapon-energy bar while the blaster is locked out -->
     <string name="hud_recharging">RECHARGING</string>
     <string name="hud_empty">EMPTY</string>
+    <string name="crash_title">Something went wrong</string>
+    <string name="crash_message">Starship Salamis hit an error. Please send the report so it can be fixed. It holds only the error details, the app and Android versions and the phone model.</string>
+    <string name="crash_send">Send report</string>
+    <string name="crash_close">Close</string>
+    <string name="crash_subject">Starship Salamis crash report</string>
     <string name="pick_ammo">%1$d SHOTS PER ROUND, NO RELOAD.</string>
     <string name="hud_special_hint">TAP: %1$s · %2$d SHOTS</string>
     <string name="hud_fire_hint">HOLD: BLASTER</string>

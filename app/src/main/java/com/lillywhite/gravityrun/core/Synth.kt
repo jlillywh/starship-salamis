@@ -6,14 +6,18 @@ import kotlin.math.exp
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** The game's sounds, all synthesized at start-up (original, no sample files). */
-enum class Sfx(val loops: Boolean = false) {
-    FIRE_HUMAN, FIRE_ALIEN, HIT, EXPLODE, FIZZ, CLICK, READY,
+/**
+ * The game's sounds, all synthesized at start-up (original, no sample files), each with its mix [volume].
+ * The volume lives here, not in a separate table: a table sized for M2's 7 sounds crashed the game on the
+ * first weapon sound added later (v0.7.0-0.8.0, ArrayIndexOutOfBounds in SoundBank.play).
+ */
+enum class Sfx(val volume: Float, val loops: Boolean = false) {
+    FIRE_HUMAN(0.55f), FIRE_ALIEN(0.6f), HIT(0.8f), EXPLODE(1f), FIZZ(0.35f), CLICK(0.5f), READY(0.5f),
     /** M3 weapons (shared by both sides). */
-    GLUE, SEEKER, BEAM, BURST,
-    /** FIRE pressed but it can't fire (recharging, or every shot already out). */
-    DUD,
-    THRUST(loops = true),
+    GLUE(0.6f), SEEKER(0.6f), BEAM(0.6f), BURST(0.7f),
+    /** FIRE or SPECIAL pressed but it can't fire (recharging, clip empty, or every shot already out). */
+    DUD(0.45f),
+    THRUST(0.5f, loops = true),
 }
 
 /** Deterministic little synthesizer: 16-bit mono PCM at [RATE] Hz, plus a WAV wrapper for SoundPool. */
