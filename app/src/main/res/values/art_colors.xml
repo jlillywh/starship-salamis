@@ -65,4 +65,19 @@
     <color name="menu_button_text">#FFF4ECD8</color>
     <color name="menu_button_text_selected">#FF15101F</color>
     <color name="pause_icon">#CCF4ECD8</color>
+    <!-- PLANETS (code-drawn; see ART_BIBLE "Planets") -->
+    <color name="planet_giant_1">#FFD9925A</color>
+    <color name="planet_giant_2">#FFA8583C</color>
+    <color name="planet_giant_3">#FFEBC58F</color>
+    <color name="planet_giant_ring">#FF8FA3A8</color>
+    <color name="planet_rock_1">#FF9C948A</color>
+    <color name="planet_rock_2">#FF6E675F</color>
+    <color name="planet_rock_3">#FFC9C2B6</color>
+    <color name="planet_ice_1">#FFD6E6E2</color>
+    <color name="planet_ice_2">#FF9DBAB8</color>
+    <color name="planet_ice_3">#FFF7FBFA</color>
+    <color name="planet_lava_1">#FF4A2C2C</color>
+    <color name="planet_lava_2">#FF2E1C1E</color>
+    <color name="planet_lava_3">#FFF2603A</color>
+    <color name="gravity_ring">#40CFD8FF</color>
 </resources>

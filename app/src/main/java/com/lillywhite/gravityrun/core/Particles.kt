@@ -114,7 +114,7 @@ class Particles(private val cfg: Config, seed: Long = 1937L) {
                 EventType.DEATH ->
                     if (side == Side.HUMAN) humanExplosion(e.x[i], e.y[i], ship.vx, ship.vy)
                     else alienExplosion(e.x[i], e.y[i], ship.vx, ship.vy)
-                EventType.STAR_FIZZ -> fizz(e.x[i], e.y[i])
+                EventType.ABSORBED -> fizz(e.x[i], e.y[i])
                 EventType.RAM -> spawn(ParticleKind.SPARK, 10, e.x[i], e.y[i], 0.0, 0.0, 150f, 300f, 0.3f, 0.3f, 6f, 10f)
                 EventType.FIRE -> {}
             }

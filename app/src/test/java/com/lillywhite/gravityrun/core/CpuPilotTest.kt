@@ -79,11 +79,70 @@ class CpuPilotTest {
     }
 
     @Test
+    fun evadesTheMoonItIsAboutToHit() {
+        val a = Arenas.named("MOON FIELD")
+        val m = Match(arena = a)
+        val ai = CpuPilot(AiLevel.PILOT)
+        val moon = a.planets[2] // ice, top right
+        // Diving straight at the moon from 120 u above it
+        put(m, m.alien, moon.x, moon.y - 120, 0.0, 150.0, PI / 2)
+        ai.decide(m, m.alien, m.human)
+        assertEquals(AiMode.EVADE, ai.mode)
+        assertEquals("it knows which planet is the threat", 2, ai.threat)
+        // Heads away from the moon (upward, -y), not towards the sun
+        assertTrue("climbs away: ${ai.targetHeading}", kotlin.math.sin(ai.targetHeading) < -0.3)
+    }
+
+    /**
+     * A giant planet between the CPU (left) and a target (right, 110 u below the axis), 700 u apart: the
+     * straight line passes 55 u from the centre of the 90 u giant (blocked); a shot round its far side can reach.
+     */
+    private fun blockedShot(): Match {
+        val giant = Planet(800.0, 450.0, 90.0, 3.0e6, PlanetLook.GIANT)
+        val m = Match(arena = Arena("BLOCK", listOf(giant), SpawnSpec.At(1150.0, 560.0, 0.0, 0.0), SpawnSpec.At(450.0, 450.0, 0.0, 0.0)))
+        m.alien.heading = 0.0
+        return m
+    }
+
+    @Test
+    fun pilotHoldsFireWhenAPlanetIsInTheWay() {
+        val m = blockedShot()
+        val ai = CpuPilot(AiLevel.PILOT, seed = 1)
+        ai.decide(m, m.alien, m.human)
+        assertEquals(AiMode.ATTACK, ai.mode)
+        assertEquals(CpuPilot.BLOCKED, ai.predictedMiss, 0.0)
+        m.alien.heading = ai.targetHeading
+        ai.control(m, m.alien)
+        assertFalse("doesn't waste shots on the planet", m.alien.controls.fire)
+    }
+
+    @Test
+    fun aceBendsItsShotAroundThePlanet() {
+        val m = blockedShot()
+        val ai = CpuPilot(AiLevel.ACE, seed = 1)
+        ai.decide(m, m.alien, m.human)
+        assertEquals(AiMode.ATTACK, ai.mode)
+        val straight = kotlin.math.atan2(110.0, 700.0)
+        assertTrue("aims off the straight line (${ai.targetHeading} vs $straight)", abs(ai.targetHeading - straight) > 0.08)
+        assertTrue("predicts a hit (miss ${ai.predictedMiss})", ai.predictedMiss < m.cfg.shipRadius + m.cfg.shotRadius)
+        // Fire it for real: the shot curves round the giant and passes close to the target
+        m.alien.heading = ai.targetHeading
+        m.fire(m.alien)
+        val shot = m.shots.first { it.active }
+        var closest = Double.MAX_VALUE
+        repeat((3.0 / m.cfg.dt).toInt()) {
+            if (shot.active) closest = minOf(closest, kotlin.math.hypot(shot.x - m.human.x, shot.y - m.human.y))
+            m.step()
+        }
+        assertTrue("real shot passes within 1.5 hit radii (closest $closest)", closest < (m.cfg.shipRadius + m.cfg.shotRadius) * 1.5)
+    }
+
+    @Test
     fun cpuSurvivesAndScoresAgainstASittingDuck() {
         // Integration: the human never touches the controls; the CPU must not fall into the star
         // and should land hits within 60 s.
-        for (level in AiLevel.values()) {
-            val m = Match()
+        for (arena in Arenas.all()) for (level in AiLevel.values()) {
+            val m = Match(arena = arena)
             val ai = CpuPilot(level, seed = 11)
             var t = 0.0
             while (t < 60.0 && m.outcome == Outcome.PLAYING) {
@@ -91,14 +150,14 @@ class CpuPilotTest {
                 m.step()
                 t += m.cfg.dt
             }
-            assertTrue("$level stays alive", m.alien.alive)
-            assertTrue("$level hits the passive human (hull ${m.human.hull})", m.human.hull < m.cfg.hull)
+            assertTrue("$level stays alive in ${arena.name}", m.alien.alive)
+            assertTrue("$level hits the passive human in ${arena.name} (hull ${m.human.hull})", m.human.hull < m.cfg.hull || !m.human.alive)
         }
     }
 
     @Test
-    fun cpuVsCpuNeverBreaksTheSimulation() {
-        val m = Match()
+    fun cpuVsCpuNeverBreaksTheSimulation() = Arenas.all().forEach { arena ->
+        val m = Match(arena = arena)
         val a = CpuPilot(AiLevel.PILOT, seed = 1)
         val b = CpuPilot(AiLevel.PILOT, seed = 2)
         repeat((90.0 / m.cfg.dt).toInt()) {

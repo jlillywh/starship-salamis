@@ -1,7 +1,8 @@
 # Starship Salamis: art bible
 
-Version 1.2 (2026-12-21) · Owner: artist · Status: draft, pending Jason's review.
-Changelog: 1.2 adds the letterbox/arena rule (PM decision, artist agrees), tightens the alien pop
+Version 1.3 (2026-12-21) · Owner: artist · Status: draft, pending Jason's review.
+Changelog: 1.3 adds Planets (look ids sun / giant / rock / ice / lava) and the gravity ring cue.
+1.2 adds the letterbox/arena rule (PM decision, artist agrees), tightens the alien pop
 shape and the alien HUD pip shape after the M2 render check. 1.1 adds Effects and Screens (M2).
 1.0 first bible + ships.
 Colour values live in `app/src/main/res/values/art_colors.xml` (the code reads these; keep both in sync).
@@ -11,7 +12,7 @@ Colour values live in `app/src/main/res/values/art_colors.xml` (the code reads t
 2. Top-down view, ships drawn nose-right (+x), centred, inside a radius-28 circle of a 64x64 canvas.
 3. Big simple shapes: each ship must read at 40-50 px on a phone. Max ~8 shapes per ship, no tiny details.
 4. Humans = light, clean, symmetric, hard-edged. Aliens = mid-dark, organic, lopsided, soft-edged.
-5. Deep navy space, crisp starfield, one hot comic-book star in the middle. Everything is original.
+5. Deep navy space, crisp starfield, a hot comic-book star and/or big inked planets. Everything is original.
 
 ## Side A, HUMANS: theme "Sunward Patrol"
 - **Personality:** plucky, polished, optimistic; a cream rocket with a cobalt racing trim.
@@ -80,6 +81,53 @@ Colour values live in `app/src/main/res/values/art_colors.xml` (the code reads t
   gradient required (Canvas radial gradient is acceptable for the outer halo only). Core radius =
   kill radius (40 world units); glow rings out to ~1.8x. Optional slow pulse of the halo (+-5%).
 - **Starfield:** static, random seeded; no stars drawn over the star's glow.
+
+## Planets (world objects, all code-drawn with plain Canvas)
+Planets are scenery that can kill: they must never read as a ship or a shot. No cream/cobalt, no
+violet/acid as a dominant colour; every planet is an inked disc with NO eye, NO fins, NO glow wisps.
+Radius r = 25-100 u (about 30-120 px on a phone). Details are seeded per planet so they never flicker.
+- **Light:** one light for the whole arena, from the TOP-LEFT (direction (-1,-1)). Every planet except
+  `sun` gets the same shadow: clip to the disc, fill (disc minus a circle of radius 1.05r centred at
+  (-0.25r, -0.25r) from the planet centre) with `ink` at 35% alpha. Hard edge, no gradient.
+- **Outline:** `ink` stroke = clamp(0.06r, 2.5, 4) u, round joins, drawn LAST over all details.
+- **Draw order:** stars, gravity rings, planets (with giant ring back half under the disc), shots, ships.
+  The surface (crash) is the disc only; the giant's ring is decoration and never collides.
+- **Edges:** keep planets fully inside the arena in layout files; if one ever crosses an edge, it follows
+  the ship wrap rule (identical copy at the opposite edge).
+
+| look id | personality | palette (hex) |
+|---|---|---|
+| `sun` | the hot heart of the arena | existing star_core / star_mid / star_glow / star_glow_outer; no shadow, no outline change |
+| `giant` | slow, heavy, majestic | planet_giant_1 #D9925A ochre base, _2 #A8583C rust bands, _3 #EBC58F sand bands, ring #8FA3A8 slate |
+| `rock` | small, battered, stubborn | planet_rock_1 #9C948A grey base, _2 #6E675F crater floors, _3 #C9C2B6 crater rims |
+| `ice` | pale, cold, fragile | planet_ice_1 #D6E6E2 frost base, _2 #9DBAB8 cracks, _3 #F7FBFA polar caps |
+| `lava` | dark, angry, hot inside | planet_lava_1 #4A2C2C crust, _2 #2E1C1E dark plates, _3 #F2603A glowing cracks |
+
+- **`sun`:** unchanged (see Shared world palette). Kill radius = r; glow rings to ~1.8r.
+- **`giant`:** disc in _1. 5 horizontal bands clipped to the disc, tilted -15 degrees with the ring:
+  alternate _2 and _3, band heights 0.12-0.22r, uneven spacing (seeded) so it never looks like a flag.
+  Ring: ellipse 2.3r x 0.6r, tilted -15 degrees, stroke 0.14r in planet_giant_ring with a 1.5 u ink
+  edge each side. Draw the upper half before the disc and the lower half after it (it passes in front).
+  r < 50: 3 bands. The ring is the giant's signature; always draw it.
+- **`rock`:** disc in _1. Craters = 3 + floor(r / 20) circles, radius 0.12-0.28r (min 4 u), never
+  overlapping the centre of each other: each crater = _3 rim circle, then a _2 floor circle offset 15%
+  of its radius toward the light (lit rim shows lower-right). Craters may hang off the edge (clipped).
+- **`ice`:** disc in _1. Two polar caps (_3): the disc clipped above y = -0.6r and below y = +0.7r, with
+  a wavy lower/upper edge (3 shallow bumps). Cracks: 3 + floor(r / 30) jagged polylines in _2 (3-4
+  segments each, stroke max(1.5, 0.03r) u, straight segments, sharp angles) across the middle band.
+- **`lava`:** disc in _1. 3-5 irregular _2 plates (5-7 sided polygons, 0.3-0.5r). Glowing cracks in _3:
+  4 + floor(r / 25) jagged polylines, stroke max(2, 0.045r) u, drawn in the gaps between plates.
+  Optional slow crack pulse (alpha 75-100%, 1.5 s). Cracks get no ink; the disc outline does.
+- **Grayscale check:** sun = white, ice = very light, giant / rock = mid, lava = dark with bright
+  lines. Every planet sits well above space_bg in value. Planets are big round inked discs with
+  surface texture; ships are small; shots are tiny: size alone separates them.
+
+**Gravity ring cue** (`gravity_ring` #40CFD8FF, starfield blue at 25% alpha): one thin DOTTED circle
+per planet at the radius where its pull equals a ship's thrust (code computes it). Round dots, 2 u
+long with 8 u gaps (DashPathEffect + round cap), stroke 1.5 u. No fill, no label, no animation, not
+drawn for rings smaller than 1.15r. Drawn under planets, shots and ships; it may overlap other rings
+and fade under the letterbox clip like everything else. It is a hint, never a wall: it must stay
+fainter than the dimmest starfield dot cluster and never compete with shots.
 
 ## HUD and typography
 | name | hex | use |

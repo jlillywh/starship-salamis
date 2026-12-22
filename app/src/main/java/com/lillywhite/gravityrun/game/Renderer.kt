@@ -63,11 +63,20 @@ class Renderer(private val context: Context) {
 
     private val colStarfield = col(R.color.starfield)
     private val colStarfieldBright = col(R.color.starfield_bright)
-    private val colStarCore = col(R.color.star_core)
-    private val colStarMid = col(R.color.star_mid)
-    private val colStarGlow = col(R.color.star_glow)
-    private val colStarGlowOuter = col(R.color.star_glow_outer)
-    private val colKillRing = col(R.color.star_kill_ring)
+    private val planetColors = PlanetColors(
+        ink = col(R.color.ink),
+        sun = intArrayOf(col(R.color.star_core), col(R.color.star_mid), col(R.color.star_glow), col(R.color.star_glow_outer), col(R.color.star_kill_ring)),
+        giant = intArrayOf(col(R.color.planet_giant_1), col(R.color.planet_giant_2), col(R.color.planet_giant_3), col(R.color.planet_giant_ring)),
+        rock = intArrayOf(col(R.color.planet_rock_1), col(R.color.planet_rock_2), col(R.color.planet_rock_3)),
+        ice = intArrayOf(col(R.color.planet_ice_1), col(R.color.planet_ice_2), col(R.color.planet_ice_3)),
+        lava = intArrayOf(col(R.color.planet_lava_1), col(R.color.planet_lava_2), col(R.color.planet_lava_3)),
+        gravityRing = col(R.color.gravity_ring),
+    )
+    /** Planet drawing for the current arena, rebuilt only when the arena changes. */
+    private var planetArt: PlanetArt? = null
+    private val titleArena = str(R.string.title_arena)
+    private var arenaLabel = ""
+    private var arenaLabelFor: Any? = null
     private val colHumanShot = col(R.color.human_shot)
     private val colAlienShot = col(R.color.alien_shot)
     private val colAlienShotCore = col(R.color.alien_shot_core)
@@ -140,8 +149,6 @@ class Renderer(private val context: Context) {
             while (i < n) {
                 val x = rng.nextFloat() * cfg.width.toFloat()
                 val y = rng.nextFloat() * cfg.height.toFloat()
-                val dx = x - cfg.cx; val dy = y - cfg.cy
-                if (sqrt(dx * dx + dy * dy) < 120) continue // none over the star's glow
                 out[i * 2] = x; out[i * 2 + 1] = y; i++
             }
             return out
@@ -181,7 +188,9 @@ class Renderer(private val context: Context) {
         canvas.translate(ox + (s.shakeX * scale).toFloat(), oy + (s.shakeY * scale).toFloat())
         canvas.scale(scale, scale)
         drawStarfield(canvas)
-        drawStar(canvas, m)
+        val art = planetArt.let { if (it != null && it.arena === m.arena) it else PlanetArt(m.arena, m.physics, cfg.thrust, planetColors).also { a -> planetArt = a } }
+        art.drawRings(canvas)
+        art.draw(canvas, m.time)
         drawShots(canvas, m)
         drawShip(canvas, m, m.human, shipHuman)
         drawShip(canvas, m, m.alien, shipAlien)
@@ -219,20 +228,6 @@ class Renderer(private val context: Context) {
         starPaint.color = colStarfieldBright
         starPaint.strokeWidth = 3.2f
         c.drawPoints(starsBright, starPaint)
-    }
-
-    private fun drawStar(c: Canvas, m: Match) {
-        val x = m.cfg.cx.toFloat()
-        val y = m.cfg.cy.toFloat()
-        val k = m.cfg.starKillRadius.toFloat()
-        // Slow comic "pulse" on the outer glow
-        val pulse = 1f + 0.04f * sin(m.time * 2.0).toFloat()
-        fill.color = colStarGlowOuter; c.drawCircle(x, y, k * 2.4f * pulse, fill)
-        fill.color = colStarGlow; c.drawCircle(x, y, k * 1.7f, fill)
-        fill.color = colStarMid; c.drawCircle(x, y, k * 1.3f, fill)
-        fill.color = colStarCore; c.drawCircle(x, y, k, fill)
-        stroke.color = colKillRing; stroke.strokeWidth = 2.5f
-        c.drawCircle(x, y, k, stroke)
     }
 
     private fun drawShots(c: Canvas, m: Match) {
@@ -558,6 +553,9 @@ class Renderer(private val context: Context) {
         label(c, titleTagline, w / 2, lay.taglineY, h * 0.04f, colTagline)
         label(c, titleSkill, w / 2, lay.skillLabelY, h * 0.04f, colTagline)
         for (i in 0 until 3) pill(c, lay.levels[i], levelNames[i], s.settings.level == AiLevel.values()[i], big = false)
+        // Formatted only when the arena changes (no per-frame string building)
+        if (arenaLabelFor !== s.match.arena) { arenaLabel = String.format(titleArena, s.match.arena.name); arenaLabelFor = s.match.arena }
+        pill(c, lay.arena, arenaLabel, selected = false, big = false)
         pill(c, lay.fly, buttonFly, selected = true, big = true)
         soundToggle(c, lay.titleSoundX, lay.titleSoundY, lay.soundR, s.settings.sound)
     }

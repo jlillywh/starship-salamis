@@ -1,7 +1,8 @@
 package com.lillywhite.gravityrun.core
 
 /** Things that happened during one [Match.step], for effects and sound. */
-enum class EventType { FIRE, HIT, DEATH, STAR_FIZZ, RAM }
+/** ABSORBED: a shot hit a planet's surface. */
+enum class EventType { FIRE, HIT, DEATH, ABSORBED, RAM }
 
 /** A fixed-size, allocation-free list of this step's events (cleared at the start of every step). */
 class Events(capacity: Int = 64) {

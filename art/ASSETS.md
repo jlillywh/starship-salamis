@@ -10,6 +10,8 @@ Every in-game asset must be listed here. Status: draft / done (artist) / verifie
 | Human shot | code-drawn (Canvas): capsule ~6x2.5 world units, human_shot fill, ink outline, oriented along velocity | ~12x5 px | 1 | Human / Sunward Patrol | verified (title attract render) |
 | Alien shot | code-drawn (Canvas): circle r~3.5 world units, alien_shot fill, alien_shot_core dot, ink outline | ~10 px | 1 | Alien / The Murk Bloom | verified (latest.png) |
 | Thrust flames | code-drawn: flickering triangle behind nozzle, *_flame + *_flame_core | ~10-16 px | code-animated | per side | verified (human, latest.png); alien wisps not yet seen in a render |
+| Planets: giant / rock / ice / lava | code-drawn: inked disc + clipped bands / craters / caps + cracks / plates + glowing cracks, shared top-left shadow, giant ring; planet_* colours | r 25-100 u (~30-120 px) | 1 (lava optional crack pulse) | shared world | spec (bible 1.3 Planets) |
+| Gravity ring cue | code-drawn: dotted circle at pull = thrust radius, gravity_ring, 1.5 u stroke, 2 u dots / 8 u gaps | per planet | 1 | shared world | spec |
 | Central star | code-drawn: concentric rings star_core / star_mid / star_glow / star_glow_outer | kill radius 40 u, glow ~72 u | 1 (optional pulse) | shared world | verified; outer halo reads muddy brown on navy (low priority, see report) |
 | Starfield | code-drawn: seeded dots, starfield / starfield_bright | 1-3 px | 1 | shared world | verified |
 | HUD + touch buttons | code-drawn: hud_* and button_* colours, sans-serif-condensed bold | per layout | 1 | shared UI | DRIFT: alien pips are squares (bible: round dots); human pips cross the arena rim on 20:9 |

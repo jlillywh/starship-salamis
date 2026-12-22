@@ -9,7 +9,10 @@ import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
+import android.util.Log
 import com.lillywhite.gravityrun.core.AiLevel
+import com.lillywhite.gravityrun.core.Arena
+import com.lillywhite.gravityrun.core.ArenaFile
 
 class MainActivity : Activity() {
     private lateinit var view: GameView
@@ -17,7 +20,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        view = GameView(this, loadSettings())
+        view = GameView(this, loadSettings(), loadArenas())
         setContentView(view)
         if (Build.VERSION.SDK_INT >= 33) {
             // Predictive back (API 33+; required from target 36): back pauses/resumes, and leaves from the title
@@ -49,10 +52,25 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
+    /** Every assets/arenas/\*.arena file in name order; a broken file is skipped (and logged), never fatal. */
+    private fun loadArenas(): List<Arena> {
+        val names = assets.list("arenas")?.filter { it.endsWith(".arena") }?.sorted().orEmpty()
+        val arenas = names.mapNotNull { name ->
+            try {
+                ArenaFile.parse(assets.open("arenas/$name").bufferedReader().use { it.readText() })
+            } catch (e: IllegalArgumentException) {
+                Log.w("StarshipSalamis", "skipping arena $name: ${e.message}")
+                null
+            }
+        }
+        return arenas.ifEmpty { listOf(Arena.classic()) }
+    }
+
     private fun loadSettings(): Settings {
         val p = getSharedPreferences(PREFS, MODE_PRIVATE)
         val level = AiLevel.values().firstOrNull { it.name == p.getString(KEY_LEVEL, null) } ?: AiLevel.PILOT
-        return Settings(level = level, sound = p.getBoolean(KEY_SOUND, true), reduceMotion = p.getBoolean(KEY_REDUCE_MOTION, false))
+        return Settings(level = level, sound = p.getBoolean(KEY_SOUND, true),
+            reduceMotion = p.getBoolean(KEY_REDUCE_MOTION, false), arena = p.getInt(KEY_ARENA, 0))
     }
 
     private fun saveSettings() {
@@ -61,6 +79,7 @@ class MainActivity : Activity() {
             .putString(KEY_LEVEL, s.level.name)
             .putBoolean(KEY_SOUND, s.sound)
             .putBoolean(KEY_REDUCE_MOTION, s.reduceMotion)
+            .putInt(KEY_ARENA, s.arena)
             .apply()
     }
 
@@ -117,5 +136,6 @@ class MainActivity : Activity() {
         private const val KEY_LEVEL = "cpu_level"
         private const val KEY_SOUND = "sound"
         private const val KEY_REDUCE_MOTION = "reduce_motion"
+        private const val KEY_ARENA = "arena"
     }
 }

@@ -1,0 +1,10 @@
+# Starship Salamis arena: a small sun ringed by four moons.
+# Lots of curved shots; every moon is a place to hide or a trap.
+name MOON FIELD
+planet sun    800   450   34      5.0e6
+planet rock   380   210   28      1.0e6
+planet ice    1220  210   32      1.2e6
+planet lava   380   690   36      1.4e6
+planet rock   1220  690   25      0.9e6
+human orbit 0 210 180
+alien orbit 0 210 0

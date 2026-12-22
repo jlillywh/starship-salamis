@@ -17,6 +17,7 @@
     <string name="level_pilot">PILOT</string>
     <string name="level_ace">ACE</string>
     <string name="button_fly">FLY!</string>
+    <string name="title_arena">ARENA: %1$s</string>
     <string name="pause_header">PAUSED</string>
     <string name="pause_resume">RESUME</string>
     <string name="pause_quit">QUIT TO TITLE</string>

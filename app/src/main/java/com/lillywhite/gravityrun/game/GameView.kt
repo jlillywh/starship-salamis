@@ -6,13 +6,15 @@ import android.os.Build
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
+import com.lillywhite.gravityrun.core.Arena
 
 /**
  * The game surface: a render thread paced by the display (vsync on unlockCanvasAndPost) that runs the
  * session at a fixed 120 Hz physics step, whatever the frame rate.
  */
-class GameView(context: Context, settings: Settings) : SurfaceView(context), SurfaceHolder.Callback, Runnable {
-    val session = GameSession(settings)
+class GameView(context: Context, settings: Settings, arenas: List<Arena>) :
+    SurfaceView(context), SurfaceHolder.Callback, Runnable {
+    val session = GameSession(settings, arenas = arenas)
     val controls = TouchControls()
     private val renderer = Renderer(context)
     private val sounds = SoundBank(context)

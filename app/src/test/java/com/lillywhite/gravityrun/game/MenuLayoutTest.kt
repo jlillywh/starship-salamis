@@ -17,6 +17,7 @@ class MenuLayoutTest {
     fun everyTitleControlIsHitAtItsCentre() {
         for (i in 0 until 3) assertEquals(MenuHit.values()[i], lay.hitTitle(cx(lay.levels[i]), cy(lay.levels[i])))
         assertEquals(MenuHit.FLY, lay.hitTitle(cx(lay.fly), cy(lay.fly)))
+        assertEquals(MenuHit.ARENA, lay.hitTitle(cx(lay.arena), cy(lay.arena)))
         assertEquals(MenuHit.SOUND, lay.hitTitle(lay.titleSoundX, lay.titleSoundY))
         assertNull("the title lettering is not a button", lay.hitTitle(1200f, lay.titleY))
     }
@@ -24,9 +25,9 @@ class MenuLayoutTest {
     @Test
     fun pickerPillsSitInARowWithoutOverlapAboveFly() {
         for (i in 0 until 2) assertTrue(lay.levels[i][2] < lay.levels[i + 1][0])
-        assertTrue(lay.levels[0][3] < lay.fly[1])
+        assertTrue("skill row, then arena, then FLY!", lay.levels[0][3] < lay.arena[1] && lay.arena[3] < lay.fly[1])
         assertTrue(lay.taglineY < lay.skillLabelY && lay.skillLabelY < lay.levels[0][1])
-        for (r in lay.levels + arrayOf(lay.fly, lay.panel)) {
+        for (r in lay.levels + arrayOf(lay.arena, lay.fly, lay.panel)) {
             assertTrue(r[0] >= 0 && r[2] <= 2400 && r[1] >= 0 && r[3] <= 1080)
         }
     }

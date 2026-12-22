@@ -13,21 +13,26 @@ enum class AiLevel(
     val fireTolerance: Double,
     /** How far ahead (seconds) it checks its own path for the star. */
     val lookAhead: Double,
-    /** Danger distance from the star's centre, as a multiple of the kill radius. */
+    /** Danger: its coasting path passes closer than this to any planet's surface (world units). */
     val caution: Double,
     /** Aim noise (radians, +/-) added to each decision. */
     val aimNoise: Double,
+    /** Simulates its shot first and holds fire if a planet is in the way. */
+    val checksLineOfFire: Boolean,
+    /** Searches nearby headings for a shot that curves around planets onto the target. */
+    val bendsShots: Boolean,
 ) {
-    CADET(0.35, 0.20, 0.9, 2.2, 0.25),
-    PILOT(0.15, 0.10, 1.4, 2.6, 0.08),
-    ACE(0.05, 0.05, 1.8, 2.8, 0.02),
+    CADET(0.35, 0.20, 1.2, 48.0, 0.25, checksLineOfFire = false, bendsShots = false),
+    PILOT(0.15, 0.10, 1.4, 64.0, 0.08, checksLineOfFire = true, bendsShots = false),
+    ACE(0.05, 0.05, 1.8, 72.0, 0.02, checksLineOfFire = true, bendsShots = true),
 }
 
 enum class AiMode { EVADE, ATTACK, CRUISE }
 
 /**
  * The CPU pilot: a small rule-based brain. [decide] is deterministic for a given seed and state.
- * Priorities: 1 survive (don't fall into the star), 2 aim with lead and fire, 3 keep orbital speed.
+ * Priorities: 1 survive (don't crash into any planet), 2 aim with lead and fire (Pilot checks its line of
+ * fire, Ace bends shots around planets), 3 keep a healthy orbit around the planet pulling hardest.
  */
 class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
     private val rng = java.util.Random(seed)
@@ -39,6 +44,14 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
     private var wantThrust = false
     private var wantFire = false
     private val probe = Body()
+    private val shotProbe = Body()
+    private val foeProbe = Body()
+    /** Planet index the last evade was from (-1 if none): for tests and debugging. */
+    var threat = -1
+        private set
+    /** Predicted closest miss of the last simulated shot (world units). */
+    var predictedMiss = Double.MAX_VALUE
+        private set
 
     /** Forget past decisions (new round). */
     fun reset() { thinkTimer = 0.0; mode = AiMode.CRUISE; wantThrust = false; wantFire = false }
@@ -64,25 +77,20 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
     fun decide(match: Match, me: Ship, foe: Ship) {
         val cfg = match.cfg
         val ph = match.physics
-        val rx = me.x - cfg.cx
-        val ry = me.y - cfg.cy
-        val r = sqrt(rx * rx + ry * ry).coerceAtLeast(1e-6)
-        val outX = rx / r
-        val outY = ry / r
-        // Prograde direction around the star (same sense as the current angular momentum)
-        val lz = rx * me.vy - ry * me.vx
-        val sense = if (lz >= 0) 1.0 else -1.0
-        val proX = -outY * sense
-        val proY = outX * sense
+        val arena = match.arena
 
-        // 1. Survive: coast a probe along our path and see how close to the star it gets
-        if (minStarDistance(ph, me, level.lookAhead) < cfg.starKillRadius * level.caution) {
+        // 1. Survive: coast a probe along our path; if it skims a planet, climb away from that planet
+        val danger = closestApproach(ph, me, level.lookAhead)
+        if (danger < level.caution) {
             mode = AiMode.EVADE
+            val p = arena.planets[threat]
+            orbitFrame(ph, me, p)
             targetHeading = atan2(outY * 0.8 + proY, outX * 0.8 + proX)
             wantThrust = true
             wantFire = false
             return
         }
+        threat = -1
 
         // 2. Attack: lead the target in our own frame (shots inherit our velocity)
         if (foe.alive) {
@@ -94,41 +102,150 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
             val range = cfg.muzzleSpeed * cfg.shotLife * 0.6
             if (t != null && t * cfg.muzzleSpeed < range) {
                 mode = AiMode.ATTACK
-                val noise = (rng.nextDouble() * 2 - 1) * level.aimNoise
-                targetHeading = normalize(atan2(dy + dvy * t, dx + dvx * t) + noise)
+                var aim = atan2(dy + dvy * t, dx + dvx * t)
                 wantFire = true
-                // Keep enough speed for a stable orbit while attacking
-                wantThrust = speedOf(me) < ph.circularSpeed(r) * 0.75
+                if (level.bendsShots) {
+                    aim = bestBentShot(match, me, foe, aim)
+                    wantFire = predictedMiss < (cfg.shipRadius + cfg.shotRadius) * 1.5
+                } else if (level.checksLineOfFire) {
+                    predictedMiss = simulateShot(match, me, foe, aim)
+                    wantFire = predictedMiss != BLOCKED
+                }
+                val noise = (rng.nextDouble() * 2 - 1) * level.aimNoise
+                targetHeading = normalize(aim + noise)
+                // Keep enough speed for a stable orbit while attacking, but never thrust down into a planet:
+                // only when the aim doesn't point inward at the planet we're orbiting
+                val home = ph.dominantPlanet(me.x, me.y)
+                val r = orbitFrame(ph, me, arena.planets[home])
+                val inward = -(kotlin.math.cos(aim) * outX + kotlin.math.sin(aim) * outY)
+                wantThrust = speedOf(me) < ph.circularSpeed(r, home) * 0.75 && inward < 0.3
                 return
             }
         }
 
-        // 3. Cruise: hold a healthy orbit and close in
+        // 3. Cruise: hold a healthy orbit around whichever planet pulls hardest here
         mode = AiMode.CRUISE
         wantFire = false
-        val vc = ph.circularSpeed(r)
+        val home = ph.dominantPlanet(me.x, me.y)
+        val r = orbitFrame(ph, me, arena.planets[home])
+        val vc = ph.circularSpeed(r, home)
         val radialV = me.vx * outX + me.vy * outY
         targetHeading = if (radialV < -vc * 0.3) atan2(outY + proY, outX + proX) else atan2(proY, proX)
         wantThrust = speedOf(me) < vc * 0.95 || radialV < -vc * 0.3
     }
 
-    /** Closest approach to the star's centre over the next [horizon] s, coasting (no thrust). */
-    fun minStarDistance(ph: Physics, s: Ship, horizon: Double): Double {
+    // Orbit frame around one planet (set by [orbitFrame]): outward and prograde unit vectors
+    private var outX = 0.0
+    private var outY = 0.0
+    private var proX = 0.0
+    private var proY = 0.0
+
+    /** Sets the outward/prograde directions of [me] around [p]; returns the distance to its centre. */
+    private fun orbitFrame(ph: Physics, me: Ship, p: Planet): Double {
+        val rx = ph.wrapDx(p.x, me.x)
+        val ry = ph.wrapDy(p.y, me.y)
+        val r = sqrt(rx * rx + ry * ry).coerceAtLeast(1e-6)
+        outX = rx / r; outY = ry / r
+        // Prograde: the same sense as the current angular momentum around this planet
+        val sense = if (rx * me.vy - ry * me.vx >= 0) 1.0 else -1.0
+        proX = -outY * sense; proY = outX * sense
+        return r
+    }
+
+    /**
+     * Closest approach to any planet's surface over the next [horizon] s, coasting (no thrust).
+     * Sets [threat] to that planet.
+     */
+    fun closestApproach(ph: Physics, s: Ship, horizon: Double): Double {
         probe.x = s.x; probe.y = s.y; probe.vx = s.vx; probe.vy = s.vy
         ph.prime(probe)
         val dt = 1.0 / 30.0
-        var best = ph.distToStar(probe.x, probe.y)
+        var best = Double.MAX_VALUE
         var t = 0.0
-        while (t < horizon) {
+        while (true) {
+            for (i in ph.arena.planets.indices) {
+                val c = ph.distTo(i, probe.x, probe.y) - ph.arena.planets[i].radius
+                if (c < best) { best = c; threat = i }
+            }
+            if (t >= horizon) break
             ph.step(probe, dt)
-            val d = ph.distToStar(probe.x, probe.y)
-            if (d < best) best = d
             t += dt
         }
         return best
     }
 
+    /**
+     * Fires a pretend shot at [heading] and lets it and the foe coast under gravity. Returns the closest
+     * miss distance, or [BLOCKED] if a planet swallows the shot before it gets near the foe.
+     */
+    fun simulateShot(match: Match, me: Ship, foe: Ship, heading: Double): Double {
+        val cfg = match.cfg
+        val ph = match.physics
+        val hx = kotlin.math.cos(heading)
+        val hy = kotlin.math.sin(heading)
+        val muzzle = cfg.shipRadius + cfg.shotRadius + 1
+        shotProbe.x = me.x + hx * muzzle; shotProbe.y = me.y + hy * muzzle
+        shotProbe.vx = me.vx + hx * cfg.muzzleSpeed; shotProbe.vy = me.vy + hy * cfg.muzzleSpeed
+        ph.wrap(shotProbe)
+        foeProbe.x = foe.x; foeProbe.y = foe.y; foeProbe.vx = foe.vx; foeProbe.vy = foe.vy
+        ph.prime(foeProbe)
+        val dt = 1.0 / 30.0
+        var best = Double.MAX_VALUE
+        var t = 0.0
+        while (t < cfg.shotLife) {
+            ph.step(shotProbe, dt)
+            ph.step(foeProbe, dt)
+            t += dt
+            val dx = ph.wrapDx(shotProbe.x, foeProbe.x)
+            val dy = ph.wrapDy(shotProbe.y, foeProbe.y)
+            val d = sqrt(dx * dx + dy * dy)
+            if (d < best) best = d
+            if (ph.planetAt(shotProbe.x, shotProbe.y) >= 0) {
+                // Swallowed: only blocked if it never got close to the foe first
+                return if (best < (cfg.shipRadius + cfg.shotRadius) * 1.5) best else BLOCKED
+            }
+            // Getting further away for a while: the closest pass is behind us
+            if (d > best + 200) break
+        }
+        return best
+    }
+
+    /** Ace: tries headings around the straight lead and keeps the shot predicted to pass closest. */
+    private fun bestBentShot(match: Match, me: Ship, foe: Ship, lead: Double): Double {
+        var bestH = lead
+        var bestMiss = simulateShot(match, me, foe, lead)
+        for (k in 1..BEND_STEPS) {
+            for (sign in intArrayOf(-1, 1)) {
+                val h = lead + sign * k * BEND_SPAN / BEND_STEPS
+                val miss = simulateShot(match, me, foe, h)
+                if (miss < bestMiss) { bestMiss = miss; bestH = h }
+            }
+        }
+        // Refine around the best coarse heading: ternary search on the miss distance
+        val step = BEND_SPAN / BEND_STEPS
+        var lo = bestH - step
+        var hi = bestH + step
+        repeat(REFINE_ITERATIONS) {
+            val m1 = lo + (hi - lo) / 3
+            val m2 = hi - (hi - lo) / 3
+            if (simulateShot(match, me, foe, m1) < simulateShot(match, me, foe, m2)) hi = m2 else lo = m1
+        }
+        val h = (lo + hi) / 2
+        val miss = simulateShot(match, me, foe, h)
+        if (miss < bestMiss) { bestMiss = miss; bestH = h }
+        predictedMiss = bestMiss
+        return bestH
+    }
+
     companion object {
+        /** [simulateShot] result when a planet is in the way. */
+        const val BLOCKED = Double.MAX_VALUE
+        /** Ace's bent-shot search: headings up to +/- BEND_SPAN rad around the lead, in BEND_STEPS steps per side. */
+        const val BEND_SPAN = 0.6
+        const val BEND_STEPS = 6
+        /** Ternary-search rounds refining the best coarse heading (each narrows the window to 2/3). */
+        const val REFINE_ITERATIONS = 10
+
         /** Smallest t > 0 with |d + v t| = s t (straight-line lead), or null if the target can't be caught. */
         fun interceptTime(dx: Double, dy: Double, vx: Double, vy: Double, s: Double): Double? {
             val a = vx * vx + vy * vy - s * s

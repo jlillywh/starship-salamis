@@ -35,15 +35,32 @@ weird alien ship. Orbit, slingshot, and curve your shots around the star to land
 - The arena keeps 16:9; wider phones get ink side bars. Ships and shots crossing an edge are drawn on
   both sides.
 
-## Gravity model
-- Fixed physics step of 1/120 s (2 steps per 60 fps frame), independent of frame rate.
-- One point mass (the star) at the arena centre: `a = -GM * r / (|r|^2 + eps^2)^(3/2)` (softened Newton).
-- Integrator: leapfrog (kick-drift-kick), symplectic, so an unthrusted orbit keeps its energy to within a
-  few percent over many orbits (unit-tested).
-- Ships and shots use the same gravity. Shots inherit the ship's velocity plus a muzzle speed and live 3 s.
-- Arena: a fixed world (1600 x 900 units) mapped to the screen; ships and shots **wrap** at the edges.
-  Gravity uses the plain (unwrapped) offset to the star.
-- Star: kill radius 40 units. Ships inside it are destroyed; shots inside it are absorbed.
+## Gravity model (planets, multi-body)
+- Each arena holds 1-8 fixed planets. The scale is compressed: planets are big and close together
+  (radius 25-100 u in a 1600 x 900 world).
+- Every planet pulls ships **and** shots: `a_i = -GM_i * d / (|d|^2 + eps_i^2)^(3/2)`, softening
+  `eps_i = 0.5 * radius_i`, each planet's pull capped at 3000 u/s^2 so small dense planets stay playable.
+  The pulls add up. Closer = harder pull (inverse square outside the softening).
+- Offsets are wrap-aware (the nearest copy of each planet on the torus), so gravity is smooth across edges.
+- Fixed physics step of 1/120 s; leapfrog (kick-drift-kick, symplectic): an unthrusted orbit keeps its
+  energy over many orbits, with one planet or several (unit-tested).
+- Touching any planet's surface is a crash (ship destroyed); shots hitting a surface are absorbed.
+- Each planet shows a faint dotted **gravity ring** where its pull equals a ship's thrust: inside it you
+  can't simply thrust straight out; orbit or slingshot instead.
+- Arena edges wrap for ships, shots and effects.
+
+## Arenas
+Plain-text files in `app/src/main/assets/arenas/*.arena`, loaded in name order (format in `core/Arena.kt`):
+```
+name MOON FIELD
+planet <sun|giant|rock|ice|lava> <x> <y> <radius> <gm>
+human orbit <planet> <radius> <angle deg>      # or: human at <x> <y> <vx> <vy>
+alien orbit <planet> <radius> <angle deg>
+```
+The parser rejects unplayable layouts with a line number (planets out of the arena or closer than a 60 u
+gap, spawns inside or touching a planet). Shipped: **LONE STAR** (the original single star), **GIANT'S
+WAKE** (a ringed giant with a rock and an ice moon), **MOON FIELD** (a small sun and four moons). Pick
+on the title screen with the ARENA button; the choice is remembered.
 
 ## Ships
 - Hull 5. Shot damage 1. Fire cooldown 0.3 s. Up to 8 live shots per ship. Thrust 220 u/s^2, turn 3.6 rad/s.
@@ -52,20 +69,23 @@ weird alien ship. Orbit, slingshot, and curve your shots around the star to land
 
 ## CPU AI levels
 The AI is a pure function `decide(world, me, foe) -> (turn, thrust, fire)`, unit-tested.
-1. **Survive:** predict its own path ~1.5 s ahead; if it would pass inside the danger radius, turn to the
-   prograde/outward direction and thrust.
+1. **Survive:** coast its own path 1.2-1.8 s ahead; if it would pass too close to any planet's surface,
+   climb away from that planet (outward + prograde around it) and thrust.
 2. **Aim:** point at the lead-predicted foe position (straight-line lead, corrected by its own muzzle speed).
 3. **Fire:** when the aim error is under the level's tolerance and the cooldown is ready.
-4. **Cruise:** if slow or drifting inward, thrust to keep an orbit.
+4. **Cruise:** hold an orbit around whichever planet pulls hardest; never thrust down into a planet.
+- **Using planets:** Pilot simulates its shot and holds fire if a planet is in the way; Ace searches
+  headings and bends shots around planets onto the target.
 - Levels: **Cadet** (slow reactions, wide aim error, rarely fires), **Pilot** (default, milestone 1),
-  **Ace** (fast, tight aim, uses gravity-curved shot prediction). Same rules, different parameters.
+  **Ace** (fast, tight aim, bends shots around planets). Same rules, different parameters.
 
 ## Win condition
-Reduce the foe's hull to 0 or let it fall into the star. Both lost in the same step = draw.
+Reduce the foe's hull to 0 or let it crash into a planet. Both lost in the same step = draw.
 
 ## Milestones
 - **M1 playable:** one human ship vs one CPU alien, gravity well, curving shots, hits/damage, win/lose
   screen, restart, touch controls, unit tests (physics + AI), debug APK.
 - **M2 feel:** particles/explosions, sound, screen shake, title screen, AI level picker, pause.
-- **M3 content:** more ship pairs (one per side per bible), arenas (binary star, moons), best-of-3 rounds.
+- **Planets (CEO 2026-12-21):** multi-body gravity, planets with distinct looks, arena files, arena picker.
+- **M3 content:** more ship pairs (one per side per bible), more arenas (moving moons), best-of-3 rounds.
 - **M4 release prep:** store name, icon, Play listing, performance pass on a mid-range phone (CEO-gated).

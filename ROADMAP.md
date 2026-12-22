@@ -32,6 +32,11 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   Proof: 56/56 green, `assembleDebug` OK, previews refreshed (88d1c47).
 
 ## Active
+- **Planets & multi-body gravity** (CEO direction 2026-12-21, top priority; M2 leftovers resume after):
+  several planets per arena (different sizes, masses, looks), summed inverse-square gravity with softening
+  and a max-force cap, surface contact = crash, shots curve around planets, CPU avoids and uses planets
+  (curved shots), 2-3 hand-made arena layouts in a simple text format, arena picker on the title.
+  Artist: a distinct original look per planet type in the bible.
 - M1 on-device check: BLOCKED (no phone on adb; emulator can't run on this XPS: no KVM permission,
   AVD wants 16 GB RAM vs 7.8 GB). See Open CEO Questions.
 

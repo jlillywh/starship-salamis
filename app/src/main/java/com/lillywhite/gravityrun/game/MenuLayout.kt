@@ -1,7 +1,7 @@
 package com.lillywhite.gravityrun.game
 
 /** Every tappable thing on the menus and the pause button. */
-enum class MenuHit { LEVEL_0, LEVEL_1, LEVEL_2, FLY, SOUND, PAUSE, RESUME, QUIT }
+enum class MenuHit { LEVEL_0, LEVEL_1, LEVEL_2, ARENA, FLY, SOUND, PAUSE, RESUME, QUIT }
 
 /**
  * Screen-space layout of the title screen, pause button and pause panel (art bible "Screens").
@@ -14,10 +14,12 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, arenaAspec
 
     /** CADET, PILOT, ACE pills. */
     val levels = Array(3) { FloatArray(4) }
+    /** The arena button: tap to cycle through the arenas. */
+    val arena = FloatArray(4)
     val fly = FloatArray(4)
-    val titleY = h * 0.22f
-    val taglineY = h * 0.31f
-    val skillLabelY = h * 0.445f
+    val titleY = h * 0.19f
+    val taglineY = h * 0.27f
+    val skillLabelY = h * 0.37f
 
     /** Sound toggle: on the title screen (top right) and inside the pause panel. */
     val soundR = dp(24f)
@@ -41,15 +43,16 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, arenaAspec
 
     init {
         val pw = w * 0.18f
-        val ph = h * 0.11f
+        val ph = h * 0.10f
         val gap = w * 0.03f
         val left = (w - 3 * pw - 2 * gap) / 2
-        val cy = h * 0.55f
+        val cy = h * 0.46f
         for (i in 0 until 3) {
             val l = left + i * (pw + gap)
             levels[i][0] = l; levels[i][1] = cy - ph / 2; levels[i][2] = l + pw; levels[i][3] = cy + ph / 2
         }
-        set(fly, w / 2, h * 0.78f, w * 0.26f, h * 0.15f)
+        set(arena, w / 2, h * 0.615f, w * 0.40f, h * 0.10f)
+        set(fly, w / 2, h * 0.80f, w * 0.26f, h * 0.14f)
         set(panel, w / 2, h / 2, w * 0.44f, h * 0.62f)
         panelHeaderY = panel[1] + h * 0.15f
         set(resume, w / 2, h * 0.5f, w * 0.30f, h * 0.11f)
@@ -79,6 +82,7 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, arenaAspec
 
     fun hitTitle(x: Float, y: Float): MenuHit? {
         for (i in 0 until 3) if (inRect(levels[i], x, y)) return MenuHit.values()[i]
+        if (inRect(arena, x, y)) return MenuHit.ARENA
         if (inRect(fly, x, y)) return MenuHit.FLY
         if (inCircle(titleSoundX, titleSoundY, soundR, x, y)) return MenuHit.SOUND
         return null

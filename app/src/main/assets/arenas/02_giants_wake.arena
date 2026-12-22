@@ -1,0 +1,8 @@
+# Starship Salamis arena: a heavy ringed giant with two small companions.
+# Slingshot past the giant; the small moons make tight, fast orbits.
+name GIANT'S WAKE
+planet giant  540   450   90      8.0e6
+planet rock   1190  250   34      1.6e6
+planet ice    1200  660   44      2.4e6
+human orbit 0 230 180
+alien orbit 2 140 0

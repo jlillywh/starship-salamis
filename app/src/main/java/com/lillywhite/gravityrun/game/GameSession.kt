@@ -1,6 +1,7 @@
 package com.lillywhite.gravityrun.game
 
 import com.lillywhite.gravityrun.core.AiLevel
+import com.lillywhite.gravityrun.core.Arena
 import com.lillywhite.gravityrun.core.CpuPilot
 import com.lillywhite.gravityrun.core.EventType
 import com.lillywhite.gravityrun.core.Match
@@ -17,6 +18,8 @@ class Settings(
     @Volatile var sound: Boolean = true,
     /** Turns screen shake off (bible: "reduce motion"); no UI for it yet. */
     @Volatile var reduceMotion: Boolean = false,
+    /** Index of the chosen arena. */
+    @Volatile var arena: Int = 0,
 )
 
 /** Where sounds go: the Android SoundBank in the app, a recorder in tests. */
@@ -38,8 +41,14 @@ interface SfxSink {
 class GameSession(
     val settings: Settings = Settings(),
     private val seed: Long = System.nanoTime(),
-    val match: Match = Match(),
+    /** The arenas to pick from (loaded from assets/arenas by the activity). */
+    val arenas: List<Arena> = listOf(Arena.classic()),
 ) {
+    init { if (settings.arena !in arenas.indices) settings.arena = 0 }
+
+    /** The current duel; replaced when the player picks another arena. */
+    var match = Match(arena = arenas[settings.arena])
+        private set
     val particles = Particles(match.cfg, seed)
     var cpu = CpuPilot(settings.level, seed)
         private set
@@ -113,6 +122,7 @@ class GameSession(
                     MenuHit.LEVEL_0, MenuHit.LEVEL_1, MenuHit.LEVEL_2 -> {
                         settings.level = AiLevel.values()[hit.ordinal]; click()
                     }
+                    MenuHit.ARENA -> { selectArena(settings.arena + 1); click() }
                     MenuHit.FLY -> { click(); startGame(); return }
                     MenuHit.SOUND -> toggleSound()
                     else -> {}
@@ -147,6 +157,13 @@ class GameSession(
                 }
             }
         }
+    }
+
+    /** Switches to arena [index] (wrapping around the list); the attract duel restarts there. */
+    fun selectArena(index: Int) {
+        settings.arena = Math.floorMod(index, arenas.size)
+        match = Match(arena = arenas[settings.arena])
+        attractHuman.reset(); attractAlien.reset(); particles.clear(); clearShake()
     }
 
     /** New player round at the chosen skill. */
@@ -194,7 +211,7 @@ class GameSession(
                 EventType.FIRE -> if (side == Side.HUMAN) Sfx.FIRE_HUMAN else Sfx.FIRE_ALIEN
                 EventType.HIT, EventType.RAM -> Sfx.HIT
                 EventType.DEATH -> Sfx.EXPLODE
-                EventType.STAR_FIZZ -> Sfx.FIZZ
+                EventType.ABSORBED -> Sfx.FIZZ
             }
             if (audible) {
                 if (side == Side.HUMAN && e.type[i] == EventType.HIT) shake(6.0, 0.15)

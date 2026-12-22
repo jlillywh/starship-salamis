@@ -1,0 +1,8 @@
+# Starship Salamis arena: the original duel around one star.
+# Format: see ArenaFile in core/Arena.kt. World is 1600 x 900, y points down.
+name LONE STAR
+#      look   x     y     radius  gm (u^3/s^2)
+planet sun    800   450   40      9.6e6
+#     spawn  planet  radius  angle(deg)
+human orbit  0       300     180
+alien orbit  0       300     0

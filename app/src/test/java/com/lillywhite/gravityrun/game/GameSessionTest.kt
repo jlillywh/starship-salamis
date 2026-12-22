@@ -1,6 +1,7 @@
 package com.lillywhite.gravityrun.game
 
 import com.lillywhite.gravityrun.core.AiLevel
+import com.lillywhite.gravityrun.core.Arenas
 import com.lillywhite.gravityrun.core.Outcome
 import com.lillywhite.gravityrun.core.Sfx
 import com.lillywhite.gravityrun.core.Side
@@ -167,6 +168,33 @@ class GameSessionTest {
         assertEquals(Outcome.PLAYING, m.outcome)
         assertEquals(2, session.round)
         assertEquals(m.cfg.hull, m.human.hull)
+    }
+
+    @Test
+    fun arenaButtonCyclesTheArenasAndFlyUsesTheChoice() {
+        val arenas = Arenas.all()
+        val s = GameSession(seed = 2, arenas = arenas).apply { layout = MenuLayout(2400, 1080, 2.75f) }
+        assertEquals("LONE STAR", s.match.arena.name)
+        input.tap((lay.arena[0] + lay.arena[2]) / 2, (lay.arena[1] + lay.arena[3]) / 2)
+        s.tick(input)
+        assertEquals(1, s.settings.arena)
+        assertEquals("GIANT'S WAKE", s.match.arena.name)
+        repeat(arenas.size) { // a full lap comes back to the same arena
+            input.tap((lay.arena[0] + lay.arena[2]) / 2, (lay.arena[1] + lay.arena[3]) / 2)
+            s.tick(input)
+        }
+        assertEquals("wraps around", 1, s.settings.arena)
+        input.tap((lay.fly[0] + lay.fly[2]) / 2, (lay.fly[1] + lay.fly[3]) / 2)
+        s.tick(input)
+        assertEquals(Screen.PLAYING, s.screen)
+        assertEquals("GIANT'S WAKE", s.match.arena.name)
+        assertEquals(3, s.match.arena.planets.size)
+    }
+
+    @Test
+    fun aSavedArenaIndexThatNoLongerExistsFallsBackToTheFirst() {
+        val s = GameSession(Settings(arena = 9), seed = 1, arenas = Arenas.all())
+        assertEquals(0, s.settings.arena)
     }
 
     @Test

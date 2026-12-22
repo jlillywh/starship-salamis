@@ -15,7 +15,7 @@ class EffectsTest {
         assertEquals(1, m.events.count(EventType.FIRE))
         m.human.controls.fire = false
         var fizz = 0
-        repeat(60) { m.step(); fizz += m.events.count(EventType.STAR_FIZZ) } // 0.5 s: before the ship falls in too
+        repeat(60) { m.step(); fizz += m.events.count(EventType.ABSORBED) } // 0.5 s: before the ship falls in too
         assertEquals("the shot fizzled in the star", 1, fizz)
 
         val m2 = Match()

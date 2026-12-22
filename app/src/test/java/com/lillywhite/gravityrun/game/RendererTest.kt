@@ -2,6 +2,7 @@ package com.lillywhite.gravityrun.game
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import com.lillywhite.gravityrun.core.Arenas
 import com.lillywhite.gravityrun.core.Outcome
 import com.lillywhite.gravityrun.core.Side
 import org.junit.Assert.assertNotEquals
@@ -31,7 +32,7 @@ class RendererTest {
     private val renderer by lazy { Renderer(RuntimeEnvironment.getApplication()) }
     private val input = TouchControls().apply { layout(w, h) }
 
-    private fun session() = GameSession(seed = 4).apply {
+    private fun session() = GameSession(seed = 4, arenas = Arenas.all()).apply {
         layout = MenuLayout(w, h, RuntimeEnvironment.getApplication().resources.displayMetrics.density)
     }
 
@@ -58,18 +59,41 @@ class RendererTest {
     }
 
     @Test
+    fun everyArenaDrawsItsPlanets() {
+        val s = session()
+        for (i in s.arenas.indices) {
+            s.selectArena(i)
+            s.startGame()
+            play(s, 1.5)
+            val bmp = frame(s, File(app, "build/gallery/arena_${i + 1}.png"))
+            // Each planet's centre is drawn (not plain space)
+            val scale = h / 900f
+            val ox = (w - 1600 * scale) / 2
+            val bg = bmp.getPixel((ox + 5).toInt(), h / 2)
+            for (p in s.match.arena.planets) {
+                val px = bmp.getPixel((ox + p.x * scale).toInt(), (p.y * scale).toInt())
+                assertTrue("${s.match.arena.name}: planet at ${p.x},${p.y} drawn", px != bg)
+            }
+        }
+    }
+
+    @Test
     fun midDuelWithAnExplosionAndSavesThePreview() {
         val s = session()
+        s.selectArena(1) // GIANT'S WAKE: the preview shows planets
         s.startGame()
-        input.setKey(TouchControls.Button.THRUST, true)
         play(s, 2.5)
-        input.setKey(TouchControls.Button.THRUST, false)
+        assertTrue("both ships still flying for the preview", s.match.human.alive && s.match.alien.alive)
         // Blow up an alien-coloured burst and a human-coloured burst near the ships for the shot
         s.particles.alienExplosion(s.match.alien.x + 120, s.match.alien.y, 0.0, 0.0)
         s.particles.hitSparks(s.match.human.x, s.match.human.y, Side.HUMAN)
         repeat(12) { s.particles.step(1f / 120f) }
         val bmp = frame(s, File(root, "previews/latest.png"))
-        assertNotEquals(bmp.getPixel(w / 2, h / 2), bmp.getPixel(w / 2, 5))
+        // The giant is drawn where it sits (not plain space)
+        val scale = h / 900f
+        val giant = s.match.arena.planets[0]
+        val ox = (w - 1600 * scale) / 2
+        assertNotEquals(bmp.getPixel((ox + giant.x * scale).toInt(), (giant.y * scale).toInt()), bmp.getPixel(w / 2, 5))
     }
 
     @Test

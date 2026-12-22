@@ -38,9 +38,9 @@ class Shot : Body() {
     var life = 0.0
 }
 
-/** One duel: two ships, their shots, the rules and the outcome. Fixed-step and allocation-free. */
-class Match(val cfg: Config = Config()) {
-    val physics = Physics(cfg)
+/** One duel in one [arena]: two ships, their shots, the rules and the outcome. Fixed-step and allocation-free. */
+class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
+    val physics = Physics(cfg, arena)
     val human = Ship(Side.HUMAN)
     val alien = Ship(Side.ALIEN)
     val shots = Array(cfg.maxShotsPerShip * 2) { Shot() }
@@ -60,16 +60,14 @@ class Match(val cfg: Config = Config()) {
         outcome = Outcome.PLAYING
         time = 0.0
         overTime = 0.0
-        val v = physics.circularSpeed(cfg.spawnRadius)
-        // Opposite sides of the star, both orbiting the same way (anticlockwise on screen)
-        place(human, cfg.cx - cfg.spawnRadius, cfg.cy, 0.0, v)
-        place(alien, cfg.cx + cfg.spawnRadius, cfg.cy, 0.0, -v)
+        place(human, arena.human)
+        place(alien, arena.alien)
         for (s in shots) s.active = false
     }
 
-    private fun place(s: Ship, x: Double, y: Double, vx: Double, vy: Double) {
-        s.x = x; s.y = y; s.vx = vx; s.vy = vy
-        s.heading = kotlin.math.atan2(vy, vx)
+    private fun place(s: Ship, spec: SpawnSpec) {
+        physics.spawn(spec, s)
+        s.heading = kotlin.math.atan2(s.vy, s.vx)
         s.hull = cfg.hull
         s.alive = true
         s.cooldown = 0.0
@@ -77,7 +75,6 @@ class Match(val cfg: Config = Config()) {
         s.thrusting = false
         s.sinceHit = 99.0
         s.controls.clear()
-        physics.prime(s)
     }
 
     fun ship(side: Side) = if (side == Side.HUMAN) human else alien
@@ -116,7 +113,8 @@ class Match(val cfg: Config = Config()) {
         s.ramTimer = (s.ramTimer - dt).coerceAtLeast(0.0)
         s.sinceHit += dt
         if (c.fire && s.cooldown == 0.0 && outcome == Outcome.PLAYING) fire(s)
-        if (physics.distToStar(s.x, s.y) < cfg.starKillRadius + cfg.shipRadius * 0.5) {
+        // Touching any planet's surface is a crash
+        if (physics.planetAt(s.x, s.y, cfg.shipRadius * 0.5) >= 0) {
             s.hull = 0
             s.alive = false
             events.add(EventType.DEATH, s.side, s.x, s.y)
@@ -153,9 +151,9 @@ class Match(val cfg: Config = Config()) {
             shot.active = false
             return
         }
-        if (physics.distToStar(shot.x, shot.y) < cfg.starKillRadius) {
+        if (physics.planetAt(shot.x, shot.y) >= 0) {
             shot.active = false
-            events.add(EventType.STAR_FIZZ, shot.owner, shot.x, shot.y)
+            events.add(EventType.ABSORBED, shot.owner, shot.x, shot.y)
             return
         }
         val target = if (shot.owner == Side.HUMAN) alien else human
