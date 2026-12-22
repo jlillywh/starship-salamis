@@ -74,7 +74,6 @@ class Renderer(private val context: Context) {
     )
     /** Planet drawing for the current arena, rebuilt only when the arena changes. */
     private var planetArt: PlanetArt? = null
-    private val titleArena = str(R.string.title_arena)
     private var arenaLabel = ""
     private var arenaLabelFor: Any? = null
     private val colHumanShot = col(R.color.human_shot)
@@ -566,8 +565,19 @@ class Renderer(private val context: Context) {
         label(c, titleSkill, w / 2, lay.skillLabelY, h * 0.04f, colTagline)
         for (i in 0 until 3) pill(c, lay.levels[i], levelNames[i], s.settings.level == AiLevel.values()[i], big = false)
         // Formatted only when the arena changes (no per-frame string building)
-        if (arenaLabelFor !== s.match.arena) { arenaLabel = String.format(titleArena, s.match.arena.name); arenaLabelFor = s.match.arena }
+        if (arenaLabelFor !== s.match.arena) { arenaLabel = s.match.arena.name; arenaLabelFor = s.match.arena }
         pill(c, lay.arena, arenaLabel, selected = false, big = false)
+        // Outward arrows at both ends: it's a "cycle through" control, not a fourth skill option
+        fill.color = colTagline
+        val ay = (lay.arena[1] + lay.arena[3]) / 2
+        for (dir in intArrayOf(-1, 1)) {
+            c.save()
+            c.translate(if (dir < 0) lay.arena[0] + dp(28f) else lay.arena[2] - dp(28f), ay)
+            c.scale(dir * dp(14f) / 1.2f, dp(14f) / 2f)
+            c.translate(-0.6f, 0f)
+            c.drawPath(arrowHead, fill)
+            c.restore()
+        }
         pill(c, lay.fly, buttonFly, selected = true, big = true, pressed = s.flyPress > 0)
         soundToggle(c, lay.titleSoundX, lay.titleSoundY, lay.soundR, s.settings.sound)
     }

@@ -1,7 +1,9 @@
 # Starship Salamis: art bible
 
-Version 1.3 (2026-12-21) · Owner: artist · Status: draft, pending Jason's review.
-Changelog: 1.3 adds Planets (look ids sun / giant / rock / ice / lava) and the gravity ring cue.
+Version 1.4 (2026-12-21) · Owner: artist · Status: draft, pending Jason's review.
+Changelog: 1.4 (in-game planet check): giant ring sizes stated as semi-axes, butt-capped ring halves,
+lava hot rim, deeper ice-cap bumps, ARENA pill on the title, tagline no longer says ONE STAR.
+1.3 adds Planets (look ids sun / giant / rock / ice / lava) and the gravity ring cue.
 1.2 adds the letterbox/arena rule (PM decision, artist agrees), tightens the alien pop
 shape and the alien HUD pip shape after the M2 render check. 1.1 adds Effects and Screens (M2).
 1.0 first bible + ships.
@@ -106,18 +108,24 @@ Radius r = 25-100 u (about 30-120 px on a phone). Details are seeded per planet 
 - **`sun`:** unchanged (see Shared world palette). Kill radius = r; glow rings to ~1.8r.
 - **`giant`:** disc in _1. 5 horizontal bands clipped to the disc, tilted -15 degrees with the ring:
   alternate _2 and _3, band heights 0.12-0.22r, uneven spacing (seeded) so it never looks like a flag.
-  Ring: ellipse 2.3r x 0.6r, tilted -15 degrees, stroke 0.14r in planet_giant_ring with a 1.5 u ink
-  edge each side. Draw the upper half before the disc and the lower half after it (it passes in front).
+  Ring: ellipse with SEMI-axes 1.6r x 0.42r (full size 3.2r x 0.84r), tilted -15 degrees, stroke 0.14r
+  in planet_giant_ring with a 1.5 u ink edge each side. Draw the upper half before the disc and the
+  lower half after it (it passes in front). Both halves use BUTT caps (round caps leave an ink seam
+  across the band at the two tips); the front half's slate stroke sweeps 2 degrees past each end.
   r < 50: 3 bands. The ring is the giant's signature; always draw it.
 - **`rock`:** disc in _1. Craters = 3 + floor(r / 20) circles, radius 0.12-0.28r (min 4 u), never
   overlapping the centre of each other: each crater = _3 rim circle, then a _2 floor circle offset 15%
   of its radius toward the light (lit rim shows lower-right). Craters may hang off the edge (clipped).
 - **`ice`:** disc in _1. Two polar caps (_3): the disc clipped above y = -0.6r and below y = +0.7r, with
-  a wavy lower/upper edge (3 shallow bumps). Cracks: 3 + floor(r / 30) jagged polylines in _2 (3-4
+  a wavy lower/upper edge (3 bumps, amplitude 0.12r so they read at r 30). Cracks: 3 + floor(r / 30) jagged polylines in _2 (3-4
   segments each, stroke max(1.5, 0.03r) u, straight segments, sharp angles) across the middle band.
 - **`lava`:** disc in _1. 3-5 irregular _2 plates (5-7 sided polygons, 0.3-0.5r). Glowing cracks in _3:
   4 + floor(r / 25) jagged polylines, stroke max(2, 0.045r) u, drawn in the gaps between plates.
   Optional slow crack pulse (alpha 75-100%, 1.5 s). Cracks get no ink; the disc outline does.
+  Hot rim (lava only, because its crust is barely above navy in value): after the shadow and before
+  the ink outline, stroke a circle of radius r - 0.5 x outline in lava_3 at 55% alpha, width
+  max(2, 0.05r) u, so the outline reads as hot-edged and the disc never melts into space. Lava's
+  shadow uses ink at 20% (not 35%) so the lower-right still shows crust.
 - **Grayscale check:** sun = white, ice = very light, giant / rock = mid, lava = dark with bright
   lines. Every planet sits well above space_bg in value. Planets are big round inked discs with
   surface texture; ships are small; shots are tiny: size alone separates them.
@@ -212,13 +220,18 @@ are un-inked) except the big explosion "pop" disc. Fade = alpha 255 -> 0 over th
   - "STARSHIP SALAMIS" centred at 18-24% of height, text size ~11% of screen height (two lines
     allowed on narrow screens). Draw order: shadow copy in title_shadow offset (+6 dp, +6 dp), then
     the text stroked 6 dp in title_shadow (round join), then filled title_text on top.
-  - Tagline under it, 4% of height, tagline_text: "ONE STAR. TWO SHIPS. NO MERCY." (working copy).
+  - Tagline under it, 4% of height, tagline_text: "TWO SHIPS. MANY WORLDS. NO MERCY." (working copy; arenas
+    now have several planets, so the old "ONE STAR" line is out).
   - Skill picker row at ~55% height: label "CPU SKILL" (tagline style), then three pill buttons
     CADET / PILOT / ACE side by side, each ~18% screen width x 11% height, corner radius = half height.
     Unselected: menu_button fill, 3 dp tagline_text outline, menu_button_text label.
     Selected: menu_button_selected fill, 4 dp ink outline, ink offset shadow (+4 dp) under the pill,
     menu_button_text_selected label. Selection must read without colour (fill vs outline + shadow).
     Default PILOT.
+  - ARENA picker (1.4): one pill under the skill row, ~40% width x 10% height, unselected-pill style
+    (menu_button fill, 3 dp tagline_text outline). Label = arena name only, e.g. "LONE STAR", with a
+    small filled triangle (14 dp, tagline_text) inset 28 dp from each end pointing outward, so it reads
+    as "tap to cycle" and not as a fourth skill option. Keep >= 4% of height clear above and below it.
   - FLY! button centred at ~78% height, ~26% width x 15% height, pill: menu_button_selected fill,
     5 dp ink outline, +6 dp ink offset shadow, "FLY!" in title font, ink colour. Pressed: drop the
     shadow and shift the button +4 dp (it "presses into" the page).

@@ -114,7 +114,7 @@ class PlanetArt(val arena: Arena, physics: Physics, thrust: Double, private val 
                     val cap = Path()
                     cap.moveTo(x - 1.1f * r, far)
                     cap.lineTo(x - 1.1f * r, edge)
-                    val bump = 0.06f * r * (if (north) 1f else -1f)
+                    val bump = 0.12f * r * (if (north) 1f else -1f)
                     for (k in 0 until 3) {
                         val x0 = x - 1.1f * r + k * (2.2f * r / 3)
                         cap.quadTo(x0 + 2.2f * r / 6, edge + bump, x0 + 2.2f * r / 3, edge)
@@ -206,10 +206,18 @@ class PlanetArt(val arena: Arena, physics: Physics, thrust: Double, private val 
             for (l in o.lines) cv.drawPath(l, stroke)
             stroke.alpha = 255
         }
-        fill.color = c.ink; fill.alpha = 89 // 35%
+        val lava = o.p.look == PlanetLook.LAVA
+        // 35% ink shadow; 20% on lava, whose dark crust would otherwise vanish into space
+        fill.color = c.ink; fill.alpha = if (lava) 51 else 89
         cv.drawPath(o.shadow, fill)
         fill.alpha = 255
         cv.restore()
+        if (lava) {
+            // Hot rim just inside the outline, so the dark world reads against navy (bible v1.4)
+            stroke.color = c.lava[2]; stroke.alpha = 140; stroke.strokeWidth = maxOf(2f, 0.05f * r)
+            cv.drawCircle(x, y, r - 0.5f * outline, stroke)
+            stroke.alpha = 255
+        }
         stroke.color = c.ink; stroke.strokeWidth = outline
         cv.drawCircle(x, y, r, stroke)
         if (giant) ringHalf(cv, o, back = false)
@@ -221,10 +229,14 @@ class PlanetArt(val arena: Arena, physics: Physics, thrust: Double, private val 
         cv.save()
         cv.rotate(-15f, o.p.x.toFloat(), o.p.y.toFloat())
         val start = if (back) 180f else 0f
+        // Butt caps: round caps left ink seams across the band where the halves meet
+        stroke.strokeCap = Paint.Cap.BUTT
         stroke.color = c.ink; stroke.strokeWidth = 0.14f * r + 3f
         cv.drawArc(o.ring, start, 180f, false, stroke)
         stroke.color = c.giant[3]; stroke.strokeWidth = 0.14f * r
-        cv.drawArc(o.ring, start, 180f, false, stroke)
+        // The front half's slate runs 2 degrees past each tip to cover the back half's ink ends
+        if (back) cv.drawArc(o.ring, start, 180f, false, stroke) else cv.drawArc(o.ring, -2f, 184f, false, stroke)
+        stroke.strokeCap = Paint.Cap.ROUND
         cv.restore()
     }
 }

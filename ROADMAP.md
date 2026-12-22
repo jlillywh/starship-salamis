@@ -40,7 +40,8 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   CPU +3, session +2); `assembleDebug` OK; previews/latest.png shows GIANT'S WAKE.
 
 ## Active
-- **Planets & multi-body gravity**: built (see Done); last step is the artist's in-game check, then fixes.
+- Planets art check done (bible v1.4): lava hot rim, clean ring tips, ARENA control with arrows, ice caps,
+  tagline (see git log for SHA). Next art step: check MOON FIELD's smallest rock and the lava on a real phone.
 - M2 leftovers: artist review of the new gallery renders (FLY! pressed, sound off, human pop, defeat).
 - M1 on-device check: BLOCKED (no phone on adb; emulator can't run on this XPS: no KVM permission,
   AVD wants 16 GB RAM vs 7.8 GB). See Open CEO Questions.
@@ -60,7 +61,8 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 - May the star's outer halo be lighter (alpha 66 -> about 40)? Details: it reads as a flat brown disc on renders; also a palette change.
 - Is it OK that on 20:9 phones the inner rotate and thrust buttons overlap the arena edge? Details: about 300 px of each inner button covers the arena; moving all controls into the side bars would make them smaller.
 
-- Keep the tagline "ONE STAR. TWO SHIPS. NO MERCY."? Details: it's a working line and most arenas now have several planets; e.g. "MANY WORLDS. TWO SHIPS. NO MERCY." would fit.
+- OK with the new working tagline "TWO SHIPS. MANY WORLDS. NO MERCY."? Details: the old "ONE STAR..." no longer fit arenas with several planets; it's one string in `strings.xml`.
+- Keep the sun's wide brown outer halo, or shrink it to about 1.8x its radius? Details: the artist says it can read as solid ground, though only the bright core kills; shrinking it is a look change.
 
 ## Release
 - Nothing released. No GitHub pushes, no Play Store, until Jason says so.
