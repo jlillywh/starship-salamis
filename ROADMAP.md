@@ -133,12 +133,29 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   AVD wants 16 GB RAM vs 7.8 GB). See Open CEO Questions.
 
 ## Next
-- Artist pass on the new HUD pieces (edge arrows, distance labels, minimap, energy bars, overheat colours)
-  and add them to the bible and manifest; feel check of camera lead/lag on a phone.
-0. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call; breaks open sessions).
-1. M2 tuning pass on a phone (thrust, gravity, CPU difficulty per level) once a phone is available.
-2. M4 (next milestone): moving moons, more arenas, best-of-3 rounds (ship pairs dropped: CEO chose one ship, many weapons).
-3. M5 release prep (CEO-gated): store listing, icon, performance pass on a mid-range phone.
+1. **M4 Fleet Battles** (CEO, 2026-12-22; Next #1, before the HUD artist pass). Each side has a fleet of 4
+   ship types; each type has fixed weaponry (blaster + its own special), replacing the per-round weapon pick.
+   A match is a series of 1-v-1 bouts: the CPU picks its ship first and it is shown, then Jason picks a
+   counter from his remaining ships. The bout winner carries over with its hull and special clip as left; the
+   loser's ship is gone. The side that destroys the other's whole fleet wins. All names, looks and numbers
+   our own (Sunward Patrol: DART, COURSER, LANCER, BULWARK; Murk Bloom: SPORELING, LEECHMAW, BLINKER,
+   WAILBELL), nothing copied from any other game. Done when:
+   - [ ] Ship types with their own profile and special in `Config.kt`; the bout uses the chosen type's numbers.
+   - [ ] Carry-over test: the winner starts the next bout with the hull and clip it ended with.
+   - [ ] Elimination test: destroying the last ship wins the match; a lost ship can't be picked again.
+   - [ ] CPU fleet choice test: picks only living ships; Ace counters a known human ship.
+   - [ ] No-softlock test: both ships dying together removes both; the match still ends (draw when both fleets
+         are empty) and never waits on a pick that can't be made.
+   - [ ] Balance test: Ace vs Ace over every type pairing stays 45-55% human bout wins.
+   - [ ] Fleet pick screen (alien ship revealed, counter badge, lost ships crossed out, carried hull shown),
+         bout and match result screens; artist ship-type silhouettes (8) in the bible and manifest.
+   - [ ] Full flow smoke test (title > pick > bouts > match result) green; APK released.
+2. Artist pass on the new HUD pieces (edge arrows, distance labels, minimap, energy bars, overheat colours,
+   SPECIAL button) and add them to the bible and manifest; feel check of camera lead/lag on a phone.
+3. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call; breaks open sessions).
+4. M2 tuning pass on a phone (thrust, gravity, CPU difficulty per level) once a phone is available.
+5. M5: moving moons, more arenas.
+6. M6 release prep (CEO-gated): store listing, icon, performance pass on a mid-range phone.
 
 ## Open CEO Questions
 - None open. (Rule: each open question is a single yes/no where Yes = the PM's recommendation.)
