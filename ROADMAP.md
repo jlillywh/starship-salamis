@@ -129,9 +129,9 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 3. M5 release prep (CEO-gated): store listing, icon, performance pass on a mid-range phone.
 
 ## Open CEO Questions
-- (none open: batch a9a7d7f2 answered all 13 on 2026-12-22, see below)
+- None open. (Rule: each open question is a single yes/no where Yes = the PM's recommendation.)
 
-### Answered 2026-12-22 (batch a9a7d7f2)
+## Decisions (CEO batch a9a7d7f2, 2026-12-22)
 - Q1 theme names "Sunward Patrol" / "The Murk Bloom": YES; alien eye stays acid-green; OFL "Bangers" bundled for titles (licence in `app/src/main/assets/fonts/OFL-Bangers.txt`). Done (c8936c2).
 - Q2 ship stats: NOT identical. Humans light and nimble with a quick blaster, aliens heavy and tough; balanced by a CPU-vs-CPU test. Done (2bdfd87).
 - Q3 wireless debugging for the 60 fps check: YES. Steps sent to the Chief; debug APK install only.
