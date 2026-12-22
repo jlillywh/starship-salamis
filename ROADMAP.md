@@ -139,7 +139,7 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   - Full flow: title > pick > bouts > match result > a new battle, drawn every frame (CrashSmokeTest).
   Tests: 139/139 pass (was 128), `assembleDebug` OK. Not run on a device. Release v0.9.0.
 
-- Fleet per-type tuning (SHA_Y): LANCER faster with a quicker blaster, BLINKER quicker, LEECHMAW's blaster
+- Fleet per-type tuning (e396beb): LANCER faster with a quicker blaster, BLINKER quicker, LEECHMAW's blaster
   slower. Every type now wins 0.40-0.58 of its bouts (was 0.15-0.83 across tries); overall human 0.516. New
   BalanceTest guard: each type 35-65%. Tests 139/139, `assembleDebug` OK. Not run on a device. Release v0.9.1.
 
