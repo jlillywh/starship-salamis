@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gravity Run palette. Source of truth: art/ART_BIBLE.md. Change only with PM + Jason agreement. -->
+<resources>
+    <!-- Shared -->
+    <color name="ink">#FF15101F</color>
+
+    <!-- HUMAN side: Sunward Patrol (light value, cream + cobalt) -->
+    <color name="human_hull">#FFF4ECD8</color>
+    <color name="human_accent">#FF2F5BE0</color>
+    <color name="human_window">#FFBFE6FF</color>
+    <color name="human_dark">#FF3B4160</color>
+    <color name="human_shot">#FF8FE3FF</color>
+    <color name="human_flame">#FFFF9A2E</color>
+    <color name="human_flame_core">#FFFFF1B8</color>
+
+    <!-- ALIEN side: The Murk Bloom (mid/dark value, violet + acid) -->
+    <color name="alien_hull">#FF9A36B8</color>
+    <color name="alien_dark">#FF5E1F78</color>
+    <color name="alien_accent">#FFC6F03A</color>
+    <color name="alien_eye">#FFF2FFD6</color>
+    <color name="alien_shot">#FFC6F03A</color>
+    <color name="alien_shot_core">#FF5E1F78</color>
+    <color name="alien_flame">#FFFF6FD8</color>
+    <color name="alien_flame_core">#FFFFD6F4</color>
+
+    <!-- World -->
+    <color name="space_bg">#FF0B0E26</color>
+    <color name="space_nebula">#FF1A1A44</color>
+    <color name="starfield">#FFCFD8FF</color>
+    <color name="starfield_bright">#FFFFFFFF</color>
+    <color name="star_core">#FFFFF4D0</color>
+    <color name="star_mid">#FFFFE08A</color>
+    <color name="star_glow">#FFFFB238</color>
+    <color name="star_glow_outer">#66FF7A1A</color>
+    <color name="star_kill_ring">#80FF7A1A</color>
+
+    <!-- HUD / UI -->
+    <color name="hud_text">#FFF4ECD8</color>
+    <color name="hud_human">#FF8FC4FF</color>
+    <color name="hud_alien">#FFC6F03A</color>
+    <color name="hud_hull_empty">#FF3B4160</color>
+    <color name="button_fill">#B31E2448</color>
+    <color name="button_fill_pressed">#E62F5BE0</color>
+    <color name="button_ink">#FFF4ECD8</color>
+    <color name="overlay_scrim">#B30B0E26</color>
+    <color name="win_text">#FFFFE08A</color>
+    <color name="lose_text">#FFFF6FD8</color>
+</resources>
