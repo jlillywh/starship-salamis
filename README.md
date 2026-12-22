@@ -3,7 +3,7 @@
 2D space gravity duel: human rockets vs weird alien ships. Android phone target.
 
 ## Download
-Latest Android test build (debug APK): **[Releases](https://github.com/jlillywh/starship-salamis/releases/latest)**.
+Latest Android test build (debug APK): **[Releases](https://github.com/jlillywh/starship-salamis/releases)**.
 On your phone, open the release, tap the `.apk`, allow installs from your browser if asked, then install.
 
 ## Build
