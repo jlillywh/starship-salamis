@@ -18,8 +18,11 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   `com.lillywhite.starshipsalamis` (see git log).
 
 ## Active
-- M1 on-device check: install the debug APK on a real mid-range phone, confirm 60 fps and touch feel
-  (needs Jason's phone on adb; not done yet).
+- M1 on-device check: install the debug APK on a real mid-range phone, confirm 60 fps and touch feel.
+  BLOCKED: no phone on adb; the emulator can't run here (user not in the `kvm` group, and the AVD wants
+  16 GB RAM vs 7.8 GB on this XPS). See Open CEO Questions.
+- M1 hardening meanwhile: move the game-loop tick (input, CPU, restart-on-tap) out of GameView into a
+  JVM-testable class with tests, since the live loop can't be exercised on a device yet.
 
 ## Next
 0. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call; breaks open sessions).
@@ -31,7 +34,7 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 ## Open CEO Questions
 - Are the art theme names "Sunward Patrol" (humans) and "The Murk Bloom" (aliens) OK? Details: the artist also asks whether the alien eye stays acid-green, and whether to bundle the OFL "Bangers" font for titles in M2.
 - Should human and alien ships stay identical in stats? Details: M1 keeps them equal for fairness; asymmetric ships are a scope change.
-- Can you plug your phone in (wireless adb) for a 60 fps check? Details: only an install of the debug APK from `review/apk/`, no store or push.
+- Can you connect your phone over wireless debugging for a 60 fps check? Details: only an install of the debug APK from `review/apk/`, no store or push. The emulator is not an option on this XPS (no KVM permission; needs `sudo usermod -aG kvm jason` plus a re-login, and still too little RAM for the API 37 image).
 
 ## Release
 - Nothing released. No GitHub pushes, no Play Store, until Jason says so.
