@@ -158,12 +158,12 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 6. M6 release prep (CEO-gated): store listing, icon, performance pass on a mid-range phone.
 
 ## Open CEO Questions
-(Rule: each open question is a single yes/no where Yes = the PM's recommendation.)
-- Keep every ship's hit size the same, even though the DART and SPORELING are drawn smaller? Details: one hit
-  size keeps balance simple; shrinking the scouts would make them harder to hit and need retuning.
-- Approve the BLINKER's look (one big eye on a neck)? Details: see `art/previews/fleet_ships.png`.
-- Show lost ships on the pick screen dimmed with a red LOST stamp, as built? Details: the art bible suggested a
-  flat ink silhouette; the stamp reads more clearly at phone size.
+- None open. (Rule: each open question is a single yes/no where Yes = the PM's recommendation.)
+
+## Decisions (CEO batch 4f75c68e, 2026-12-22)
+- Q1 one hit size for every ship (DART and SPORELING drawn smaller, same hitbox): YES, as built.
+- Q2 the BLINKER's look (one big eye on a neck): APPROVED.
+- Q3 lost ships on the pick screen dimmed with the red LOST stamp: YES, as built (art bible updated).
 
 ## Decisions (CEO batch a9a7d7f2, 2026-12-22)
 - Q1 theme names "Sunward Patrol" / "The Murk Bloom": YES; alien eye stays acid-green; OFL "Bangers" bundled for titles (licence in `app/src/main/assets/fonts/OFL-Bangers.txt`). Done (c8936c2).

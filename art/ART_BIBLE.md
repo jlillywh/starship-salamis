@@ -398,8 +398,9 @@ Rules for any future type:
   side rule holds for every type; within a side no two silhouettes overlap more than IoU 0.72 (Leechmaw vs
   Wailbell, told apart by the frill fringe and flat bell front).
 - Fleet pick / bout screens (PM): show each type with its sprite at >= 64 dp and its name in condensed
-  caps; the same sprite in the HUD at 32-40 dp. Destroyed types: draw the sprite as a flat ink silhouette
-  with a hud_hull_empty outline (shape still readable), never just greyed colours.
+  caps; the same sprite in the HUD at 32-40 dp. Destroyed types (CEO decision 4f75c68e, 2026-12-22): the
+  card and sprite are dimmed and stamped LOST (tilted ink plate, lose_text red), as built. Every type keeps the
+  same hit size; the DART and SPORELING are only drawn smaller (CEO). The BLINKER's eye-on-a-neck look is approved.
 
 ## Do / don't
 - DO keep every ship inside the r=28 circle, nose +x, centred at (32,32).
