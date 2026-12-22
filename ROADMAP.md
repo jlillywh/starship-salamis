@@ -17,12 +17,14 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
 - Renamed the game to Starship Salamis (CEO order 2026-12-21): docs, art bible, display name, app id
   `com.lillywhite.starshipsalamis` (see git log).
 
+- M1 hardening: game-loop tick (input, CPU, restart-on-tap) moved into `GameSession`, JVM-tested
+  (3 tests). Proof: 32/32 green, `assembleDebug` OK (see git log).
+
 ## Active
 - M1 on-device check: install the debug APK on a real mid-range phone, confirm 60 fps and touch feel.
   BLOCKED: no phone on adb; the emulator can't run here (user not in the `kvm` group, and the AVD wants
   16 GB RAM vs 7.8 GB on this XPS). See Open CEO Questions.
-- M1 hardening meanwhile: move the game-loop tick (input, CPU, restart-on-tap) out of GameView into a
-  JVM-testable class with tests, since the live loop can't be exercised on a device yet.
+
 
 ## Next
 0. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call; breaks open sessions).
