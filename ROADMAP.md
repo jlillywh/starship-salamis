@@ -162,7 +162,7 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   bare one-ship duel balance check is replaced by a fleet-character test. Tests 146/146. Not run on a
   device. Release v0.9.3.
 
-- **Press-and-hold missile** (CEO 2026-12-23) (SHA_X): FIRE is now a fuse shell: press launches, hold flies
+- **Press-and-hold missile** (CEO 2026-12-23) (fa7571b): FIRE is now a fuse shell: press launches, hold flies
   it, let go detonates it there; blast 120 u, 2 damage in the core, 1 splash, no self-damage, pops enemy
   shots; also goes off on a hull, a planet or after 2.2 s. One at a time, a press in the pause is remembered.
   CPU lets go nearest its target, later and rarer on easier levels (`AiSkill.fuseLate` / `fuseInterval`):
