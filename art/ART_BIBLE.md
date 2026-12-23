@@ -197,7 +197,7 @@ are un-inked) except the big explosion "pop" disc. Fade = alpha 255 -> 0 over th
 - **Screen shake:** only when the PLAYER (human) is hit or dies. Hit: 6 u amplitude, 0.15 s;
   death: 14 u, 0.4 s; random offset, linear decay. Translate the world layer only, never the HUD or
   buttons. Alien hits/deaths do not shake. Honour a future "reduce motion" setting (amplitude 0).
-- **Wrap rule (ships drawn twice):** when a ship's sprite circle (1.35 x hit radius) crosses an
+- **Wrap rule (ships drawn twice):** when a ship's sprite circle (1.8 x hit radius since v0.9.5, was 1.35) crosses an
   arena edge, draw the SAME sprite again at the opposite edge (x +- 1600 and/or y +- 900; corners up
   to 4 copies). Same rotation, same flame, same blink, full opacity: no fade, no ghosting, no outline
   change. Shots and particles near an edge follow the same rule.
@@ -428,7 +428,7 @@ Density in the gallery renders is ~3.0 px/dp. Fractions are of screen height (H)
   condensed 14 dp, hud_text with an ink stroke); planets = 8 dp arrow in the planet's map colour + 11 dp
   label. Markers live in the band between the top HUD and the bottom buttons and must never sit under or
   on any touch button (1.8 fix list).
-- Minimap: top centre rounded box, menu_button fill, tagline_text 3 dp outline, camera rectangle in
+- Minimap: top-left rounded box beside the player's energy bar (v0.9.5; was top centre), semi-transparent panel (alpha 105/255, rim 150), menu_button fill, tagline_text 3 dp outline, camera rectangle in
   hud_hull_empty, player = hud_human square, CPU = hud_alien dot, planets = small dots in map colours.
 - First seconds of a round: hint plates "TAP: <SPECIAL> · N SHOTS" and "HOLD: BLASTER" (hud_text on a
   translucent ink plate) beside the SPECIAL and FIRE buttons.

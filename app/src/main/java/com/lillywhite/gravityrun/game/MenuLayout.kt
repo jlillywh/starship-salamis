@@ -31,7 +31,7 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
     val pauseX = w - dp(16f) - pauseR
     val pauseY = h * HUD_BOTTOM + dp(16f) + pauseR
 
-    /** The minimap, top centre: the whole world in the world's aspect, between the two HUD corners. */
+    /** The minimap, top left beside the player's HUD (off centre, Jason's 2026-12-22 list), in the world's aspect. */
     val minimap = FloatArray(4)
 
     /** Weapon-energy bars under the hull pips: the player's big one top left, the CPU's small one top right. */
@@ -62,12 +62,13 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
             val l = left + i * (pw + gap)
             levels[i][0] = l; levels[i][1] = cy - ph / 2; levels[i][2] = l + pw; levels[i][3] = cy + ph / 2
         }
-        val pad = h * 0.036f // the HUD's corner padding (Renderer.drawHud)
-        playerBar[0] = pad; playerBar[1] = h * 0.148f; playerBar[2] = pad + h * 0.30f; playerBar[3] = h * 0.174f
-        cpuBar[0] = w - pad - h * 0.17f; cpuBar[1] = h * 0.148f; cpuBar[2] = w - pad; cpuBar[3] = h * 0.160f
+        val pad = h * HUD_PAD // the HUD's corner padding (Renderer.drawHud)
+        playerBar[0] = pad; playerBar[1] = h * 0.162f; playerBar[2] = pad + h * 0.30f; playerBar[3] = h * 0.188f
+        cpuBar[0] = w - pad - h * 0.17f; cpuBar[1] = h * 0.162f; cpuBar[2] = w - pad; cpuBar[3] = h * 0.174f
         val mw = minOf(w * 0.13f, h * 0.24f * worldAspect)
         val mh = mw / worldAspect
-        minimap[0] = (w - mw) / 2; minimap[1] = dp(8f); minimap[2] = (w + mw) / 2; minimap[3] = dp(8f) + mh
+        val ml = playerBar[2] + dp(24f)
+        minimap[0] = ml; minimap[1] = pad; minimap[2] = ml + mw; minimap[3] = pad + mh
         set(arena, w / 2, h * 0.615f, w * 0.40f, h * 0.10f)
         set(fly, w / 2, h * 0.80f, w * 0.26f, h * 0.14f)
         set(alienCard, w / 2, h * 0.215f, minOf(w * 0.46f, h * 1.1f), h * 0.19f)
@@ -89,7 +90,9 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
 
     companion object {
         /** Bottom of the HUD (hull pips and energy bars) as a fraction of screen height (see Renderer.drawHud). */
-        const val HUD_BOTTOM = 0.185f
+        const val HUD_BOTTOM = 0.2f
+        /** The HUD corners' padding from the screen edges, as a fraction of screen height (was 0.036). */
+        const val HUD_PAD = 0.05f
     }
 
     private fun set(r: FloatArray, cx: Float, cy: Float, rw: Float, rh: Float) {

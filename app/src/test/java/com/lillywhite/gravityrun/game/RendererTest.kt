@@ -47,11 +47,12 @@ class RendererTest {
         return bmp
     }
 
-    private val scale = h / 900f
+    /** Pixels per world unit at the camera's current (speed) zoom, as the renderer draws it. */
+    private fun scale(s: GameSession) = (h / (s.match.cfg.viewHeight * s.camera.zoom)).toFloat()
     private val spaceBg by lazy { RuntimeEnvironment.getApplication().getColor(com.lillywhite.gravityrun.R.color.space_bg) }
     /** Screen position of a world point through the session's camera (no shake). */
-    private fun sx(s: GameSession, x: Double) = (w / 2 + s.camera.offsetX(x) * scale).toInt()
-    private fun sy(s: GameSession, y: Double) = (h / 2 + s.camera.offsetY(y) * scale).toInt()
+    private fun sx(s: GameSession, x: Double) = (w / 2 + s.camera.offsetX(x) * scale(s)).toInt()
+    private fun sy(s: GameSession, y: Double) = (h / 2 + s.camera.offsetY(y) * scale(s)).toInt()
 
     private fun play(s: GameSession, seconds: Double) = repeat((seconds / s.match.cfg.dt).toInt()) { s.tick(input) }
 
@@ -159,7 +160,7 @@ class RendererTest {
         m.alien.x = m.human.x + 2500; m.alien.y = m.human.y
         bmp = frame(s, File(app, "build/gallery/cpu_marker.png"))
         val alienCol = RuntimeEnvironment.getApplication().getColor(com.lillywhite.gravityrun.R.color.hud_alien)
-        val y = h / 2 + (s.camera.offsetY(m.alien.y) * scale).toInt()
+        val y = h / 2 + (s.camera.offsetY(m.alien.y) * scale(s)).toInt()
         assertTrue("marker near the right edge", (w * 3 / 4 until w).any { bmp.getPixel(it, y) == alienCol })
 
         m.alien.vx = 0.0; m.alien.vy = 0.0

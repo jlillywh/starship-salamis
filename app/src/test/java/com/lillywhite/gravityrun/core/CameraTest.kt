@@ -128,4 +128,38 @@ class CameraTest {
         assertEquals(hh - 150.0, out[1], 1e-9)
         assertEquals(3 * PI / 4, out[2], 1e-9)
     }
+
+    @Test
+    fun zoomOpensWhenSpeedingUpAndClosesInWhenSlowing() {
+        // Jason's 2026-12-22 list: automatic speed zoom
+        val cam = Camera(cfg)
+        val still = body(1000.0, 1000.0)
+        cam.snap(still)
+        assertEquals("still: zoomed in", cfg.camZoomNear, cam.zoom, 1e-9)
+        assertTrue("near < 1 < far", cfg.camZoomNear < 1.0 && cfg.camZoomFar > 1.0)
+        // Speeding up: the view opens smoothly (never jumps) to the far zoom
+        val fast = body(1000.0, 1000.0, vx = cfg.camZoomSpeed * 1.5)
+        var last = cam.zoom
+        repeat((5.0 / cfg.dt).toInt()) {
+            fast.x += fast.vx * cfg.dt
+            cam.follow(fast, cfg.dt)
+            assertTrue("eases out, monotonic", cam.zoom >= last - 1e-12)
+            assertTrue("smooth", cam.zoom - last < 0.02)
+            last = cam.zoom
+        }
+        assertEquals("at speed: zoomed out", cfg.camZoomFar, cam.zoom, 0.01)
+        // Slowing down: it closes back in
+        val slow = body(fast.x, fast.y, vx = cfg.camZoomSpeed * 0.3)
+        repeat((5.0 / cfg.dt).toInt()) { slow.x += slow.vx * cfg.dt; cam.follow(slow, cfg.dt) }
+        assertTrue("slowing closes in", cam.zoom < cfg.camZoomFar - 0.2)
+        assertEquals(cam.zoomFor(slow.vx, slow.vy), cam.zoom, 0.01)
+        // Monotonic in speed and never outside the near..far range
+        var z = 0.0
+        for (v in 0..1000 step 50) {
+            val zv = cam.zoomFor(v.toDouble(), 0.0)
+            assertTrue(zv >= z && zv in cfg.camZoomNear..cfg.camZoomFar)
+            z = zv
+        }
+        assertEquals("direction does not matter", cam.zoomFor(300.0, 0.0), cam.zoomFor(0.0, -300.0), 1e-12)
+    }
 }

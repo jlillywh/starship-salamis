@@ -35,7 +35,7 @@ of weird alien ships, fought one duel at a time. Orbit, slingshot, and curve you
 ## Screens (M2)
 - **Title:** STARSHIP SALAMIS over a dimmed, silent CPU-vs-CPU attract duel; CPU skill picker
   (Cadet / Pilot / Ace, default Pilot), FLY!, sound toggle. Skill and sound are remembered.
-- **Playing:** HUD (hull pips each side), four flight buttons, pause button top centre.
+- **Playing:** HUD (hull pips each side), four flight buttons, pause button top right.
 - **Paused:** frozen game; Resume, Quit to title, sound toggle. Back key toggles pause; switching apps pauses.
 - **Result:** Victory / Defeated / Double knockout; tap to fly again.
 
@@ -49,8 +49,11 @@ of weird alien ships, fought one duel at a time. Orbit, slingshot, and curve you
 ## World and camera (playtest 0.2.0: "much larger, not zoomed out")
 - The world is about **4 x 4 screens** (6400 x 3600 world units, `Config.width/height`) and wraps at the
   edges (a torus), with the planets spread across it.
-- **Fixed zoom:** the screen always spans 900 world units top to bottom (`Config.viewHeight`), so ships keep
-  the on-screen size they had in the one-screen arena; wider phones see more to the sides. No letterbox bars.
+- **Speed zoom** (Jason's 2026-12-22 list, v0.9.5): the screen spans 900 world units (`Config.viewHeight`)
+  times the camera's zoom top to bottom; wider phones see more to the sides. No letterbox bars. The zoom
+  follows the player's speed: 0.75 when still (close in, ships big) easing to 1.1 at 420 u/s and faster
+  (opens out, 10% more world than the old fixed view), on a smoothstep curve with a 0.9 s smoothing time,
+  so speeding up opens the view and slowing down closes in without jumps (`camZoomNear/Far/Speed/Lag`).
 - **Camera:** centred on the player's ship, leading it by velocity x 0.6 s (capped at 0.22 screen heights,
   `camLead`/`camMaxLead`) so you see more of where you're going, and smoothed with a 0.25 s time constant
   (`camLag`) so it glides. It snaps on a new round. Our own design: a lead-then-ease follow, nothing more.
@@ -59,8 +62,11 @@ of weird alien ships, fought one duel at a time. Orbit, slingshot, and curve you
 - **Edge markers:** when the CPU ship is off screen, a big alien-green arrow on the screen edge points at it
   with its distance (e.g. "1.8k" = 1800 u); planets within 2400 u of their surface get small arrows in their
   own colour. Markers stay between the HUD and the flight buttons.
-- **Minimap** (top centre): the whole world, centred on the player, with planets, both ships (human square,
-  alien dot, as in the HUD) and the current view's outline.
+- **Minimap** (top left, beside the player's HUD, since v0.9.5; semi-transparent so the world shows
+  through): the whole world, centred on the player, with planets, both ships (human square, alien dot, as in
+  the HUD) and the current view's outline.
+- **HUD padding:** the HUD corners sit 5% of the screen height in from the edges (was 3.6%) with slightly
+  smaller text, for a roomier frame.
 - Across the wrap seam the world is simply drawn again next to itself (1-4 copies), so nothing pops.
 
 ## Gravity model (planets, multi-body)
@@ -103,7 +109,7 @@ remembered.
   right. Ready = the side's shot colour; locked out = blinking hot orange with ink hazard stripes and
   RECHARGING; when it's full again the bar flashes cream and a soft two-note chime plays (player only).
 - Hull 5. Shot damage 1. Minimum pause between shots (`fireCooldown`) 0.5 s (was 0.3 s). Shots live 1.5 s (`shotLife`; about 630 u, under half a screen, so the sky never fills up) and fade out over the last 15% (`shotFadeFraction`). Up to 4 live shots per ship (`maxShotsPerShip`); all three are tunable in `Config.kt` (playtest 0.2.0: 3 s shots made the arena too crowded to fly). Thrust 220 u/s^2, turn 3.6 rad/s.
-- Hit radius 28 units; sprites are drawn 1.35x larger (forgiving hitbox, readable at phone size). Ramming costs both 1 hull.
+- Hit radius 28 units; sprites are drawn 1.8x larger (was 1.35x; v0.9.5, "make the spaceships look larger"; forgiving hitbox, readable at phone size). Ramming costs both 1 hull.
 - M1-M3 had identical stats; since 2026-12-22 each side has its own profile:
 - **Ship profiles** (CEO 2026-12-22: not identical, each fits its look; `Config.humanShip / alienShip`):
 

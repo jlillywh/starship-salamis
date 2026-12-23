@@ -245,9 +245,9 @@ class Renderer(private val context: Context) {
         val m = s.match
         val cfg = m.cfg
         val cam = s.camera
-        // Fixed zoom: the screen always spans viewHeight world units top to bottom (same ship size as the
-        // old one-screen arena); wider phones simply see more to the sides
-        scale = height / cfg.viewHeight.toFloat()
+        // Speed zoom: the screen spans viewHeight x camera zoom world units top to bottom; wider phones
+        // simply see more to the sides
+        scale = (height / (cfg.viewHeight * cam.zoom)).toFloat()
         val halfW = width / 2.0 / scale
         val halfH = height / 2.0 / scale
         canvas.drawColor(spaceBg)
@@ -413,7 +413,7 @@ class Renderer(private val context: Context) {
         c.drawText(distLabels[k], tx, ty, text)
     }
 
-    /** The whole world in the top-centre box, centred on the camera (so the player is always in the middle). */
+    /** The whole world in the top-left box beside the player's HUD, centred on the camera (so the player is always in the middle). */
     private fun drawMinimap(c: Canvas, m: Match, cam: Camera, lay: MenuLayout, width: Int, height: Int) {
         val r = lay.minimap
         val mw = r[2] - r[0]
@@ -422,8 +422,10 @@ class Renderer(private val context: Context) {
         val cy = (r[1] + r[3]) / 2
         val cfg = m.cfg
         rect.set(r[0], r[1], r[2], r[3])
-        fill.color = colPanel
+        // Semi-transparent (Jason's 2026-12-22 list): the world shows through the panel, the marks stay clear
+        fill.color = colPanel; fill.alpha = MINIMAP_PANEL_ALPHA
         c.drawRoundRect(rect, dp(6f), dp(6f), fill)
+        fill.alpha = 255
         c.save()
         c.clipRect(rect)
         // The part of the world on screen right now
@@ -450,8 +452,9 @@ class Renderer(private val context: Context) {
             fill.color = colHudAlien; c.drawCircle(x, y, u * 1.1f, fill)
         }
         c.restore()
-        stroke.color = colTagline; stroke.strokeWidth = dp(1.5f)
+        stroke.color = colTagline; stroke.strokeWidth = dp(1.5f); stroke.alpha = MINIMAP_EDGE_ALPHA
         c.drawRoundRect(rect, dp(6f), dp(6f), stroke)
+        stroke.alpha = 255
     }
 
     private fun drawShots(c: Canvas, m: Match) {
@@ -829,8 +832,8 @@ class Renderer(private val context: Context) {
     }
 
     private fun drawHud(c: Canvas, m: Match, width: Int) {
-        val h = 0.045f * c.height
-        val pad = h * 0.8f
+        val h = 0.042f * c.height
+        val pad = c.height * MenuLayout.HUD_PAD
         text.typeface = condensed; text.textSkewX = 0f
         text.textSize = h
         text.textAlign = Paint.Align.LEFT
@@ -1500,7 +1503,10 @@ class Renderer(private val context: Context) {
         const val OVERLAY_DELAY = 0.9
 
         /** Ships are drawn this much larger than their hit circle (a forgiving hitbox, and readable on a phone). */
-        const val SPRITE_SCALE = 1.35
+        const val SPRITE_SCALE = 1.8
+        /** Minimap panel and rim opacity (0-255). */
+        const val MINIMAP_PANEL_ALPHA = 105
+        const val MINIMAP_EDGE_ALPHA = 150
 
         /** World units around the view still drawn (gravity rings and big planets reach in from off screen). */
         const val WORLD_MARGIN = 450.0

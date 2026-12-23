@@ -13,8 +13,8 @@ fun wrapDelta(d: Double, size: Double): Double {
 
 /**
  * The player's camera: its centre (x, y) follows a ship around the toroidal world with a little look-ahead
- * in the direction of travel and exponential smoothing, so the view glides instead of jerking. The zoom is
- * fixed (see [Config.viewHeight]). [travelX]/[travelY] add up every move without wrapping, for parallax.
+ * in the direction of travel and exponential smoothing, so the view glides instead of jerking. The [zoom]
+ * follows the ship's speed (see [Config.camZoomNear]). [travelX]/[travelY] add up every move without wrapping, for parallax.
  * Pure math, JVM-tested; the renderer only reads it.
  */
 class Camera(private val cfg: Config) {
@@ -27,7 +27,18 @@ class Camera(private val cfg: Config) {
     var travelY = 0.0
         private set
 
+    /** View size multiplier: the screen shows viewHeight x zoom world units top to bottom. */
+    var zoom = cfg.camZoomNear
+        private set
+
     private val lead = DoubleArray(2)
+
+    /** The zoom the camera eases towards for a ship moving at (vx, vy): near when still, far at speed. */
+    fun zoomFor(vx: Double, vy: Double): Double {
+        val f = (sqrt(vx * vx + vy * vy) / cfg.camZoomSpeed).coerceIn(0.0, 1.0)
+        val e = f * f * (3 - 2 * f) // smoothstep: gentle at both ends
+        return cfg.camZoomNear + (cfg.camZoomFar - cfg.camZoomNear) * e
+    }
 
     /** Look-ahead for a ship moving at (vx, vy): velocity x [Config.camLead], capped in length. */
     fun leadFor(vx: Double, vy: Double, out: DoubleArray) {
@@ -44,6 +55,7 @@ class Camera(private val cfg: Config) {
         leadFor(target.vx, target.vy, lead)
         x = wrap(target.x + lead[0], cfg.width)
         y = wrap(target.y + lead[1], cfg.height)
+        zoom = zoomFor(target.vx, target.vy)
     }
 
     /** One smoothing step of [dt] s towards [target] plus its look-ahead, the short way round the torus. */
@@ -56,6 +68,7 @@ class Camera(private val cfg: Config) {
         y = wrap(y + dy * k, cfg.height)
         travelX += dx * k
         travelY += dy * k
+        zoom += (zoomFor(target.vx, target.vy) - zoom) * (1 - exp(-dt / cfg.camZoomLag))
     }
 
     /** Where world point (wx, wy) is relative to the camera centre, the short way round (world units). */

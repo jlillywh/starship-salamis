@@ -9,8 +9,8 @@ data class Config(
     val width: Double = 6400.0,
     val height: Double = 3600.0,
     /**
-     * One screen at the game's fixed zoom: the camera always shows [viewHeight] world units top to bottom
-     * (wider phones see more to the sides), so ships keep the on-screen size they had in the one-screen arena.
+     * One screen at zoom 1: the camera shows [viewHeight] world units top to bottom times its speed zoom
+     * ([camZoomNear]..[camZoomFar]); wider phones see more to the sides.
      */
     val viewWidth: Double = 1600.0,
     val viewHeight: Double = 900.0,
@@ -19,6 +19,15 @@ data class Config(
     val camMaxLead: Double = 0.22,
     /** Camera smoothing time constant (s): how quickly it catches up with the ship plus look-ahead. */
     val camLag: Double = 0.25,
+    /**
+     * Speed zoom (Jason's 2026-12-22 list): the view shows [viewHeight] x zoom world units top to bottom; zoom
+     * eases from [camZoomNear] when the ship is still to [camZoomFar] at [camZoomSpeed] u/s and faster, with
+     * smoothing time [camZoomLag] (s), so speeding up opens the view and slowing down closes in.
+     */
+    val camZoomNear: Double = 0.75,
+    val camZoomFar: Double = 1.1,
+    val camZoomSpeed: Double = 420.0,
+    val camZoomLag: Double = 0.9,
     /** Gravitational parameter G*M of the star. A circular orbit at r = 250 takes about 8 s. */
     val gm: Double = 9.6e6,
     /** Softening length as a fraction of each planet's radius: keeps the pull finite near the centre. */

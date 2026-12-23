@@ -49,17 +49,18 @@ class MenuLayoutTest {
     }
 
     @Test
-    fun pauseButtonUnderTheAlienHudAndMinimapTopCentre() {
+    fun pauseButtonUnderTheAlienHudAndMinimapOffToTheLeft() {
         for (l in arrayOf(lay, MenuLayout(1920, 1080, 2f))) {
             // Right edge, below the HUD's hull pips
             assertTrue(l.pauseX + l.pauseR <= l.width)
             assertTrue(l.pauseX > l.width * 0.85f)
             assertTrue(l.pauseY - l.pauseR > l.height * MenuLayout.HUD_BOTTOM)
-            // Minimap: centred, in the world's 16:9 aspect, clear of both HUD corners and the pause button
+            // Minimap (Jason's 2026-12-22 list): off centre, on the left beside the player's HUD, in the world's
+            // 16:9 aspect, clear of the player's energy bar, the screen centre and the pause button
             val m = l.minimap
-            assertEquals(l.width / 2f, (m[0] + m[2]) / 2, 0.5f)
+            assertTrue("left of centre", m[2] < l.width / 2f)
+            assertTrue("beside the player's HUD", m[0] > l.playerBar[2])
             assertEquals(16f / 9f, (m[2] - m[0]) / (m[3] - m[1]), 0.01f)
-            assertTrue(m[0] > l.width * 0.3f && m[2] < l.width * 0.7f)
             assertTrue(m[3] < l.height * 0.3f)
             assertTrue(m[2] < l.pauseX - l.pauseR)
         }
