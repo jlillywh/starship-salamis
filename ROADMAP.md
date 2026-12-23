@@ -170,12 +170,20 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   AVD wants 16 GB RAM vs 7.8 GB). See Open CEO Questions.
 
 ## Next
-1. Artist re-check of HUD fixes 1-5 on fresh renders; retune ship types after Jason's phone play.
-2. Feel check of camera lead/lag on a phone.
-3. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call; breaks open sessions).
-4. M2 tuning pass on a phone (thrust, gravity, CPU difficulty per level) once a phone is available.
-5. M5: moving moons, more arenas.
-6. M6 release prep (CEO-gated): store listing, icon, performance pass on a mid-range phone.
+1. **Press-and-hold missile** (CEO, 2026-12-23; Next #1, after the slower-firing change v0.9.3). FIRE becomes
+   a fuse missile: pressing launches it, holding keeps it flying, releasing detonates it wherever it is (so
+   how long you hold sets the distance); a blast radius deals splash damage (full near the centre, less at
+   the edge). Same rule for the CPU, which releases when the missile is nearest its target. All numbers
+   tunable in `Config.kt`; the old auto-fire blaster stays selectable (`Config.primary`). Done when: tests
+   for launch on press, detonation on release/contact/timeout, splash falloff, one missile at a time, the
+   CPU detonating near its target, touch press/release through the session; balance tests still pass;
+   APK released.
+2. Artist re-check of HUD fixes 1-5 on fresh renders; retune ship types after Jason's phone play.
+3. Feel check of camera lead/lag on a phone.
+4. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call; breaks open sessions).
+5. M2 tuning pass on a phone (thrust, gravity, CPU difficulty per level) once a phone is available.
+6. M5: moving moons, more arenas.
+7. M6 release prep (CEO-gated): store listing, icon, performance pass on a mid-range phone.
 
 ## Open CEO Questions
 - None open. (Rule: each open question is a single yes/no where Yes = the PM's recommendation.)
