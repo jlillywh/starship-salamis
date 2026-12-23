@@ -172,7 +172,7 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   through GameSession. Balance with the fuse: battles 0.498, bouts 0.468, types 0.39-0.58. Tests 155/155.
   Not run on a device. Release v0.9.4.
 
-- **Bigger ships, roomier view, speed zoom, side minimap** (Jason's 2026-12-22 night list) (SHA_Y): ships drawn
+- **Bigger ships, roomier view, speed zoom, side minimap** (Jason's 2026-12-22 night list) (f78976a): ships drawn
   1.8x the hit radius (was 1.35x; same hit size); HUD corners padded 5% of screen height (was 3.6%); the camera
   zooms with speed, 0.75 when still to 1.1 at 420 u/s, smoothed 0.9 s (`camZoom*` in `Config.kt`); minimap
   moved off centre to the top left beside the player's HUD, semi-transparent. Tests: zoom eases out when
