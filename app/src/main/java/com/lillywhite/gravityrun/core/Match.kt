@@ -39,6 +39,10 @@ class Ship(val side: Side) : Body() {
     /** SPECIAL button state last step, and a pending one-shot trigger. */
     var specialWasDown = false
     var trigger = false
+    /** FIRE button state last step (the fuse missile launches on a press and detonates on the release). */
+    var fireWasDown = false
+    /** A FIRE press waiting to launch the fuse missile (made during the pause between shots); cleared on release. */
+    var fuseArmed = false
     /** Pause left before the special can fire again (the blaster has its own [cooldown]). */
     var specialCooldown = 0.0
     /** Locked out: ran dry, can't fire until [energy] is full again. */
@@ -102,6 +106,16 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
     /** What happened in the last step. */
     val events = Events()
 
+    /** Recent fuse blasts, for drawing: centre, owner, seconds since; a small ring, oldest overwritten. */
+    val blastX = DoubleArray(BLASTS)
+    val blastY = DoubleArray(BLASTS)
+    val blastOwner = arrayOfNulls<Side>(BLASTS)
+    val blastAge = DoubleArray(BLASTS)
+    var blastCount = 0
+        private set
+    private var blastNext = 0
+
+
     init { reset() }
 
     fun reset() {
@@ -111,7 +125,9 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         place(human, arena.human)
         place(alien, arena.alien)
         for (s in shots) s.active = false
+        blastCount = 0
     }
+
 
     private fun place(s: Ship, spec: SpawnSpec) {
         physics.spawn(spec, s)
@@ -122,6 +138,8 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         s.energy = cfg.energyMax
         s.ammoUsed = 0
         s.specialWasDown = false
+        s.fireWasDown = false
+        s.fuseArmed = false
         s.trigger = false
         s.specialCooldown = 0.0
         s.overheated = false
@@ -143,6 +161,7 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         val dt = cfg.dt
         events.clear()
         time += dt
+        for (i in 0 until blastCount) blastAge[i] += dt
         if (outcome != Outcome.PLAYING) overTime += dt
         stepShip(human, dt)
         stepShip(alien, dt)
@@ -183,8 +202,20 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         s.gummed = (s.gummed - dt).coerceAtLeast(0.0)
         s.beamShow = (s.beamShow - dt).coerceAtLeast(0.0)
         s.sinceBurst += dt
-        // FIRE: the blaster, held = auto-fire on the energy bar
-        if (c.fire && s.cooldown == 0.0 && outcome == Outcome.PLAYING) fire(s)
+        if (cfg.primary == WeaponKind.FUSE) {
+            // FIRE: the fuse missile. A press launches it; releasing the button detonates it where it is
+            // (a press made during the pause between shots is remembered and launches when the pause ends;
+            // a missile that went off on its own needs a fresh press for the next one)
+            val live = liveFuse(s)
+            if (c.fire && !s.fireWasDown) s.fuseArmed = true
+            if (!c.fire) s.fuseArmed = false
+            if (live != null) { if (!c.fire) detonate(live) }
+            else if (s.fuseArmed && s.cooldown == 0.0 && outcome == Outcome.PLAYING && fire(s)) s.fuseArmed = false
+        } else {
+            // FIRE: the blaster, held = auto-fire on the energy bar
+            if (c.fire && s.cooldown == 0.0 && outcome == Outcome.PLAYING) fire(s)
+        }
+        s.fireWasDown = c.fire
         // SPECIAL: one shot per press (holding must not empty a fixed clip); a press made during the special's
         // pause is remembered and fires when the pause ends
         if (c.special && !s.specialWasDown) s.trigger = true
@@ -209,6 +240,49 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
     fun lastShot(s: Ship): Boolean {
         val cost = cfg.energyCost(cfg.primary)
         return canAfford(s) && s.energy - cost < cost - 1e-9
+    }
+
+    /** [s]'s fuse missile in flight, if any. */
+    fun liveFuse(s: Ship): Shot? {
+        for (shot in shots) if (shot.active && shot.owner == s.side && shot.kind == WeaponKind.FUSE) return shot
+        return null
+    }
+
+    /**
+     * Detonates fuse missile [m] where it is: full [WeaponStats.fuseDamage] to a ship whose hull is inside the
+     * blast's core, [WeaponStats.fuseSplashDamage] elsewhere in the blast; enemy shots in the blast are popped.
+     */
+    fun detonate(m: Shot) {
+        if (!m.active || m.kind != WeaponKind.FUSE) return
+        m.active = false
+        val w = cfg.weapons
+        events.add(EventType.BLAST, m.owner, m.x, m.y)
+        blastX[blastNext] = m.x; blastY[blastNext] = m.y; blastOwner[blastNext] = m.owner; blastAge[blastNext] = 0.0
+        blastNext = (blastNext + 1) % BLASTS
+        blastCount = minOf(BLASTS, blastCount + 1)
+        for (s in arrayOf(human, alien)) {
+            if (!s.alive || (s.side == m.owner && !w.fuseSelfDamage)) continue
+            val d = kotlin.math.hypot(physics.wrapDx(m.x, s.x), physics.wrapDy(m.y, s.y)) - cfg.shipRadius
+            val dmg = blastDamage(d)
+            if (dmg > 0) damage(s, dmg)
+        }
+        for (shot in shots) {
+            if (!shot.active || shot.owner == m.owner || shot.kind == WeaponKind.SEEKER) continue
+            if (kotlin.math.hypot(physics.wrapDx(m.x, shot.x), physics.wrapDy(m.y, shot.y)) < w.fuseBlastRadius) {
+                shot.active = false
+                events.add(EventType.ABSORBED, shot.owner, shot.x, shot.y)
+            }
+        }
+    }
+
+    /** Blast damage to a hull whose nearest edge is [d] from the centre (negative = the centre is inside it). */
+    fun blastDamage(d: Double): Int {
+        val w = cfg.weapons
+        return when {
+            d <= w.fuseBlastRadius * w.fuseCoreFraction -> w.fuseDamage
+            d <= w.fuseBlastRadius -> w.fuseSplashDamage
+            else -> 0
+        }
     }
 
     /** Projectiles of kind [k] that [s] has in flight. */
@@ -377,11 +451,14 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
     private fun stepShot(shot: Shot, dt: Double) {
         if (shot.kind == WeaponKind.SEEKER) stepSeeker(shot, dt) else physics.step(shot, dt)
         shot.life -= dt
+        val fuse = shot.kind == WeaponKind.FUSE
         if (shot.life <= 0) {
-            shot.active = false
+            // A fuse missile held to the end of its flight detonates by itself
+            if (fuse) detonate(shot) else shot.active = false
             return
         }
         if (physics.planetAt(shot.x, shot.y) >= 0) {
+            if (fuse) { detonate(shot); return }
             shot.active = false
             events.add(EventType.ABSORBED, shot.owner, shot.x, shot.y)
             return
@@ -392,6 +469,8 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         val dy = physics.wrapDy(shot.y, target.y)
         val r = cfg.shipRadius + cfg.projectileRadius(shot.kind)
         if (dx * dx + dy * dy < r * r) {
+            // A fuse missile that reaches a hull detonates on contact (a core hit)
+            if (fuse) { detonate(shot); return }
             shot.active = false
             if (shot.kind == WeaponKind.GLUE) target.gummed = cfg.weapons.gumTime
             damage(target, cfg.damageOf(shot.kind))
@@ -469,5 +548,10 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
             s.alive = false
             events.add(EventType.DEATH, s.side, s.x, s.y)
         }
+    }
+
+    companion object {
+        /** Fuse blasts remembered for drawing. */
+        const val BLASTS = 8
     }
 }

@@ -16,7 +16,8 @@ of weird alien ships, fought one duel at a time. Orbit, slingshot, and curve you
 
 ## Controls (Android phone, landscape, multi-touch)
 - Bottom-left: **rotate left** and **rotate right** buttons.
-- Bottom-right: **thrust** and **fire** buttons (hold fire = auto-fire at the cooldown rate).
+- Bottom-right: **thrust** and **fire** buttons (since 0.9.4 FIRE is the press-and-hold fuse missile, below;
+  the old hold-to-auto-fire blaster is still selectable with `Config.primary = WeaponKind.BOLT`).
 - All four can be held together. Keyboard on the desk build/emulator: A/D or arrows rotate, W/Up thrust, Space fire.
 - **FIRE button** (playtest 0.7.1, "I press shoot and it doesn't seem to fire"): it carries the locked-in
   weapon's icon and wears the weapon energy as a ring (one notch per shot). Pressed = it sinks and darkens;
@@ -169,6 +170,25 @@ Single pairings still swing widely: that is the counter web at work. Retune afte
   and 1.4), Normal 5.6 and 2.2 (was 10.6 and 7.1), Hard 30.6 and 29.9 (was 60 and 59).
 - Balance tests fly a "reference pilot" (the Ace with no pause between shots, like a player holding FIRE),
   because the CPU's own pauses would hide the ships' blaster differences.
+
+## Fuse missile on FIRE (CEO 2026-12-23, v0.9.4)
+- **Press** FIRE: a fuse shell leaves the nose (gravity bends it like any shot). **Hold**: it keeps flying.
+  **Let go**: it detonates where it is, so how long you hold sets the distance. One shell at a time; a held
+  button never auto-fires a second one. A press made during the short pause between shells is remembered
+  and launches when the pause ends; a tap released before then does nothing.
+- It also goes off by itself on hitting a hull (a core hit), a planet, or at the end of its 2.2 s flight.
+- **Blast**: radius 120 u. A hull inside the inner 40% (the core) takes 2 damage, anywhere else in the blast
+  takes 1 (splash); outside, nothing. Never hurts its own ship. Enemy shots inside the blast are popped
+  (seekers excepted). On screen: the shell is a fat shot with a blinking spark, your own shell shows a faint
+  dashed ring of its blast reach, and the blast is a hot flash with an expanding ring and sparks.
+- Energy 0.34 per shell (about 3 per full bar, lockout rules unchanged); pause between shells = the ship's
+  blaster pause (0.63-0.85 s); speed 360 u/s. All in `WeaponStats.fuse*` (core/Weapons.kt).
+- **CPU**: holds FIRE while the shell flies and lets go when the target's hull is inside the core or the shell
+  has just passed its closest point with the target in the blast. Easier pilots let go late (`AiSkill.fuseLate`:
+  Easy up to 1.2 s, Normal 0.6 s, Hard 0) and wait longer between shells (`AiSkill.fuseInterval`: Easy 9 s,
+  Normal 8 s), because the splash forgives near misses. Against a player who does nothing: Easy 4.7 shells
+  and 1.2 hits per minute, Normal 5.8 and 3.7, Hard 31.1 and 30.3. Fleet balance with the fuse on both
+  sides: whole battles 0.498, fresh bouts 0.468, every type 0.39-0.58.
 
 ## Weapons (CEO decision 2026-12-21; since M4 each ship type carries one fixed special)
 M3 had one ship per side and a per-round weapon pick; M4 fleet battles replaced that (above). The weapon

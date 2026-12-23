@@ -1,8 +1,12 @@
 package com.lillywhite.gravityrun.core
 
 /** Things that happened during one [Match.step], for effects and sound. */
-/** FIRE: a blaster shot. SPECIAL: the round's special weapon. ABSORBED: a shot hit a planet's surface. READY: a locked-out blaster is full again. */
-enum class EventType { FIRE, SPECIAL, HIT, DEATH, ABSORBED, RAM, READY }
+/**
+ * FIRE: a FIRE-button shot (blaster bolt or fuse missile launched). SPECIAL: the round's special weapon.
+ * ABSORBED: a shot hit a planet's surface. READY: a locked-out blaster is full again. BLAST: a fuse missile
+ * detonated (its owner's side, at the blast centre).
+ */
+enum class EventType { FIRE, SPECIAL, HIT, DEATH, ABSORBED, RAM, READY, BLAST }
 
 /** A fixed-size, allocation-free list of this step's events (cleared at the start of every step). */
 class Events(capacity: Int = 64) {

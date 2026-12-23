@@ -12,7 +12,7 @@ import kotlin.math.hypot
 
 /** M3 weapons: the counter web, energy for every weapon, and each weapon's own mechanics. */
 class WeaponsTest {
-    private val cfg = Config()
+    private val cfg = Config(primary = WeaponKind.BOLT)
     private val w = cfg.weapons
 
     /** Open space: one tiny, almost massless rock far away, so gravity doesn't matter. */

@@ -357,7 +357,7 @@ class GameSession(
             val s = when (e.type[i]!!) {
                 EventType.FIRE -> if (side == Side.HUMAN) Sfx.FIRE_HUMAN else Sfx.FIRE_ALIEN
                 EventType.SPECIAL -> when (match.ship(side).weapon) {
-                    WeaponKind.BOLT -> if (side == Side.HUMAN) Sfx.FIRE_HUMAN else Sfx.FIRE_ALIEN
+                    WeaponKind.BOLT, WeaponKind.FUSE -> if (side == Side.HUMAN) Sfx.FIRE_HUMAN else Sfx.FIRE_ALIEN
                     WeaponKind.GLUE -> Sfx.GLUE
                     WeaponKind.SEEKER -> Sfx.SEEKER
                     WeaponKind.BEAM -> Sfx.BEAM
@@ -367,6 +367,7 @@ class GameSession(
                 EventType.DEATH -> Sfx.EXPLODE
                 EventType.ABSORBED -> Sfx.FIZZ
                 EventType.READY -> Sfx.READY
+                EventType.BLAST -> Sfx.BURST
             }
             if (audible) {
                 if (side == Side.HUMAN && e.type[i] == EventType.HIT) shake(6.0, 0.15)

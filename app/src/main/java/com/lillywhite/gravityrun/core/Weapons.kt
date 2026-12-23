@@ -14,7 +14,12 @@ enum class WeaponKind {
     /** Instant short straight beam; burns enemy seekers in its path. */
     BEAM,
     /** Ring around the ship: damages and shoves a close foe, pops glue, flings seekers away. */
-    BURST;
+    BURST,
+    /**
+     * Press-and-hold missile (CEO 2026-12-23), a FIRE-button weapon: press to launch, hold to keep it flying,
+     * release to detonate it where it is; the blast does splash damage. See [WeaponStats] fuse numbers.
+     */
+    FUSE;
 
     companion object {
         /** The four weapons on the pick screen, in card order. */
@@ -29,7 +34,7 @@ object Counters {
         WeaponKind.SEEKER -> WeaponKind.BURST
         WeaponKind.BURST -> WeaponKind.GLUE
         WeaponKind.GLUE -> WeaponKind.BEAM
-        WeaponKind.BOLT -> null
+        WeaponKind.BOLT, WeaponKind.FUSE -> null
     }
 
     fun weakVs(k: WeaponKind): WeaponKind? = WeaponKind.PICKABLE.firstOrNull { strongVs(it) == k }
@@ -85,11 +90,29 @@ data class WeaponStats(
     val burstPush: Double = 320.0,
     /** How long the drawn ring takes to expand and fade (s). */
     val burstShow: Double = 0.3,
+
+    /** Press-and-hold missile (CEO 2026-12-23): energy per launch, launch speed (added to the ship's), radius. */
+    val fuseEnergy: Double = 0.34,
+    val fuseSpeed: Double = 360.0,
+    val fuseRadius: Double = 7.0,
+    /** Longest flight (s): still held when it runs out, it detonates by itself. */
+    val fuseLife: Double = 2.2,
+    /** Blast reach from its centre (to a ship's hull edge), and the inner core that takes the full hit. */
+    val fuseBlastRadius: Double = 120.0,
+    val fuseCoreFraction: Double = 0.4,
+    /** Damage inside the core, and in the rest of the blast (splash). */
+    val fuseDamage: Int = 2,
+    val fuseSplashDamage: Int = 1,
+    /** Does your own blast hurt you? (Off: holding briefly is safe.) */
+    val fuseSelfDamage: Boolean = false,
+    /** How long the drawn blast takes to expand and fade (s). */
+    val fuseShow: Double = 0.35,
 )
 
 /** Energy one use of [k] costs. */
 fun Config.energyCost(k: WeaponKind) = when (k) {
     WeaponKind.BOLT -> shotEnergy
+    WeaponKind.FUSE -> weapons.fuseEnergy
     WeaponKind.GLUE -> weapons.glueEnergy
     WeaponKind.SEEKER -> weapons.seekerEnergy
     WeaponKind.BEAM -> weapons.beamEnergy
@@ -98,7 +121,7 @@ fun Config.energyCost(k: WeaponKind) = when (k) {
 
 /** Minimum pause after using [k] (the blaster's is per ship: [ShipProfile.blasterPause]; default the standard human's). */
 fun Config.cooldownOf(k: WeaponKind, profile: ShipProfile = humanShip) = when (k) {
-    WeaponKind.BOLT -> profile.blasterPause * blasterPauseScale
+    WeaponKind.BOLT, WeaponKind.FUSE -> profile.blasterPause * blasterPauseScale
     WeaponKind.GLUE -> weapons.glueCooldown
     WeaponKind.SEEKER -> weapons.seekerCooldown
     WeaponKind.BEAM -> weapons.beamCooldown
@@ -108,6 +131,7 @@ fun Config.cooldownOf(k: WeaponKind, profile: ShipProfile = humanShip) = when (k
 /** Projectile launch speed (relative to the ship), life and radius; 0 for the instant weapons. */
 fun Config.projectileSpeed(k: WeaponKind) = when (k) {
     WeaponKind.BOLT -> muzzleSpeed
+    WeaponKind.FUSE -> weapons.fuseSpeed
     WeaponKind.GLUE -> weapons.glueSpeed
     WeaponKind.SEEKER -> weapons.seekerLaunch
     else -> 0.0
@@ -115,6 +139,7 @@ fun Config.projectileSpeed(k: WeaponKind) = when (k) {
 
 fun Config.projectileLife(k: WeaponKind) = when (k) {
     WeaponKind.BOLT -> shotLife
+    WeaponKind.FUSE -> weapons.fuseLife
     WeaponKind.GLUE -> weapons.glueLife
     WeaponKind.SEEKER -> weapons.seekerLife
     else -> 0.0
@@ -122,6 +147,7 @@ fun Config.projectileLife(k: WeaponKind) = when (k) {
 
 fun Config.projectileRadius(k: WeaponKind) = when (k) {
     WeaponKind.BOLT -> shotRadius
+    WeaponKind.FUSE -> weapons.fuseRadius
     WeaponKind.GLUE -> weapons.glueRadius
     WeaponKind.SEEKER -> weapons.seekerRadius
     else -> 0.0
@@ -129,6 +155,7 @@ fun Config.projectileRadius(k: WeaponKind) = when (k) {
 
 fun Config.maxLive(k: WeaponKind) = when (k) {
     WeaponKind.BOLT -> maxShotsPerShip
+    WeaponKind.FUSE -> 1
     WeaponKind.GLUE -> weapons.glueMaxLive
     WeaponKind.SEEKER -> weapons.seekerMaxLive
     else -> 0
@@ -136,6 +163,7 @@ fun Config.maxLive(k: WeaponKind) = when (k) {
 
 fun Config.damageOf(k: WeaponKind) = when (k) {
     WeaponKind.BOLT -> shotDamage
+    WeaponKind.FUSE -> weapons.fuseDamage
     WeaponKind.GLUE -> weapons.glueDamage
     WeaponKind.SEEKER -> weapons.seekerDamage
     WeaponKind.BEAM -> weapons.beamDamage

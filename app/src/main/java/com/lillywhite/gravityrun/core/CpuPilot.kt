@@ -69,6 +69,8 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         thinkTimer = 0.0; mode = AiMode.CRUISE; wantThrust = false; wantFire = false
         sinceShot = 99.0; lockedOn = 0.0; reactionNeed = -1.0; spreadDrawn = false
         sinceSpecial = 99.0; planSpecial = false
+        fuseBest = Double.MAX_VALUE
+        fuseWait = null
     }
 
     /** Fill [me].controls for this step. Call once per physics step before [Match.step]. */
@@ -107,21 +109,50 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
                 reactionNeed = sk.reactionMin + reactRng.nextDouble() * (sk.reactionMax - sk.reactionMin)
                 spreadDrawn = false
             }
+        } else if (match.cfg.primary == WeaponKind.FUSE && match.liveFuse(me) != null) {
+            // The fuse missile is flying: keep holding FIRE, let go when it is as close to the foe as it gets
+            c.special = false
+            // (an easier pilot lets go a random moment late: [AiSkill.fuseLate])
+            if (fuseWait == null && shouldDetonate(match, me, match.liveFuse(me)!!)) fuseWait = reactRng.nextDouble() * sk.fuseLate
+            fuseWait?.let { fuseWait = it - match.cfg.dt }
+            c.fire = (fuseWait ?: 1.0) >= 0.0
         } else {
-            // The blaster, on the same energy rule as the player; a careful pilot saves the shot that would
-            // lock it out for a near-certain aim
+            // The FIRE weapon (fuse missile launch or blaster), on the same energy rule as the player; a careful
+            // pilot saves the shot that would lock it out for a near-certain aim
             var tolerance = aimTolerance
             if (level.managesEnergy && match.lastShot(me)) tolerance *= LAST_SHOT_AIM
             c.special = false
             c.fire = wantFire && abs(err) < tolerance && !match.fireBlocked(me) && me.cooldown == 0.0 &&
-                ready && sinceShot >= sk.fireInterval && me.energy >= sk.energyFloor * match.cfg.energyMax
+                ready && sinceShot >= (if (match.cfg.primary == WeaponKind.FUSE) maxOf(sk.fireInterval, sk.fuseInterval) else sk.fireInterval) && me.energy >= sk.energyFloor * match.cfg.energyMax
             if (c.fire) {
                 sinceShot = 0.0
+                fuseBest = Double.MAX_VALUE // (a fresh missile: forget the last one's closest pass and release)
+                fuseWait = null
                 lockedOn = 0.0
                 reactionNeed = sk.reactionMin + reactRng.nextDouble() * (sk.reactionMax - sk.reactionMin)
                 spreadDrawn = false
             }
         }
+    }
+
+    /** Closest the flying fuse missile has come to the foe so far (u). */
+    private var fuseBest = Double.MAX_VALUE
+    /** Seconds still to hold FIRE after deciding to detonate; null = not decided yet. */
+    private var fuseWait: Double? = null
+
+    /**
+     * Release now? When the foe's hull is inside the blast's core, or the missile has passed its closest point
+     * to the foe while the foe is inside the blast, or it is about to run out anyway. Seconds-ahead check, so
+     * the release lands on the step it is needed.
+     */
+    private fun shouldDetonate(match: Match, me: Ship, m: Shot): Boolean {
+        val w = match.cfg.weapons
+        val foe = match.foeOf(me)
+        if (!foe.alive) return true
+        val d = kotlin.math.hypot(match.physics.wrapDx(m.x, foe.x), match.physics.wrapDy(m.y, foe.y)) - match.cfg.shipRadius
+        val passing = d > fuseBest + 0.5
+        fuseBest = minOf(fuseBest, d)
+        return d <= w.fuseBlastRadius * w.fuseCoreFraction || (passing && fuseBest <= w.fuseBlastRadius)
     }
 
     /** The decision itself: sets mode, target heading, thrust and fire wishes. */
@@ -288,7 +319,7 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         // Aim error: this shot's held spread (see [spread])
         val noise = spread
         when (k) {
-            WeaponKind.BOLT, WeaponKind.GLUE -> {
+            WeaponKind.BOLT, WeaponKind.GLUE, WeaponKind.FUSE -> {
                 // Lead the target in our own frame (shots inherit our velocity)
                 val speed = cfg.projectileSpeed(k)
                 val dvx = foe.vx - me.vx
@@ -402,7 +433,7 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
     /** How far from the foe each weapon likes to fight (the hunt slows down towards this). */
     private fun standoff(cfg: Config, k: WeaponKind) = when (k) {
         // (scaled by the level's range so a short-range Easy CPU parks where it can actually shoot)
-        WeaponKind.BOLT, WeaponKind.GLUE -> cfg.projectileSpeed(k) * cfg.projectileLife(k) * 0.5 * minOf(1.0, cfg.skill(level).rangeFraction / 0.85)
+        WeaponKind.BOLT, WeaponKind.GLUE, WeaponKind.FUSE -> cfg.projectileSpeed(k) * cfg.projectileLife(k) * 0.5 * minOf(1.0, cfg.skill(level).rangeFraction / 0.85)
         WeaponKind.SEEKER -> SEEKER_RANGE * 0.5
         WeaponKind.BEAM -> cfg.weapons.beamRange * 0.6
         WeaponKind.BURST -> cfg.weapons.burstRadius * 0.5

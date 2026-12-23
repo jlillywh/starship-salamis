@@ -88,7 +88,7 @@ class PlanetsTest {
     @Test
     fun touchingAnyPlanetSurfaceIsACrash() {
         val a = Arenas.named("MOON FIELD")
-        val m = Match(arena = a)
+        val m = Match(Config(primary = WeaponKind.BOLT), a)
         val moon = a.planets[4] // the small rock, bottom right
         // Park the human, at rest, just above the moon's surface; the alien far away
         m.human.x = moon.x; m.human.y = moon.y - moon.radius - m.cfg.shipRadius
@@ -111,7 +111,7 @@ class PlanetsTest {
 
     @Test
     fun shotsCurveAroundPlanetsAndPlanetsSwallowShots() {
-        val m = Match(arena = arena(big))
+        val m = Match(Config(primary = WeaponKind.BOLT), arena(big))
         val s = m.human
         // Fire straight along +x, passing 150 u above the giant
         s.x = 200.0; s.y = big.y - 150; s.vx = 0.0; s.vy = 0.0; s.heading = 0.0
@@ -124,7 +124,7 @@ class PlanetsTest {
         assertTrue("bent down towards the giant by ${"%.0f".format(maxDrop)} u", maxDrop > 30)
 
         // Aimed straight at it: swallowed at the surface
-        val m2 = Match(arena = arena(big))
+        val m2 = Match(Config(primary = WeaponKind.BOLT), arena(big))
         m2.human.x = 200.0; m2.human.y = big.y; m2.human.vx = 0.0; m2.human.vy = 0.0; m2.human.heading = 0.0
         m2.physics.prime(m2.human)
         m2.fire(m2.human)

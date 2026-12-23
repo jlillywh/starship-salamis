@@ -10,7 +10,7 @@ class MatchTest {
 
     @Test
     fun startsWithBothShipsInOrbitOppositeEachOther() {
-        val m = Match()
+        val m = Match(Config(primary = WeaponKind.BOLT))
         assertEquals(Outcome.PLAYING, m.outcome)
         assertEquals(m.cfg.humanShip.hull, m.human.hull)
         assertTrue(m.human.x < m.cfg.cx && m.alien.x > m.cfg.cx)
@@ -21,7 +21,7 @@ class MatchTest {
 
     @Test
     fun shotsInheritShipVelocityAndCurveTowardsTheStar() {
-        val m = Match()
+        val m = Match(Config(primary = WeaponKind.BOLT))
         val s = m.human
         // Point the nose straight along +y (tangential at the spawn point, left of the star)
         s.heading = Math.PI / 2
@@ -39,7 +39,7 @@ class MatchTest {
 
     @Test
     fun shotsExpireAndAreAbsorbedByTheStar() {
-        val m = Match()
+        val m = Match(Config(primary = WeaponKind.BOLT))
         m.human.heading = 0.0 // straight at the star
         m.human.vx = 0.0; m.human.vy = 0.0
         m.fire(m.human)
@@ -47,7 +47,7 @@ class MatchTest {
         run(m, 1.0)
         assertFalse("absorbed by the star", shot.active)
 
-        val m2 = Match()
+        val m2 = Match(Config(primary = WeaponKind.BOLT))
         m2.human.heading = Math.PI // away from the star
         m2.fire(m2.human)
         val shot2 = m2.shots.first { it.active }
@@ -57,7 +57,7 @@ class MatchTest {
 
     @Test
     fun cooldownAndShotLimitHold() {
-        val m = Match()
+        val m = Match(Config(primary = WeaponKind.BOLT))
         assertTrue(m.fire(m.human))
         assertTrue(m.human.cooldown > 0)
         m.human.controls.fire = true
@@ -69,7 +69,7 @@ class MatchTest {
 
     @Test
     fun hitsCostHullAndTheLastHitWins() {
-        val m = Match()
+        val m = Match(Config(primary = WeaponKind.BOLT))
         val a = m.alien
         repeat(m.cfg.alienShip.hull) { i ->
             // Park a human shot right on the alien
@@ -86,7 +86,7 @@ class MatchTest {
 
     @Test
     fun ownShotsDoNotHurt() {
-        val m = Match()
+        val m = Match(Config(primary = WeaponKind.BOLT))
         val shot = m.shots[0]
         shot.active = true; shot.owner = Side.HUMAN; shot.life = 1.0
         shot.x = m.human.x; shot.y = m.human.y; shot.vx = m.human.vx; shot.vy = m.human.vy
@@ -97,7 +97,7 @@ class MatchTest {
 
     @Test
     fun fallingIntoTheStarLosesTheRound() {
-        val m = Match()
+        val m = Match(Config(primary = WeaponKind.BOLT))
         m.human.vx = 0.0; m.human.vy = 0.0 // stop dead: straight drop
         run(m, 5.0)
         assertFalse(m.human.alive)
@@ -106,7 +106,7 @@ class MatchTest {
 
     @Test
     fun bothLostTogetherIsADraw() {
-        val m = Match()
+        val m = Match(Config(primary = WeaponKind.BOLT))
         m.human.vx = 0.0; m.human.vy = 0.0
         m.alien.vx = 0.0; m.alien.vy = 0.0
         run(m, 5.0)
@@ -115,7 +115,7 @@ class MatchTest {
 
     @Test
     fun rammingHurtsBothAndBouncesThemApart() {
-        val m = Match()
+        val m = Match(Config(primary = WeaponKind.BOLT))
         m.human.x = 500.0; m.human.y = 100.0; m.human.vx = 100.0; m.human.vy = 0.0
         m.alien.x = 530.0; m.alien.y = 100.0; m.alien.vx = -100.0; m.alien.vy = 0.0
         m.physics.prime(m.human); m.physics.prime(m.alien)
@@ -129,7 +129,7 @@ class MatchTest {
 
     @Test
     fun resetRestoresAFreshRound() {
-        val m = Match()
+        val m = Match(Config(primary = WeaponKind.BOLT))
         m.human.vx = 0.0; m.human.vy = 0.0
         run(m, 5.0)
         m.reset()
@@ -141,7 +141,7 @@ class MatchTest {
 
     @Test
     fun turningAndThrustFollowTheControls() {
-        val m = Match()
+        val m = Match(Config(primary = WeaponKind.BOLT))
         val h0 = m.human.heading
         m.human.controls.turn = 1
         m.step()
@@ -160,7 +160,7 @@ class MatchTest {
         // Playtest 0.2.0: shots must fade before they can loop the arena (about half the old 3 s).
         assertEquals(1.5, cfg.shotLife, 1e-9)
         assertTrue("range under half the arena width", cfg.muzzleSpeed * cfg.shotLife < cfg.width / 2)
-        val m = Match()
+        val m = Match(Config(primary = WeaponKind.BOLT))
         m.human.heading = Math.PI // away from the star
         assertTrue(m.fire(m.human))
         val shot = m.shots.first { it.active }
@@ -184,7 +184,7 @@ class MatchTest {
 
     @Test
     fun capOfFourLiveShotsPerShipFreesUpWhenOneExpires() {
-        val m = Match()
+        val m = Match(Config(primary = WeaponKind.BOLT))
         assertEquals(4, m.cfg.maxShotsPerShip)
         m.human.heading = Math.PI
         repeat(4) { m.human.cooldown = 0.0; assertTrue(m.fire(m.human)) }
@@ -196,14 +196,14 @@ class MatchTest {
         m.human.cooldown = 0.0
         m.human.energy = m.cfg.energyMax; m.human.overheated = false // this test is about the cap, not energy
         assertTrue("a slot frees when a shot expires", m.fire(m.human))
-        val custom = Match(Config(maxShotsPerShip = 2))
+        val custom = Match(Config(maxShotsPerShip = 2, primary = WeaponKind.BOLT))
         repeat(5) { custom.human.cooldown = 0.0; custom.fire(custom.human) }
         assertEquals(2, custom.shots.count { it.active && it.owner == Side.HUMAN })
     }
 
     @Test
     fun eachShotCostsEnergyThatRechargesOverTime() {
-        val m = Match()
+        val m = Match(Config(primary = WeaponKind.BOLT))
         val cfg = m.cfg
         assertEquals(cfg.energyMax, m.human.energy, 0.0)
         m.human.heading = Math.PI
@@ -218,7 +218,7 @@ class MatchTest {
 
     @Test
     fun runningDryLocksTheBlasterUntilTheBarIsFull() {
-        val m = Match()
+        val m = Match(Config(primary = WeaponKind.BOLT))
         val cfg = m.cfg
         m.human.heading = Math.PI
         var shots = 0
@@ -252,7 +252,7 @@ class MatchTest {
 
     @Test
     fun holdingFireRespectsTheMinimumPauseAndPacedFireNeverLocksOut() {
-        val m = Match()
+        val m = Match(Config(primary = WeaponKind.BOLT))
         val cfg = m.cfg
         val pause = cfg.cooldownOf(WeaponKind.BOLT, cfg.humanShip)
         // Playtest 0.2.0 raised it from 0.3 s; CEO playtest 2026-12-23 slowed combat again (x blasterPauseScale)
@@ -268,7 +268,7 @@ class MatchTest {
         assertEquals("a shot every $pause s while held", (1.6 / pause).toInt() + 1, times.size)
 
         // One shot every 0.8 s: the recharge keeps up, no lockout in 20 s
-        val p = Match()
+        val p = Match(Config(primary = WeaponKind.BOLT))
         p.human.heading = Math.PI
         var t = 0.0
         var next = 0.0

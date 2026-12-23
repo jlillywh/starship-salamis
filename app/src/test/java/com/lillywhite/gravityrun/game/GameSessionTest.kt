@@ -396,4 +396,20 @@ class GameSessionTest {
         assertEquals("fired again on its own", 2, sfx.played.count { it == Sfx.FIRE_HUMAN })
         input.setKey(TouchControls.Button.FIRE, false)
     }
+
+    @Test
+    fun holdingFireFliesTheFuseMissileAndLettingGoBlowsItUp() {
+        // CEO 2026-12-23: press-and-hold on the phone: touch down launches, lift detonates (with its blast sound)
+        session.startRound(WeaponKind.GLUE)
+        sfx.played.clear()
+        input.setKey(TouchControls.Button.FIRE, true); session.tick(input)
+        assertTrue("touch down launched it", m.liveFuse(m.human) != null)
+        assertEquals(1, sfx.played.count { it == Sfx.FIRE_HUMAN })
+        ticks(0.4)
+        assertTrue("still flying while the finger stays down", m.liveFuse(m.human) != null)
+        input.setKey(TouchControls.Button.FIRE, false); session.tick(input)
+        assertTrue("lifting the finger blew it up", m.liveFuse(m.human) == null && m.blastCount > 0)
+        assertTrue("with a bang", Sfx.BURST in sfx.played)
+        assertFalse(Sfx.DUD in sfx.played)
+    }
 }

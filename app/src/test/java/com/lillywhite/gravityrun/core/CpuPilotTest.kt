@@ -110,7 +110,7 @@ class CpuPilotTest {
         val giant = Planet(800.0, 450.0, 58.0, 1.93e6, PlanetLook.GIANT)
         // (the alien flies the reference ship here: a parked, slow-turning bloom this close to the giant would
         // rightly decide to get clear first, which isn't what these aiming tests are about)
-        val cfg = Config().let { it.copy(alienShip = it.alienShip.copy(turnRate = CpuPilot.REF_TURN, thrust = CpuPilot.REF_THRUST)) }
+        val cfg = Config(primary = WeaponKind.BOLT).let { it.copy(alienShip = it.alienShip.copy(turnRate = CpuPilot.REF_TURN, thrust = CpuPilot.REF_THRUST)) }
         val m = Match(cfg, Arena("BLOCK", listOf(giant), SpawnSpec.At(1025.0, 520.7, 0.0, 0.0), SpawnSpec.At(575.0, 450.0, 0.0, 0.0)))
         m.alien.heading = 0.0
         return m
@@ -223,7 +223,7 @@ class CpuPilotTest {
     @Test
     fun cpuObeysTheEnergyRuleAndSavesItsLastShot() {
         fun setup(): Pair<Match, CpuPilot> {
-            val m = Match()
+            val m = Match(Config(primary = WeaponKind.BOLT))
             val v = m.physics.circularSpeed(350.0)
             put(m, m.alien, m.cfg.cx - 150, m.cfg.cy - 350, v, 0.0, 0.0)
             put(m, m.human, m.cfg.cx + 150, m.cfg.cy - 350, v, 0.0, 0.0)

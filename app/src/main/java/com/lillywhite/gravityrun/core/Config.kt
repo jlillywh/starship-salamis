@@ -70,7 +70,12 @@ data class Config(
      * SPECIAL, with a fixed clip of this many shots, no reload, refilled each new round. The blaster always
      * works, so a round never stalls with both sides empty; the clip is a few decisive shots to spend wisely.
      */
-    val primary: WeaponKind = WeaponKind.BOLT,
+    /**
+     * The FIRE-button weapon. Since CEO 2026-12-23: [WeaponKind.FUSE], the press-and-hold missile (press to
+     * launch, release to detonate). [WeaponKind.BOLT] is the earlier auto-fire blaster (hold = a shot every
+     * blaster pause); set it here to switch back.
+     */
+    val primary: WeaponKind = WeaponKind.FUSE,
     /**
      * CEO playtest 2026-12-23 ("slow combat so Jason survives longer"): every ship's blaster pause is its
      * profile's [ShipProfile.blasterPause] times this (1.75: e.g. COURSER 0.40 -> 0.70 s between shots).
@@ -104,12 +109,12 @@ data class Config(
     val aiCadet: AiSkill = AiSkill(
         thinkInterval = 0.15, fireTolerance = 0.12, lookAhead = 1.4, caution = 64.0, aimNoise = 0.45,
         fireInterval = 7.0, reactionMin = 0.5, reactionMax = 0.8, leadsTarget = false, rangeFraction = 0.65,
-        energyFloor = 0.6, specialInterval = 16.0,
+        energyFloor = 0.6, specialInterval = 16.0, fuseLate = 1.2, fuseInterval = 9.0,
     ),
     val aiPilot: AiSkill = AiSkill(
         thinkInterval = 0.15, fireTolerance = 0.10, lookAhead = 1.4, caution = 64.0, aimNoise = 0.08,
         fireInterval = 3.5, reactionMin = 0.25, reactionMax = 0.4, leadsTarget = true, rangeFraction = 1.0,
-        energyFloor = 0.3, specialInterval = 7.0,
+        energyFloor = 0.3, specialInterval = 7.0, fuseLate = 0.6, fuseInterval = 8.0,
     ),
     val aiAce: AiSkill = AiSkill(
         thinkInterval = 0.05, fireTolerance = 0.05, lookAhead = 1.8, caution = 72.0, aimNoise = 0.02,
@@ -123,7 +128,7 @@ data class Config(
         WeaponKind.SEEKER -> seekerAmmo
         WeaponKind.BEAM -> beamAmmo
         WeaponKind.BURST -> burstAmmo
-        WeaponKind.BOLT -> 0
+        WeaponKind.BOLT, WeaponKind.FUSE -> 0
     }
 
     fun ship(side: Side): ShipProfile = if (side == Side.HUMAN) humanShip else alienShip
@@ -168,6 +173,10 @@ data class AiSkill(
     val energyFloor: Double,
     /** Least time (s) between two uses of its special (Easy rarely uses it). */
     val specialInterval: Double,
+    /** Sloppy fuse release: lets go of FIRE up to this many seconds (random) after the best moment. */
+    val fuseLate: Double = 0.0,
+    /** Least time (s) between two fuse-missile launches (the splash forgives a near miss, so it fires rarer). */
+    val fuseInterval: Double = 0.0,
 )
 
 /**

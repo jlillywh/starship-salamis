@@ -31,6 +31,8 @@
     <string name="pick_ammo">%1$d SHOTS PER ROUND, NO RELOAD.</string>
     <string name="hud_special_hint">TAP: %1$s · %2$d SHOTS</string>
     <string name="hud_fire_hint">HOLD: BLASTER</string>
+    <!-- CEO 2026-12-23: FIRE is the press-and-hold fuse shell -->
+    <string name="hud_fuse_hint">HOLD: FUSE SHELL · LET GO: BOOM</string>
     <!-- M3 weapons: names (working names), one-line descriptions, pick screen -->
     <string name="weapon_human_glue">GUM MORTAR</string>
     <string name="weapon_human_seeker">GRAVITY HOUND</string>

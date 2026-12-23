@@ -7,7 +7,7 @@ import org.junit.Test
 class EffectsTest {
     @Test
     fun matchReportsFireHitDeathAndFizz() {
-        val m = Match()
+        val m = Match(Config(primary = WeaponKind.BOLT))
         m.human.heading = 0.0 // at the star, from a standstill so the shot flies straight in
         m.human.vx = 0.0; m.human.vy = 0.0
         m.human.controls.fire = true
@@ -18,7 +18,7 @@ class EffectsTest {
         repeat(60) { m.step(); fizz += m.events.count(EventType.ABSORBED) } // 0.5 s: before the ship falls in too
         assertEquals("the shot fizzled in the star", 1, fizz)
 
-        val m2 = Match()
+        val m2 = Match(Config(primary = WeaponKind.BOLT))
         repeat(m2.cfg.alienShip.hull) {
             val shot = m2.shots.first { !it.active }
             shot.active = true; shot.owner = Side.HUMAN; shot.life = 1.0
@@ -77,7 +77,7 @@ class EffectsTest {
 
     @Test
     fun matchEventsTurnIntoEffects() {
-        val m = Match()
+        val m = Match(Config(primary = WeaponKind.BOLT))
         val p = Particles(m.cfg)
         m.human.vx = 0.0; m.human.vy = 0.0 // falls into the star
         var guard = 0

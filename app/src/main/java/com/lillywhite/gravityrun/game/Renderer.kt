@@ -85,6 +85,7 @@ class Renderer(private val context: Context) {
     private val hudAlien = str(R.string.hud_alien)
     private val hudRecharging = str(R.string.hud_recharging)
     private val fireHint = str(R.string.hud_fire_hint)
+    private val fuseHint = str(R.string.hud_fuse_hint)
     private val specialHint = str(R.string.hud_special_hint)
     private val colSpecial = col(R.color.special_ammo)
 
@@ -267,6 +268,7 @@ class Renderer(private val context: Context) {
             art.drawRings(canvas)
             art.draw(canvas, m.time)
             drawBursts(canvas, m)
+            drawBlasts(canvas, m)
             drawShots(canvas, m)
             drawBeams(canvas, m)
             drawShip(canvas, m, m.human, shipArt(m.human))
@@ -463,10 +465,54 @@ class Renderer(private val context: Context) {
             when (s.kind) {
                 WeaponKind.GLUE -> drawGlue(c, s, m.cfg.weapons.glueRadius.toFloat())
                 WeaponKind.SEEKER -> drawSeeker(c, s, m)
+                WeaponKind.FUSE -> drawFuse(c, s, m)
                 else -> drawShot(c, s.x.toFloat(), s.y.toFloat(), s.vx, s.vy, s.owner, r.toFloat())
             }
         }
         shotAlphaByte = 255
+    }
+
+    /**
+     * A fuse missile in flight: a fat shot with a blinking fuse spark; the player's own also shows a faint dashed
+     * ring of its blast reach, so letting go at the right moment is a visible choice.
+     */
+    private fun drawFuse(c: Canvas, s: Shot, m: Match) {
+        val w = m.cfg.weapons
+        val x = s.x.toFloat(); val y = s.y.toFloat()
+        shotAlphaByte = 255
+        drawShot(c, x, y, s.vx, s.vy, s.owner, w.fuseRadius.toFloat())
+        val blink = ((m.time * 8).toInt() % 2 == 0)
+        fill.color = if (blink) colOverheat else colTagline
+        c.drawCircle(x, y, w.fuseRadius.toFloat() * 0.45f, fill)
+        if (s.owner == Side.HUMAN) {
+            stroke.color = colHumanShot; stroke.alpha = 90; stroke.strokeWidth = 2.5f
+            stroke.pathEffect = fuseDash
+            c.drawCircle(x, y, (w.fuseBlastRadius + m.cfg.shipRadius).toFloat(), stroke)
+            stroke.pathEffect = null; stroke.alpha = 255
+        }
+    }
+    private val fuseDash = android.graphics.DashPathEffect(floatArrayOf(14f, 12f), 0f)
+
+    /** Fuse blasts: a hot flash filling the blast, then an expanding ring in the owner's shot colour, ink-edged. */
+    private fun drawBlasts(c: Canvas, m: Match) {
+        val w = m.cfg.weapons
+        for (i in 0 until m.blastCount) {
+            val age = m.blastAge[i]
+            if (age >= w.fuseShow) continue
+            val f = (age / w.fuseShow).toFloat()
+            val r = ((w.fuseBlastRadius + m.cfg.shipRadius) * (0.35 + 0.65 * (1 - (1 - f) * (1 - f)))).toFloat()
+            val x = m.blastX[i].toFloat(); val y = m.blastY[i].toFloat()
+            val a = ((1f - f) * 255).toInt()
+            fill.color = colOverheat; fill.alpha = (a * 0.55f).toInt()
+            c.drawCircle(x, y, r * (1f - 0.4f * f), fill)
+            fill.alpha = 255
+            stroke.color = ink; stroke.strokeWidth = 12f * (1f - f) + 4f; stroke.alpha = a
+            c.drawCircle(x, y, r, stroke)
+            stroke.color = if (m.blastOwner[i] == Side.HUMAN) colHumanShot else colAlienShot
+            stroke.strokeWidth = 7f * (1f - f) + 2f; stroke.alpha = a
+            c.drawCircle(x, y, r, stroke)
+            stroke.alpha = 255
+        }
     }
 
     /** Opacity applied to every paint in [drawShot] (fade-out at the end of a shot's life). */
@@ -1237,7 +1283,7 @@ class Renderer(private val context: Context) {
             val hint = if (special) {
                 val i = WeaponKind.PICKABLE.indexOf(h.weapon)
                 specialHint.format(if (i >= 0) nameHuman[i] else "", cfg.ammoOf(h.weapon))
-            } else fireHint
+            } else if (cfg.primary == WeaponKind.FUSE) fuseHint else fireHint
             val a = (255 * (1 - ((m.time - (FIRE_HINT_TIME - 1)).coerceAtLeast(0.0)))).toInt().coerceIn(0, 255)
             text.typeface = condensed; text.textSkewX = 0f; text.textAlign = Paint.Align.RIGHT
             text.textSize = t.radius * 0.3f

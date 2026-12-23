@@ -116,6 +116,7 @@ class Particles(private val cfg: Config, seed: Long = 1937L) {
                     else alienExplosion(e.x[i], e.y[i], ship.vx, ship.vy)
                 EventType.ABSORBED -> fizz(e.x[i], e.y[i])
                 EventType.RAM -> spawn(ParticleKind.SPARK, 10, e.x[i], e.y[i], 0.0, 0.0, 150f, 300f, 0.3f, 0.3f, 6f, 10f)
+                EventType.BLAST -> spawn(ParticleKind.SPARK, 18, e.x[i], e.y[i], 0.0, 0.0, 120f, 420f, 0.25f, 0.45f, 6f, 12f)
                 EventType.FIRE, EventType.SPECIAL, EventType.READY -> {}
             }
         }
