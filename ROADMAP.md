@@ -153,7 +153,7 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   and match results, FIRE ring 12 dp off the edges, tagline "TWO FLEETS...", "×N" everywhere. Regression
   tests for marker clearance and the edge gap. Tests 144/144, `assembleDebug` OK. Not run on a device. v0.9.2.
 
-- **Slower combat** (CEO playtest 2026-12-23) (SHA_Z): every weapon fires less often at its own rate (blaster
+- **Slower combat** (CEO playtest 2026-12-23) (68f198e): every weapon fires less often at its own rate (blaster
   pause x1.75; gum 1.2 s; heavies 1.8-2.4 s), and the CPU fires much less on every level (Easy 7 s between
   shots, Normal 3.5 s, Hard 1.4 s; Easy shots/min 8.6 -> 4.4, hits/min 1.4 -> 0.7). All tunable in
   `Config.kt`. Weapons and ships rebalanced (gum clip 3, hound clip 4, COURSER hull 6, small blaster changes):
