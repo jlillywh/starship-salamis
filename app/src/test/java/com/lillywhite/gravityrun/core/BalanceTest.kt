@@ -45,16 +45,19 @@ class BalanceTest {
         return score / rounds
     }
 
+    /**
+     * The sides keep their character (CEO 2026-12-22: humans light and nimble, aliens heavy and tough), now
+     * across each fleet. The win-rate check of the bare one-ship-per-side duel was retired 2026-12-23: since
+     * M4 every bout flies fleet ship types, and the two fleet tests below measure those.
+     */
     @Test
-    fun theShipsDifferButNeitherSideWinsMoreOften() {
+    fun theFleetsKeepTheirCharacter() {
         val cfg = Config()
-        assertTrue("the profiles really differ", cfg.humanShip != cfg.alienShip)
-        assertTrue("humans nimbler", cfg.humanShip.thrust > cfg.alienShip.thrust && cfg.humanShip.turnRate > cfg.alienShip.turnRate && cfg.humanShip.blasterPause < cfg.alienShip.blasterPause)
-        assertTrue("aliens tougher", cfg.alienShip.hull > cfg.humanShip.hull)
-        val rate = (humanWinRate(cfg, ROUNDS, LEVEL, 2026) + humanWinRate(cfg, ROUNDS, LEVEL, 2027)) / 2
-        println("human win rate %.3f over ${ROUNDS * 2} Ace-vs-Ace rounds".format(rate))
-        println("(Pilot vs Pilot, for information: %.3f)".format(humanWinRate(cfg, ROUNDS, AiLevel.PILOT)))
-        assertTrue("balanced: human win rate $rate within 45-55%", rate in 0.45..0.55)
+        fun avg(f: List<ShipType>, v: (ShipProfile) -> Double) = f.map { v(it.profile) }.average()
+        assertTrue("humans nimbler", avg(cfg.humanFleet) { it.thrust } > avg(cfg.alienFleet) { it.thrust } &&
+            avg(cfg.humanFleet) { it.turnRate } > avg(cfg.alienFleet) { it.turnRate })
+        assertTrue("humans' blasters quicker", avg(cfg.humanFleet) { it.blasterPause } < avg(cfg.alienFleet) { it.blasterPause })
+        assertTrue("aliens tougher", avg(cfg.alienFleet) { it.hull.toDouble() } > avg(cfg.humanFleet) { it.hull.toDouble() })
     }
 
     /**
@@ -100,7 +103,7 @@ class BalanceTest {
 
     @Test
     fun noFleetWinsMoreBoutsOverEveryTypePairing() {
-        val cfg = Config()
+        val cfg = reference()
         val byType = HashMap<String, Double>()
         val rate = (fleetBoutRate(cfg, PER_PAIR, 2026, show = true, byType = byType) + fleetBoutRate(cfg, PER_PAIR, 2027, byType = byType)) / 2
         println("fleet bouts: human win rate %.3f over ${16 * PER_PAIR * 2} Ace-vs-Ace bouts".format(rate))
@@ -158,7 +161,7 @@ class BalanceTest {
 
     @Test
     fun fleetBattlesCpuVsCpuAreEven() {
-        val cfg = Config()
+        val cfg = reference()
         val won = HashMap<String, Int>()
         val flown = HashMap<String, Int>()
         val rate = fleetBattles(cfg, BATTLES, 2026, AiLevel.PILOT, won, flown)
@@ -176,12 +179,13 @@ class BalanceTest {
     @Test
     fun fleetSweep() {
         if (System.getenv("GR_FLEET_SWEEP") == null) return
-        val base = Config()
-        val id = System.getenv("GR_FLEET_SWEEP_TYPE") ?: "wailbell"
+        val base = reference()
+        for (id in (System.getenv("GR_FLEET_SWEEP_TYPE") ?: "wailbell").split(',')) {
+        val cur = (base.humanFleet + base.alienFleet).first { it.id == id }.profile
         val candidates = listOf(
-            ShipProfile(200.0, 2.9, 6, 0.30, 0.46), ShipProfile(195.0, 2.8, 6, 0.30, 0.44),
-            ShipProfile(180.0, 2.5, 7, 0.24, 0.62), ShipProfile(175.0, 2.4, 7, 0.24, 0.66),
-            ShipProfile(185.0, 2.6, 7, 0.26, 0.58), ShipProfile(205.0, 3.0, 6, 0.30, 0.42),
+            cur, cur.copy(hull = cur.hull + 1), cur.copy(hull = cur.hull - 1),
+            cur.copy(blasterPause = cur.blasterPause * 0.85), cur.copy(blasterPause = cur.blasterPause * 1.2),
+            cur.copy(thrust = cur.thrust * 1.1, turnRate = cur.turnRate * 1.1),
         )
         for (p in candidates) {
             val cfg = base.copy(alienFleet = base.alienFleet.map { if (it.id == id) it.copy(profile = p) else it },
@@ -193,12 +197,13 @@ class BalanceTest {
             println("$id $p -> pairings %.3f (min %s %.2f, max %s %.2f, $id %.2f) | battles %.3f".format(pair,
                 byType.minByOrNull { it.value }!!.key, byType.values.min(), byType.maxByOrNull { it.value }!!.key, byType.values.max(), byType[id], battles))
         }
+        }
     }
 
     @Test
     fun sweep() {
         if (System.getenv("GR_BALANCE_SWEEP") == null) return
-        val base = Config()
+        val base = reference()
         val same = base.copy(alienShip = base.humanShip)
         println("identical ships (baseline) -> %.3f".format(humanWinRate(same, ROUNDS, LEVEL)))
         for (pause in doubleArrayOf(0.40, 0.42, 0.45)) for (turn in doubleArrayOf(2.8, 3.2)) for (thr in doubleArrayOf(180.0, 200.0)) {
@@ -211,6 +216,14 @@ class BalanceTest {
     }
 
     companion object {
+        /**
+         * Balance is about the ships, flown the way a skilled player flies: holding FIRE (no CPU pause between
+         * shots) and using the special whenever it is lined up. Since CEO playtest 2026-12-23 every CPU level
+         * deliberately waits between shots, which would hide the ships' blaster differences, so the balance
+         * tests fly the Ace with those waits removed.
+         */
+        fun reference(base: Config = Config()) = base.copy(aiAce = base.aiAce.copy(fireInterval = 0.0, specialInterval = 1.0))
+
         const val ROUNDS = 96
         /** Bouts per type pairing per seed in the fleet balance test (16 pairings, 2 seeds). */
         const val PER_PAIR = 20

@@ -183,7 +183,7 @@ class GameSessionTest {
         assertEquals(Screen.PLAYING, session.screen)
         assertEquals(Outcome.PLAYING, m.outcome)
         assertEquals(2, session.round)
-        assertEquals(m.cfg.humanShip.hull, m.human.hull)
+        assertEquals(m.human.profile.hull, m.human.hull)
     }
 
     @Test
@@ -392,7 +392,7 @@ class GameSessionTest {
         input.setKey(TouchControls.Button.FIRE, false); session.tick(input)
         input.setKey(TouchControls.Button.FIRE, true); session.tick(input)
         assertFalse("the pause between shots is normal: the held button fires when it ends", Sfx.DUD in sfx.played)
-        ticks(m.cfg.humanShip.blasterPause)
+        ticks(m.cfg.cooldownOf(WeaponKind.BOLT, m.human.profile))
         assertEquals("fired again on its own", 2, sfx.played.count { it == Sfx.FIRE_HUMAN })
         input.setKey(TouchControls.Button.FIRE, false)
     }

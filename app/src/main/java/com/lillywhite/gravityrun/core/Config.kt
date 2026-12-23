@@ -71,8 +71,13 @@ data class Config(
      * works, so a round never stalls with both sides empty; the clip is a few decisive shots to spend wisely.
      */
     val primary: WeaponKind = WeaponKind.BOLT,
-    val glueAmmo: Int = 6,
-    val seekerAmmo: Int = 3,
+    /**
+     * CEO playtest 2026-12-23 ("slow combat so Jason survives longer"): every ship's blaster pause is its
+     * profile's [ShipProfile.blasterPause] times this (1.75: e.g. COURSER 0.40 -> 0.70 s between shots).
+     */
+    val blasterPauseScale: Double = 1.75,
+    val glueAmmo: Int = 3,
+    val seekerAmmo: Int = 4,
     val beamAmmo: Int = 5,
     val burstAmmo: Int = 5,
 
@@ -84,32 +89,32 @@ data class Config(
      */
     val humanFleet: List<ShipType> = listOf(
         ShipType("dart", Side.HUMAN, WeaponKind.GLUE, ShipProfile(thrust = 265.0, turnRate = 4.5, hull = 5, recharge = 0.30, blasterPause = 0.36)),
-        ShipType("courser", Side.HUMAN, WeaponKind.SEEKER, humanShip),
-        ShipType("lancer", Side.HUMAN, WeaponKind.BEAM, ShipProfile(thrust = 230.0, turnRate = 3.9, hull = 6, recharge = 0.28, blasterPause = 0.41)),
-        ShipType("bulwark", Side.HUMAN, WeaponKind.BURST, ShipProfile(thrust = 200.0, turnRate = 3.3, hull = 6, recharge = 0.26, blasterPause = 0.50)),
+        ShipType("courser", Side.HUMAN, WeaponKind.SEEKER, humanShip.copy(hull = 6, blasterPause = 0.42)),
+        ShipType("lancer", Side.HUMAN, WeaponKind.BEAM, ShipProfile(thrust = 230.0, turnRate = 3.9, hull = 6, recharge = 0.28, blasterPause = 0.395)),
+        ShipType("bulwark", Side.HUMAN, WeaponKind.BURST, ShipProfile(thrust = 212.0, turnRate = 3.5, hull = 6, recharge = 0.26, blasterPause = 0.485)),
     ),
     val alienFleet: List<ShipType> = listOf(
         ShipType("sporeling", Side.ALIEN, WeaponKind.GLUE, ShipProfile(thrust = 225.0, turnRate = 3.1, hull = 6, recharge = 0.30, blasterPause = 0.46)),
-        ShipType("leechmaw", Side.ALIEN, WeaponKind.SEEKER, alienShip.copy(blasterPause = 0.58)),
+        ShipType("leechmaw", Side.ALIEN, WeaponKind.SEEKER, alienShip.copy(blasterPause = 0.66)),
         ShipType("blinker", Side.ALIEN, WeaponKind.BEAM, ShipProfile(thrust = 195.0, turnRate = 2.8, hull = 7, recharge = 0.28, blasterPause = 0.48)),
         ShipType("wailbell", Side.ALIEN, WeaponKind.BURST, ShipProfile(thrust = 195.0, turnRate = 2.8, hull = 6, recharge = 0.30, blasterPause = 0.44)),
     ),
 
     /** CPU skill tuning per level (see [AiSkill]); Cadet = Easy, Pilot = Normal, Ace = Hard. */
     val aiCadet: AiSkill = AiSkill(
-        thinkInterval = 0.15, fireTolerance = 0.12, lookAhead = 1.4, caution = 64.0, aimNoise = 0.3,
-        fireInterval = 2.2, reactionMin = 0.5, reactionMax = 0.8, leadsTarget = false, rangeFraction = 0.65,
-        energyFloor = 0.6, specialInterval = 8.0,
+        thinkInterval = 0.15, fireTolerance = 0.12, lookAhead = 1.4, caution = 64.0, aimNoise = 0.45,
+        fireInterval = 7.0, reactionMin = 0.5, reactionMax = 0.8, leadsTarget = false, rangeFraction = 0.65,
+        energyFloor = 0.6, specialInterval = 16.0,
     ),
     val aiPilot: AiSkill = AiSkill(
         thinkInterval = 0.15, fireTolerance = 0.10, lookAhead = 1.4, caution = 64.0, aimNoise = 0.08,
-        fireInterval = 1.0, reactionMin = 0.25, reactionMax = 0.4, leadsTarget = true, rangeFraction = 1.0,
-        energyFloor = 0.3, specialInterval = 3.0,
+        fireInterval = 3.5, reactionMin = 0.25, reactionMax = 0.4, leadsTarget = true, rangeFraction = 1.0,
+        energyFloor = 0.3, specialInterval = 7.0,
     ),
     val aiAce: AiSkill = AiSkill(
         thinkInterval = 0.05, fireTolerance = 0.05, lookAhead = 1.8, caution = 72.0, aimNoise = 0.02,
-        fireInterval = 0.0, reactionMin = 0.0, reactionMax = 0.0, leadsTarget = true, rangeFraction = 1.0,
-        energyFloor = 0.0, specialInterval = 1.0,
+        fireInterval = 1.4, reactionMin = 0.0, reactionMax = 0.0, leadsTarget = true, rangeFraction = 1.0,
+        energyFloor = 0.0, specialInterval = 3.5,
     ),
 ) {
     /** Special shots per round for [k] (0 for the blaster, which runs on energy). */

@@ -254,7 +254,9 @@ class MatchTest {
     fun holdingFireRespectsTheMinimumPauseAndPacedFireNeverLocksOut() {
         val m = Match()
         val cfg = m.cfg
-        assertTrue("longer pause between shots than the old 0.3 s", cfg.humanShip.blasterPause >= 0.4 && cfg.alienShip.blasterPause >= 0.4)
+        val pause = cfg.cooldownOf(WeaponKind.BOLT, cfg.humanShip)
+        // Playtest 0.2.0 raised it from 0.3 s; CEO playtest 2026-12-23 slowed combat again (x blasterPauseScale)
+        assertTrue("longer pause between shots: $pause", pause >= 0.6 && cfg.cooldownOf(WeaponKind.BOLT, cfg.alienShip) >= 0.6)
         m.human.heading = Math.PI
         m.human.controls.fire = true
         val times = mutableListOf<Double>()
@@ -262,8 +264,8 @@ class MatchTest {
             m.step()
             if (m.events.count(EventType.FIRE) > 0) times += m.time
         }
-        for (i in 1 until times.size) assertTrue("gap ${times[i] - times[i - 1]}", times[i] - times[i - 1] >= cfg.humanShip.blasterPause - 1e-9)
-        assertEquals("0, 0.5, 1.0, 1.5 s", 4, times.size)
+        for (i in 1 until times.size) assertTrue("gap ${times[i] - times[i - 1]}", times[i] - times[i - 1] >= pause - 1e-9)
+        assertEquals("a shot every $pause s while held", (1.6 / pause).toInt() + 1, times.size)
 
         // One shot every 0.8 s: the recharge keeps up, no lockout in 20 s
         val p = Match()
@@ -273,7 +275,7 @@ class MatchTest {
         while (t < 20.0) {
             p.human.controls.fire = t >= next
             p.step(); t += cfg.dt
-            if (p.events.count(EventType.FIRE) > 0) next = t + 0.8
+            if (p.events.count(EventType.FIRE) > 0) next = t + maxOf(0.8, pause)
             assertFalse("paced fire never locks out (t $t)", p.human.overheated)
             p.shots.forEach { it.active = false } // keep the shot-slot cap out of it
         }

@@ -304,7 +304,8 @@ class CpuPilotTest {
         val per = HashMap<AiLevel, Pair<Double, Double>>()
         for (level in AiLevel.values()) {
             var shots = 0; var hits = 0; var runs = 0
-            for (arena in Arenas.all()) for (seed in 1L..3L) {
+            // 6 seeds per arena: since 2026-12-23 Easy fires ~5 shots/min, so fewer runs made the rate noisy
+            for (arena in Arenas.all()) for (seed in 1L..6L) {
                 val (s, h) = passiveDuel(level, arena, seed); shots += s; hits += h; runs++
             }
             per[level] = shots.toDouble() / runs to hits.toDouble() / runs

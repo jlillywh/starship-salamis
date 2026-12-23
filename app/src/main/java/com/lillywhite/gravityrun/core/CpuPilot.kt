@@ -244,11 +244,14 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
     }
 
     /** Keep enough speed for a stable orbit while aiming, but never thrust down into a planet. */
-    private fun keepOrbitWhileAiming(ph: Physics, arena: Arena, me: Ship, aim: Double) {
+    private fun keepOrbitWhileAiming(match: Match, me: Ship, aim: Double) {
+        val ph = match.physics
         val home = ph.dominantPlanet(me.x, me.y)
-        val r = orbitFrame(ph, me, arena.planets[home])
+        val r = orbitFrame(ph, me, match.arena.planets[home])
         val inward = -(kotlin.math.cos(aim) * outX + kotlin.math.sin(aim) * outY)
-        wantThrust = speedOf(me) < ph.circularSpeed(r, home) * 0.75 && inward < 0.3
+        // Like every other burn, only if it keeps us clear of the planets (2026-12-23: with the longer pauses
+        // between shots the Easy CPU spent longer lining up, and this burn took it into LONE STAR's sun)
+        wantThrust = speedOf(me) < ph.circularSpeed(r, home) * 0.75 && inward < 0.3 && safeToThrust(match, me, targetHeading)
     }
 
     /** Short-range weapons: thrust nose-first towards the foe while further than [near] and not closing fast. */
@@ -281,8 +284,6 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
      */
     private fun attackWith(match: Match, me: Ship, foe: Ship, k: WeaponKind, dx: Double, dy: Double, dist: Double, defend: Boolean): Boolean {
         val cfg = match.cfg
-        val ph = match.physics
-        val arena = match.arena
         val sk = cfg.skill(level)
         // Aim error: this shot's held spread (see [spread])
         val noise = spread
@@ -307,7 +308,15 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
                         wantFire = predictedMiss != BLOCKED
                     }
                     targetHeading = normalize(aim + noise)
-                    keepOrbitWhileAiming(ph, arena, me, aim)
+                    keepOrbitWhileAiming(match, me, aim)
+                    // About to ram: brake against the relative motion instead (2026-12-23: a ram beside the sun
+                    // bounced the Easy CPU into it; the short-range weapons already did this in closeIn)
+                    val closing = -(dvx * dx + dvy * dy) / dist
+                    if (dist < cfg.shipRadius * RAM_GUARD && closing > BRAKE_CLOSING) {
+                        targetHeading = atan2(dvy, dvx)
+                        wantThrust = safeToThrust(match, me, targetHeading)
+                        wantFire = false
+                    }
                     return true
                 }
             }
@@ -318,7 +327,7 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
                 aimTolerance = SEEKER_AIM
                 wantFire = true
                 targetHeading = normalize(aim + noise)
-                keepOrbitWhileAiming(ph, arena, me, aim)
+                keepOrbitWhileAiming(match, me, aim)
                 return true
             }
             WeaponKind.BEAM -> if (dist < cfg.weapons.beamRange * BEAM_REACH) {
@@ -528,6 +537,8 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         /** Burst: starts closing in from this many ring radii; fires defensively at projectiles within [BURST_DEFEND] of the ring. */
         const val BURST_APPROACH = 1.8
         const val BURST_DEFEND = 0.8
+        /** Blaster/gum attacks brake instead of ramming when the foe is closer than this many ship radii. */
+        const val RAM_GUARD = 6.0
         /** Short-range weapons stop thrusting at the foe once closing faster than this (u/s). */
         const val CLOSE_IN_SPEED = 140.0
         /** Short-range weapons brake once inside their near distance and closing faster than this (u/s). */

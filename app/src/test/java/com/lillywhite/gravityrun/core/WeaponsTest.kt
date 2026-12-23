@@ -291,4 +291,28 @@ class WeaponsTest {
         }
         assertTrue(chooseCpuWeapon(AiLevel.ACE, rng, null) in WeaponKind.PICKABLE)
     }
+
+    @Test
+    fun combatIsSlowerEachWeaponAtItsOwnRateHeaviesSlowest() {
+        // CEO playtest 2026-12-23: "slow combat so Jason survives longer"
+        val cfg = Config()
+        val blaster = cfg.humanFleet.map { cfg.cooldownOf(WeaponKind.BOLT, it.profile) }
+        assertTrue("every blaster at least 0.6 s between shots: $blaster", blaster.all { it >= 0.6 })
+        val glue = cfg.cooldownOf(WeaponKind.GLUE)
+        assertTrue("the light special is slower than any blaster", glue > blaster.max())
+        for (k in listOf(WeaponKind.SEEKER, WeaponKind.BEAM, WeaponKind.BURST)) {
+            assertTrue("$k is a heavy: noticeably slower than the gum", cfg.cooldownOf(k) >= 1.5 * glue)
+        }
+        assertEquals("each weapon type has its own rate", 4, WeaponKind.PICKABLE.map { cfg.cooldownOf(it) }.toSet().size)
+    }
+
+    @Test
+    fun theCpuWaitsLongerBetweenShotsOnEveryLevel() {
+        // CEO playtest 2026-12-23: the enemy fires much less often, starting on Easy
+        val cfg = Config()
+        assertTrue(cfg.aiCadet.fireInterval >= 7.0 && cfg.aiCadet.specialInterval >= 16.0)
+        assertTrue(cfg.aiPilot.fireInterval >= 3.5 && cfg.aiPilot.specialInterval >= 7.0)
+        assertTrue("even the Ace pauses now", cfg.aiAce.fireInterval >= 1.4 && cfg.aiAce.specialInterval >= 3.5)
+        assertTrue(cfg.aiCadet.fireInterval > cfg.aiPilot.fireInterval && cfg.aiPilot.fireInterval > cfg.aiAce.fireInterval)
+    }
 }

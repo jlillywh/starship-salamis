@@ -140,11 +140,12 @@ both fleets' counts, then FLEET VICTORY / FLEET DESTROYED / MUTUAL DESTRUCTION. 
 | Sunward Patrol | Special | Thrust | Turn | Hull | Recharge | Blaster pause | The Murk Bloom | Special | Thrust | Turn | Hull | Recharge | Blaster pause |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | DART (scout) | GUM MORTAR | 265 | 4.5 | 5 | 0.30 | 0.36 | SPORELING (scout) | SPORE GOBS | 225 | 3.1 | 6 | 0.30 | 0.46 |
-| COURSER (all-rounder) | GRAVITY HOUND | 240 | 4.1 | 5 | 0.28 | 0.40 | LEECHMAW (all-rounder) | LEECH SEEKER | 200 | 2.8 | 6 | 0.28 | 0.58 |
-| LANCER (gunship) | RAY LANCE | 230 | 3.9 | 6 | 0.28 | 0.41 | BLINKER (gunship) | GLARE BEAM | 195 | 2.8 | 7 | 0.28 | 0.48 |
-| BULWARK (heavy) | JOLT RING | 200 | 3.3 | 6 | 0.26 | 0.50 | WAILBELL (heavy) | SHRIEK RING | 195 | 2.8 | 6 | 0.30 | 0.44 |
+| COURSER (all-rounder) | GRAVITY HOUND | 240 | 4.1 | 6 | 0.28 | 0.42 | LEECHMAW (all-rounder) | LEECH SEEKER | 200 | 2.8 | 6 | 0.28 | 0.66 |
+| LANCER (gunship) | RAY LANCE | 230 | 3.9 | 6 | 0.28 | 0.395 | BLINKER (gunship) | GLARE BEAM | 195 | 2.8 | 7 | 0.28 | 0.48 |
+| BULWARK (heavy) | JOLT RING | 212 | 3.5 | 6 | 0.26 | 0.485 | WAILBELL (heavy) | SHRIEK RING | 195 | 2.8 | 6 | 0.30 | 0.44 |
 
-All numbers in `Config.humanFleet / alienFleet`. Balance is checked two ways (BalanceTest, the Ace flying every
+All numbers in `Config.humanFleet / alienFleet`. "Blaster pause" is the profile value; in play it is multiplied
+by `blasterPauseScale` 1.75 (see Pace below). Balance is checked two ways (BalanceTest, the Ace flying every
 bout, spawns swapped):
 - **Whole fleet battles, CPU vs CPU** (the real flow: picks, carry-over, elimination; 200 battles, random
   picks, the human side picking after seeing the alien): human match win rate 0.470 (target 45-55%); every
@@ -155,6 +156,19 @@ Carry-over magnifies small edges: a 51.8% bout edge became a 61.5% battle edge, 
 one to watch. Single changes swing a type a lot (the AI's caution scales with thrust, so slower ships also
 crash less); `fleetSweep` (env GR_FLEET_SWEEP=1) tries candidate profiles against both measures at once.
 Single pairings still swing widely: that is the counter web at work. Retune after phone play.
+
+## Pace (CEO playtest 2026-12-23: "slow combat so Jason survives longer")
+- **Player weapons fire less often, each at its own rate** (all in `Config.kt` / `WeaponStats`):
+  blaster = each ship's pause x `blasterPauseScale` 1.75 (0.63-0.85 s, was 0.36-0.66 s); GUM MORTAR 1.2 s
+  (was 0.35); the heavies are slowest: GRAVITY HOUND 2.0 s (was 1.2), RAY LANCE 2.4 s (was 0.8), JOLT RING
+  1.8 s (was 0.9). Clips: gum 3 (was 6), hound 4 (was 3), lance 5, ring 5; a gum hit sticks 1.8 s at 55%
+  thrust (was 2.5 s at 40%). The gum and hound changes rebalanced the weapons after the slowdown.
+- **The CPU fires much less often on every level** (`AiSkill.fireInterval` / `specialInterval`): Easy 7 s /
+  16 s (was 2.2 / 8), Normal 3.5 / 7 (was 1.0 / 3), Hard 1.4 / 3.5 (was 0 / 1). Easy's aim spread is now
+  +/-0.45 rad (was 0.3). Against a player who does nothing: Easy 4.4 shots and 0.7 hits per minute (was 8.6
+  and 1.4), Normal 5.6 and 2.2 (was 10.6 and 7.1), Hard 30.6 and 29.9 (was 60 and 59).
+- Balance tests fly a "reference pilot" (the Ace with no pause between shots, like a player holding FIRE),
+  because the CPU's own pauses would hide the ships' blaster differences.
 
 ## Weapons (CEO decision 2026-12-21; since M4 each ship type carries one fixed special)
 M3 had one ship per side and a per-round weapon pick; M4 fleet battles replaced that (above). The weapon

@@ -41,18 +41,19 @@ object Counters {
 /** Every weapon number in one place (tunable). Energy is a fraction of the bar; times in s; distances in u. */
 data class WeaponStats(
     val glueEnergy: Double = 0.15,
-    val glueCooldown: Double = 0.35,
+    /** Pause after each special shot (CEO playtest 2026-12-23: slower combat; heavies much slower). */
+    val glueCooldown: Double = 1.2,
     val glueSpeed: Double = 260.0,
     val glueLife: Double = 2.5,
     val glueRadius: Double = 9.0,
     val glueMaxLive: Int = 6,
     val glueDamage: Int = 1,
     /** A glue hit gums the ship for [gumTime] s: thrust x [gumThrust]. */
-    val gumTime: Double = 2.5,
-    val gumThrust: Double = 0.4,
+    val gumTime: Double = 1.8,
+    val gumThrust: Double = 0.55,
 
     val seekerEnergy: Double = 0.5,
-    val seekerCooldown: Double = 1.2,
+    val seekerCooldown: Double = 2.0,
     /** Launch speed added to the ship's velocity, then [seekerAccel] along its nose up to [seekerMaxSpeed]. */
     val seekerLaunch: Double = 150.0,
     val seekerAccel: Double = 300.0,
@@ -69,14 +70,14 @@ data class WeaponStats(
     val seekerDamage: Int = 2,
 
     val beamEnergy: Double = 0.45,
-    val beamCooldown: Double = 0.8,
+    val beamCooldown: Double = 2.4,
     val beamRange: Double = 420.0,
     val beamDamage: Int = 1,
     /** How long the drawn beam stays on screen (s). */
     val beamShow: Double = 0.12,
 
     val burstEnergy: Double = 0.4,
-    val burstCooldown: Double = 0.9,
+    val burstCooldown: Double = 1.8,
     /** Reach of the ring, from the ship's centre. */
     val burstRadius: Double = 260.0,
     val burstDamage: Int = 1,
@@ -97,7 +98,7 @@ fun Config.energyCost(k: WeaponKind) = when (k) {
 
 /** Minimum pause after using [k] (the blaster's is per ship: [ShipProfile.blasterPause]; default the standard human's). */
 fun Config.cooldownOf(k: WeaponKind, profile: ShipProfile = humanShip) = when (k) {
-    WeaponKind.BOLT -> profile.blasterPause
+    WeaponKind.BOLT -> profile.blasterPause * blasterPauseScale
     WeaponKind.GLUE -> weapons.glueCooldown
     WeaponKind.SEEKER -> weapons.seekerCooldown
     WeaponKind.BEAM -> weapons.beamCooldown
