@@ -1,0 +1,13 @@
+# Starship Salamis arena (M5): a ringed giant with three moons on their own clocks.
+# The inner moon laps fast, the middle one turns the other way, the outer one sweeps the edge of the fight.
+# Moons are listed after the fixed planets; the format is
+#   moon <look> <parent> <orbit radius> <period s, negative = the other way> <phase deg> <radius> <gm>
+name CLOCKWORK
+planet giant  3200  1800  85  6.5e6
+planet rock   800   700   30  1.0e6
+planet ice    5600  2900  34  1.2e6
+moon rock  0  420   40   0    26  0.8e6
+moon ice   0  760  -60   120  30  1.0e6
+moon lava  0  1150  90   240  34  1.2e6
+human orbit 1 230 180
+alien orbit 2 230 0

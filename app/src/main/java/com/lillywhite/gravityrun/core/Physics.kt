@@ -15,6 +15,50 @@ class Physics(val cfg: Config, val arena: Arena = Arena.classic(cfg)) {
     private val n = arena.planets.size
     private val px = DoubleArray(n) { arena.planets[it].x }
     private val py = DoubleArray(n) { arena.planets[it].y }
+    /** Indices of the moving moons (M5); empty on a fixed layout, which then costs nothing extra. */
+    private val moons = arena.planets.indices.filter { arena.planets[it].moving && cfg.moonsMove }.toIntArray()
+    /** Time (s) the moons were last placed for (see [setTime]). */
+    var time = 0.0
+        private set
+
+    /** Puts every moon where it is at [t] s into the round. */
+    fun setTime(t: Double) {
+        time = t
+        for (i in moons) {
+            val o = arena.planets[i].orbit!!
+            val a = moonAngle(o, t)
+            px[i] = px[o.parent] + cos(a) * o.radius
+            py[i] = py[o.parent] + sin(a) * o.radius
+        }
+    }
+
+    private fun moonAngle(o: MoonOrbit, t: Double) = Math.toRadians(o.phaseDeg) + 2 * Math.PI * t / o.period
+
+    /** Where planet [i]'s centre is now. */
+    fun planetX(i: Int) = px[i]
+    fun planetY(i: Int) = py[i]
+
+    /** Planet [i]'s velocity now (zero for fixed planets; a moon moves along its circle). */
+    fun planetVx(i: Int): Double {
+        val o = arena.planets[i].orbit ?: return 0.0
+        if (!cfg.moonsMove) return 0.0
+        return -sin(moonAngle(o, time)) * o.radius * 2 * Math.PI / o.period
+    }
+    fun planetVy(i: Int): Double {
+        val o = arena.planets[i].orbit ?: return 0.0
+        if (!cfg.moonsMove) return 0.0
+        return cos(moonAngle(o, time)) * o.radius * 2 * Math.PI / o.period
+    }
+
+    /** Wrap-aware distance from (x, y) to planet [planet]'s centre [ahead] s from now (moons move on). */
+    fun distToAhead(planet: Int, x: Double, y: Double, ahead: Double): Double {
+        val o = arena.planets[planet].orbit
+        if (o == null || !cfg.moonsMove || ahead == 0.0) return distTo(planet, x, y)
+        val a = moonAngle(o, time + ahead)
+        val dx = wrapDx(px[o.parent] + cos(a) * o.radius, x)
+        val dy = wrapDy(py[o.parent] + sin(a) * o.radius, y)
+        return sqrt(dx * dx + dy * dy)
+    }
     private val pr = DoubleArray(n) { arena.planets[it].radius }
     private val pgm = DoubleArray(n) { arena.planets[it].gm }
     private val eps2 = DoubleArray(n) { val e = cfg.softening * pr[it]; e * e }

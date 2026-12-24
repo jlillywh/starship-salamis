@@ -179,6 +179,24 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   speeding up and in when slowing, monotonic, bounded, smooth, direction-free; minimap left of centre and
   clear of the HUD; renderer pixel checks follow the zoom. Tests 156/156. Not run on a device. Release v0.9.5.
 
+- **Artist re-check of the HUD on fresh renders** (bible 1.9) (SHA_Z): old fixes 1-5 all PASS. Applied: the
+  minimap moved right so the RECHARGING label no longer runs under it; no orange in fuse effects (side-coloured
+  spark; blast = faint side-colour wash, small hot core, side ring); edge markers drawn over the hint plates;
+  hint 3 s (was 4); result roster 0.545 H; no minimap behind the pause panel. New gallery renders of the fuse
+  shell in flight and its blast at 0.1/0.3/0.6 of its life. Left for later: a side-specific blast shape.
+- **M5: moving moons and more arenas** (SHA_Z): `moon` line in the arena format (on-rails circle around a fixed
+  planet, either direction, validated all the way round); physics, crashes, shots, CPU look-ahead, markers,
+  minimap and planet art all follow the moving moon; `Config.moonsMove` freezes them. New arenas CLOCKWORK and
+  TIDE RACE after the original three (unchanged; LONE STAR still the default). CPU never crashes on them in
+  60 s at any level. CPU fuse release on easier levels is now nervous (early, `AiSkill.fuseEarly`), replacing
+  the late release that only produced contact hits. Easy hit-rate check now counts weapon hits per shot (rams
+  stay in hits/min). Nerve draws use their own random stream (sharing one moved the battle balance 8 points).
+  New tests: MoonsTest (path, period, velocity, reset, gravity follows, crash and shots, freeze, 10 bad-file
+  cases, new arenas never overlap over 2 min, CPU look-ahead, CPU survives), fuse energy and lockout, bending
+  and wrap, nervous release, CPU launch spacing on every arena and level, zoom snap/smoothstep/no pumping.
+  Balance: battles 0.453, bouts 0.495, types 0.44-0.61 (BLINKER strongest). Tests 171/171. Not run on a device.
+  Release v0.10.0.
+
 ## Active
 - Planets art check done (bible v1.4): lava hot rim, clean ring tips, ARENA control with arrows, ice caps,
   tagline (267bc1e). Next art step: check MOON FIELD's smallest rock and the lava on a real phone.
@@ -187,12 +205,13 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   AVD wants 16 GB RAM vs 7.8 GB). See Open CEO Questions.
 
 ## Next
-1. Artist re-check of HUD fixes 1-5 on fresh renders; retune ship types after Jason's phone play.
-2. Feel check of camera lead/lag on a phone.
+1. On a phone: ship size and speed-zoom feel, camera lead/lag, hint plates under thumbs, minimap
+   transparency over planets, CPU marker over the sun, moon speeds; then retune ship types (BLINKER is the
+   strongest) and per-level CPU difficulty.
+2. Artist: side-specific blast shape (alien lumpy segments, human clean ring with ticks), so the sides read
+   apart in greyscale.
 3. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call; breaks open sessions).
-4. M2 tuning pass on a phone (thrust, gravity, CPU difficulty per level) once a phone is available.
-5. M5: moving moons, more arenas.
-6. M6 release prep (CEO-gated): store listing, icon, performance pass on a mid-range phone.
+4. M6 release prep (CEO-gated): store listing, icon, performance pass on a mid-range phone.
 
 ## Open CEO Questions
 - None open. (Rule: each open question is a single yes/no where Yes = the PM's recommendation.)

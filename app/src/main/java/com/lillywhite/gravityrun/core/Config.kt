@@ -28,6 +28,8 @@ data class Config(
     val camZoomFar: Double = 1.1,
     val camZoomSpeed: Double = 420.0,
     val camZoomLag: Double = 0.9,
+    /** M5: moons ride their circles (false = every moon stays where it starts, as a fixed planet). */
+    val moonsMove: Boolean = true,
     /** Gravitational parameter G*M of the star. A circular orbit at r = 250 takes about 8 s. */
     val gm: Double = 9.6e6,
     /** Softening length as a fraction of each planet's radius: keeps the pull finite near the centre. */
@@ -118,12 +120,12 @@ data class Config(
     val aiCadet: AiSkill = AiSkill(
         thinkInterval = 0.15, fireTolerance = 0.12, lookAhead = 1.4, caution = 64.0, aimNoise = 0.45,
         fireInterval = 7.0, reactionMin = 0.5, reactionMax = 0.8, leadsTarget = false, rangeFraction = 0.65,
-        energyFloor = 0.6, specialInterval = 16.0, fuseLate = 1.2, fuseInterval = 9.0,
+        energyFloor = 0.6, specialInterval = 16.0, fuseEarly = 260.0, fuseInterval = 9.0,
     ),
     val aiPilot: AiSkill = AiSkill(
         thinkInterval = 0.15, fireTolerance = 0.10, lookAhead = 1.4, caution = 64.0, aimNoise = 0.08,
         fireInterval = 3.5, reactionMin = 0.25, reactionMax = 0.4, leadsTarget = true, rangeFraction = 1.0,
-        energyFloor = 0.3, specialInterval = 7.0, fuseLate = 0.6, fuseInterval = 8.0,
+        energyFloor = 0.3, specialInterval = 7.0, fuseEarly = 110.0, fuseInterval = 8.0,
     ),
     val aiAce: AiSkill = AiSkill(
         thinkInterval = 0.05, fireTolerance = 0.05, lookAhead = 1.8, caution = 72.0, aimNoise = 0.02,
@@ -182,8 +184,12 @@ data class AiSkill(
     val energyFloor: Double,
     /** Least time (s) between two uses of its special (Easy rarely uses it). */
     val specialInterval: Double,
-    /** Sloppy fuse release: lets go of FIRE up to this many seconds (random) after the best moment. */
-    val fuseLate: Double = 0.0,
+    /**
+     * Nervous fuse release: lets go of FIRE as soon as the shell is within a random extra 0..[fuseEarly] u of
+     * the blast core (drawn per shell), so an easier pilot often blows it short. (Letting go late doesn't
+     * work: on a straight course the shell just reaches the hull and goes off on contact, a full hit.)
+     */
+    val fuseEarly: Double = 0.0,
     /** Least time (s) between two fuse-missile launches (the splash forgives a near miss, so it fires rarer). */
     val fuseInterval: Double = 0.0,
 )

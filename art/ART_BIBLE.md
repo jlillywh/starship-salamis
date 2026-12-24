@@ -1,7 +1,11 @@
 # Starship Salamis: art bible
 
-Version 1.8 (2026-12-22) · Owner: artist · Status: draft, pending Jason's review.
-Changelog: 1.8 (HUD pass after FLEET BATTLES) adds "HUD and fleet screens": in-flight HUD (name labels,
+Version 1.9 (2026-12-23) · Owner: artist · Status: draft, pending Jason's review.
+Changelog: 1.9 (HUD re-check on v0.9.5 renders) records the shipped 0.9.4/0.9.5 HUD: corner padding 0.05 H,
+minimap top-left and semi-transparent, sprites 1.8 x hit radius, speed zoom, FIRE hint plate, fuse shell and
+blast look, result-screen roster/tally positions; adds the layout rules "no HUD text under the minimap" and
+"edge markers stay readable over hint plates". No new colours.
+1.8 (HUD pass after FLEET BATTLES) adds "HUD and fleet screens": in-flight HUD (name labels,
 per-type hull pips, special icon + ammo, energy bars, edge markers, minimap), FIRE / SPECIAL buttons, fleet
 pick cards (selected / benched / LOST), bout and match result screens, all as shipped in 0.9.x; pick-card
 sprite size relaxed to the shipped card (>= 44 dp); dud-press button shake allowed. No new colours.
@@ -266,7 +270,7 @@ human weapons = cream / cobalt / cool cyan-blue; alien weapons = violet / acid /
 any weapon effect (orange is the human flame and the overheat bar only). Every weapon is also told
 apart by SHAPE: human = straight, symmetric, hard-edged; alien = lumpy, uneven, wobbly. Projectiles keep
 a 2 u ink outline; beams and rings are effects (no ink on the glow, ink only where stated). Sizes in
-world units (u); ship hit radius 28 u, ship sprite ~38 u. Numbers that are gameplay (range, radius) come
+world units (u); ship hit radius 28 u, ship sprite ~50 u (1.8 x hit radius since v0.9.5). Numbers that are gameplay (range, radius) come
 from `WeaponStats`; draw to those.
 
 | name | hex | use |
@@ -428,10 +432,34 @@ Density in the gallery renders is ~3.0 px/dp. Fractions are of screen height (H)
   condensed 14 dp, hud_text with an ink stroke); planets = 8 dp arrow in the planet's map colour + 11 dp
   label. Markers live in the band between the top HUD and the bottom buttons and must never sit under or
   on any touch button (1.8 fix list).
-- Minimap: top-left rounded box beside the player's energy bar (v0.9.5; was top centre), semi-transparent panel (alpha 105/255, rim 150), menu_button fill, tagline_text 3 dp outline, camera rectangle in
+- Corner padding: 0.05 H from the screen edges for both corners (v0.9.5); name text 0.042 H.
+- Minimap: top-left rounded box beside the player's energy bar (v0.9.5; was top centre), semi-transparent
+  menu_panel fill (alpha 105/255) and a 1.5 dp tagline_text rim (alpha 150), camera rectangle in
   hud_hull_empty, player = hud_human square, CPU = hud_alien dot, planets = small dots in map colours.
-- First seconds of a round: hint plates "TAP: <SPECIAL> · N SHOTS" and "HOLD: BLASTER" (hud_text on a
-  translucent ink plate) beside the SPECIAL and FIRE buttons.
+  Rule (1.9): no HUD text may run under the minimap; the RECHARGING label to the right of the energy bar
+  needs ~0.15 H of clear space, so the minimap starts after it.
+- First seconds of a round (4 s, last second fades): hint plates "TAP: <SPECIAL> · N SHOTS" beside SPECIAL
+  and "HOLD: FUSE SHELL · LET GO: BOOM" above THRUST (tagline_text on an ink plate, alpha ~200). Rule (1.9):
+  an edge marker must never be hidden by a plate (draw markers above the plates, or slide them clear).
+
+**Ships and camera (v0.9.5)**
+- Ships are drawn 1.8 x their hit radius (was 1.35): ~90-130 px tall on a 1080 px-high frame, by type.
+  Body plans per type (Fleet ship types) must still read at the smallest zoom.
+- Speed zoom: the view spans viewHeight x zoom world units, 0.75 when still to 1.1 at full speed, eased.
+  HUD, buttons and markers are screen-space and never scale with the zoom; only the world does.
+
+**Fuse shell (FIRE since v0.9.4, both sides)**
+- In flight: a fat shot in the side's shot shape (human cyan capsule, alien round acid gob) with a small
+  blinking spark at its centre; the player's own shell also shows a faint dashed blast-reach ring
+  (human_shot, alpha ~90). The CPU's shell shows no ring.
+- Spark and blast follow the weapon colour rule (no orange in weapon effects): human spark cream/tagline
+  blinking with human_shot, human blast flash cream; alien spark alien_shot_core blinking with alien_shot,
+  alien flash pale acid. Blast (as built, v0.10.0) = a faint wash of the owner's shot colour over the reach
+  (alpha 0.16), a small hot core (explosion_human_1 / alien_shot, 42% of the reach) shrinking fast, and an
+  ink-edged ring in the owner's shot colour (a half-opaque flash over the whole reach read as a muddy
+  planet on navy, so it was dropped); the ring
+  expanding out; the alien ring should be lumpy (fused segments), the human ring clean with short straight
+  ticks, so the two survive grayscale (side shapes not built yet: ROADMAP Next #2).
 
 **FIRE and SPECIAL buttons (bottom right; SPECIAL smaller, above FIRE)**
 - Both: button_fill circle, button_ink outline, sink 7% when pressed, pulse on a shot.
@@ -464,8 +492,10 @@ Density in the gallery renders is ~3.0 px/dp. Fractions are of screen height (H)
 - overlay_scrim over everything; headline in the title style (Bangers, cobalt offset shadow, ink outline):
   BOUT WON! / FLEET VICTORY! in win_text, SHIP LOST! / FLEET DESTROYED! in lose_text, BOTH DESTROYED! /
   MUTUAL DESTRUCTION! in hud_text. Bout headline 0.15 H, match headline 0.13 H, at 0.45 H.
-- Tally "YOUR FLEET n · ALIEN FLEET n" in tagline_text 0.045 H at 0.56 H; prompt "TAP FOR THE NEXT BOUT" /
-  "TAP TO FLY AGAIN" in hud_text 0.055 H at 0.66 H.
+- Fleet roster row at 0.56 H (human ships left, alien right, lost ships crossed with a lose_text slash);
+  tally "YOUR FLEET n · ALIEN FLEET n" in tagline_text at 0.635 H; prompt "TAP FOR THE NEXT BOUT" /
+  "TAP TO FLY AGAIN" in hud_text 0.055 H at 0.72 H (bouts) or 0.66 H. Keep >= 2 dp of clear space between
+  the roster sprites and the tally caps.
 
 ## Do / don't
 - DO keep every ship inside the r=28 circle, nose +x, centred at (32,32).

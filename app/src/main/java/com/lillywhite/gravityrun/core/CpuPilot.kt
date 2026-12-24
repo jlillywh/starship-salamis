@@ -45,6 +45,8 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
     private var lockedOn = 0.0
     private var reactionNeed = -1.0
     private val reactRng = java.util.Random(seed * 31 + 7)
+    /** Its own stream for the fuse nerves, so they never shift the reaction draws. */
+    private val nerveRng = java.util.Random(seed * 131 + 29)
     /** This decision aims the special (true) or the blaster. */
     private var planSpecial = false
     /** Seconds since its last special (for [AiSkill.specialInterval]). */
@@ -70,7 +72,8 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         sinceShot = 99.0; lockedOn = 0.0; reactionNeed = -1.0; spreadDrawn = false
         sinceSpecial = 99.0; planSpecial = false
         fuseBest = Double.MAX_VALUE
-        fuseWait = null
+        fuseNerves = 0.0
+        fuseSeen = false
     }
 
     /** Fill [me].controls for this step. Call once per physics step before [Match.step]. */
@@ -112,11 +115,11 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         } else if (match.cfg.primary == WeaponKind.FUSE && match.liveFuse(me) != null) {
             // The fuse missile is flying: keep holding FIRE, let go when it is as close to the foe as it gets
             c.special = false
-            // (an easier pilot lets go a random moment late: [AiSkill.fuseLate])
-            if (fuseWait == null && shouldDetonate(match, me, match.liveFuse(me)!!)) fuseWait = reactRng.nextDouble() * sk.fuseLate
-            fuseWait?.let { fuseWait = it - match.cfg.dt }
-            c.fire = (fuseWait ?: 1.0) >= 0.0
+            // (an easier pilot lets go early, at its nervous distance: [AiSkill.fuseEarly], drawn per shell)
+            if (!fuseSeen) { fuseSeen = true; fuseBest = Double.MAX_VALUE; fuseNerves = if (sk.fuseEarly > 0) nerveRng.nextDouble() * sk.fuseEarly else 0.0 }
+            c.fire = !shouldDetonate(match, me, match.liveFuse(me)!!)
         } else {
+            fuseSeen = false
             // The FIRE weapon (fuse missile launch or blaster), on the same energy rule as the player; a careful
             // pilot saves the shot that would lock it out for a near-certain aim
             var tolerance = aimTolerance
@@ -126,8 +129,6 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
                 ready && sinceShot >= (if (match.cfg.primary == WeaponKind.FUSE) maxOf(sk.fireInterval, sk.fuseInterval) else sk.fireInterval) && me.energy >= sk.energyFloor * match.cfg.energyMax
             if (c.fire) {
                 sinceShot = 0.0
-                fuseBest = Double.MAX_VALUE // (a fresh missile: forget the last one's closest pass and release)
-                fuseWait = null
                 lockedOn = 0.0
                 reactionNeed = sk.reactionMin + reactRng.nextDouble() * (sk.reactionMax - sk.reactionMin)
                 spreadDrawn = false
@@ -137,8 +138,10 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
 
     /** Closest the flying fuse missile has come to the foe so far (u). */
     private var fuseBest = Double.MAX_VALUE
-    /** Seconds still to hold FIRE after deciding to detonate; null = not decided yet. */
-    private var fuseWait: Double? = null
+    /** This shell's nervous extra release distance (u), drawn at launch from 0..[AiSkill.fuseEarly]. */
+    private var fuseNerves = 0.0
+    /** True while the CPU's current shell is in flight (its nerves are drawn once, when first seen). */
+    private var fuseSeen = false
 
     /**
      * Release now? When the foe's hull is inside the blast's core, or the missile has passed its closest point
@@ -152,22 +155,20 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         val d = kotlin.math.hypot(match.physics.wrapDx(m.x, foe.x), match.physics.wrapDy(m.y, foe.y)) - match.cfg.shipRadius
         val passing = d > fuseBest + 0.5
         fuseBest = minOf(fuseBest, d)
-        return d <= w.fuseBlastRadius * w.fuseCoreFraction || (passing && fuseBest <= w.fuseBlastRadius)
+        return d <= w.fuseBlastRadius * w.fuseCoreFraction + fuseNerves || (passing && fuseBest <= w.fuseBlastRadius)
     }
 
     /** The decision itself: sets mode, target heading, thrust and fire wishes. */
     fun decide(match: Match, me: Ship, foe: Ship) {
         val cfg = match.cfg
         val ph = match.physics
-        val arena = match.arena
         val sk = cfg.skill(level)
 
         // 1. Survive: coast a probe along our path; if it skims a planet, climb away from that planet
         val danger = closestApproach(ph, me, lookAhead(cfg, me))
         if (danger < caution(cfg, me)) {
             mode = AiMode.EVADE
-            val p = arena.planets[threat]
-            orbitFrame(ph, me, p)
+            orbitFrame(ph, me, threat)
             targetHeading = atan2(outY * 0.8 + proY, outX * 0.8 + proX)
             wantThrust = true
             wantFire = false
@@ -179,7 +180,7 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         // CPU ends up too fast to dodge (seen in MOON FIELD with 1.5 s shots). Brake retrograde when too fast.
         run {
             val home = ph.dominantPlanet(me.x, me.y)
-            val r = orbitFrame(ph, me, arena.planets[home])
+            val r = orbitFrame(ph, me, home)
             val v = speedOf(me)
             if (v > maxOf(MAX_SPEED, ph.circularSpeed(r, home) * MAX_SPEED_ORBITS)) {
                 mode = AiMode.CRUISE
@@ -249,7 +250,7 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         mode = AiMode.CRUISE
         wantFire = false
         val home = ph.dominantPlanet(me.x, me.y)
-        val r = orbitFrame(ph, me, arena.planets[home])
+        val r = orbitFrame(ph, me, home)
         val vc = ph.circularSpeed(r, home)
         val radialV = me.vx * outX + me.vy * outY
         targetHeading = if (radialV < -vc * 0.3) atan2(outY + proY, outX + proX) else atan2(proY, proX)
@@ -262,10 +263,10 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
     private var proX = 0.0
     private var proY = 0.0
 
-    /** Sets the outward/prograde directions of [me] around [p]; returns the distance to its centre. */
-    private fun orbitFrame(ph: Physics, me: Ship, p: Planet): Double {
-        val rx = ph.wrapDx(p.x, me.x)
-        val ry = ph.wrapDy(p.y, me.y)
+    /** Sets the outward/prograde directions of [me] around planet [i] (where it is now); returns the distance to its centre. */
+    private fun orbitFrame(ph: Physics, me: Ship, i: Int): Double {
+        val rx = ph.wrapDx(ph.planetX(i), me.x)
+        val ry = ph.wrapDy(ph.planetY(i), me.y)
         val r = sqrt(rx * rx + ry * ry).coerceAtLeast(1e-6)
         outX = rx / r; outY = ry / r
         // Prograde: the same sense as the current angular momentum around this planet
@@ -278,7 +279,7 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
     private fun keepOrbitWhileAiming(match: Match, me: Ship, aim: Double) {
         val ph = match.physics
         val home = ph.dominantPlanet(me.x, me.y)
-        val r = orbitFrame(ph, me, match.arena.planets[home])
+        val r = orbitFrame(ph, me, home)
         val inward = -(kotlin.math.cos(aim) * outX + kotlin.math.sin(aim) * outY)
         // Like every other burn, only if it keeps us clear of the planets (2026-12-23: with the longer pauses
         // between shots the Easy CPU spent longer lining up, and this burn took it into LONE STAR's sun)
@@ -412,8 +413,8 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         var bestT = Double.MAX_VALUE
         for (i in ph.arena.planets.indices) {
             val p = ph.arena.planets[i]
-            val px = ph.wrapDx(me.x, p.x)
-            val py = ph.wrapDy(me.y, p.y)
+            val px = ph.wrapDx(me.x, ph.planetX(i))
+            val py = ph.wrapDy(me.y, ph.planetY(i))
             val along = px * ux + py * uy
             if (along <= 0 || along >= d || along >= bestT) continue
             val side = px * uy - py * ux // signed perpendicular distance of the planet from the line
@@ -464,7 +465,8 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         var t = 0.0
         while (true) {
             for (i in ph.arena.planets.indices) {
-                val c = ph.distTo(i, probe.x, probe.y) - ph.arena.planets[i].radius
+                // (a moon is checked where it will be by then, not where it is now)
+                val c = ph.distToAhead(i, probe.x, probe.y, t) - ph.arena.planets[i].radius
                 if (c < best) { best = c; threat = i }
             }
             if (t >= horizon) break

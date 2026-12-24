@@ -88,15 +88,28 @@ Plain-text files in `app/src/main/assets/arenas/*.arena`, loaded in name order (
 ```
 name MOON FIELD
 planet <sun|giant|rock|ice|lava> <x> <y> <radius> <gm>
+moon <look> <parent> <orbit radius> <period s> <phase deg> <radius> <gm>   # M5: a moving moon
 human orbit <planet> <radius> <angle deg>      # or: human at <x> <y> <vx> <vy>
 alien orbit <planet> <radius> <angle deg>
 ```
 The parser rejects unplayable layouts with a line number (planets outside the world or closer than a 60 u
 gap, spawns inside or touching a planet). Coordinates are for the 6400 x 3600 world. Shipped: **LONE
 STAR** (a big star in the middle, three far-off rocks), **GIANT'S WAKE** (a ringed giant and five small
-worlds), **MOON FIELD** (a small sun with four moons, plus a giant and two moons out in the dark). The CPU
+worlds), **MOON FIELD** (a small sun with four moons, plus a giant and two moons out in the dark), and since
+M5 (v0.10.0) **CLOCKWORK** (a ringed giant with three moving moons: 40 s, 60 s the other way, 90 s) and
+**TIDE RACE** (a small sun with two moons racing round it in opposite directions, four fixed corner
+worlds). The CPU
 always starts off screen, screens away. Pick on the title screen with the ARENA button; the choice is
-remembered.
+remembered. The three original arenas come first and are unchanged; LONE STAR stays the default.
+
+**Moving moons (M5).** A `moon` line puts a body on a fixed circle around a fixed planet listed before it
+(on rails: it isn't pulled itself). Its pull, its surface (a crash) and the shots it swallows all go with
+it; a moon sweeping into a parked ship is a crash. Negative period = the other way round. The parser also
+checks: lap at least 8 s, the whole path inside the world and a 60 u gap from every other body all the way
+round, all moons around one planet, fixed planets listed first, and no spawn on a moon's path or orbiting a
+moon. The CPU's coasting check looks at where each moon will be, not where it is now. `Config.moonsMove =
+false` freezes every moon at its start point. Moons are drawn shifted along their path, lit top-left like
+every other world.
 
 ## Ships
 - **Weapon energy** (playtest 0.2.0: "firing is too easy"): each ship's blaster has an energy bar
@@ -190,11 +203,16 @@ Single pairings still swing widely: that is the counter web at work. Retune afte
 - Energy 0.34 per shell (about 3 per full bar, lockout rules unchanged); pause between shells = the ship's
   blaster pause (0.63-0.85 s); speed 360 u/s. All in `WeaponStats.fuse*` (core/Weapons.kt).
 - **CPU**: holds FIRE while the shell flies and lets go when the target's hull is inside the core or the shell
-  has just passed its closest point with the target in the blast. Easier pilots let go late (`AiSkill.fuseLate`:
-  Easy up to 1.2 s, Normal 0.6 s, Hard 0) and wait longer between shells (`AiSkill.fuseInterval`: Easy 9 s,
-  Normal 8 s), because the splash forgives near misses. Against a player who does nothing: Easy 4.7 shells
-  and 1.2 hits per minute, Normal 5.8 and 3.7, Hard 31.1 and 30.3. Fleet balance with the fuse on both
-  sides: whole battles 0.498, fresh bouts 0.468, every type 0.39-0.58.
+  has just passed its closest point with the target in the blast. Easier pilots are **nervous**: each shell
+  gets a random extra 0..`AiSkill.fuseEarly` u (Easy 260, Normal 110, Hard 0) added to the release distance,
+  so they often blow it short. (v0.9.4 let them go *late* instead; that didn't help, because on a straight
+  course the shell just reaches the hull and goes off on contact, a full hit.) They also wait longer between
+  shells (`AiSkill.fuseInterval`: Easy 9 s, Normal 8 s). Against a player who does nothing, over all five
+  arenas: Easy 4.4 shells and 1.1 hits per minute (0.7 of them rams; shell hit rate 0.09), Normal 5.6 and
+  3.7, Hard 32.1 and 31.2. Fleet balance: whole battles 0.453, fresh bouts 0.495, every type 0.44-0.61.
+- **Look** (bible 1.9): side colours only, no orange: human shell spark cream/blue, alien lime/violet; the
+  blast is a faint wash of the side's shot colour over its reach, a small hot core (pale yellow / lime) that
+  shrinks fast, and an ink-backed ring in the side's colour.
 
 ## Weapons (CEO decision 2026-12-21; since M4 each ship type carries one fixed special)
 M3 had one ship per side and a per-round weapon pick; M4 fleet battles replaced that (above). The weapon
@@ -274,5 +292,5 @@ lost). The match: destroy the other side's whole fleet.
   screen with the alien's weapon revealed first; weapons locked in per round; weapon icons and effects.
 - **M4 fleet battles (CEO 2026-12-22):** 4 ship types per side with fixed specials, bouts with carry-over,
   elimination win, fleet pick screen, 8 ship silhouettes.
-- **M5 content:** more arenas (moving moons).
+- **M5 content:** more arenas with moving moons (done in v0.10.0: CLOCKWORK, TIDE RACE).
 - **M6 release prep:** store name, icon, Play listing, performance pass on a mid-range phone (CEO-gated).

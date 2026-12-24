@@ -277,11 +277,13 @@ class CpuPilotTest {
     }
 
     /** A 60 s duel against a passive player (no input, hull topped up so the duel lasts): CPU shots and hits. */
-    private fun passiveDuel(level: AiLevel, arena: Arena, seed: Long): Pair<Int, Int> {
+    /** Shots, hits on the player (rams included) and rams, over 60 s against a player who does nothing. */
+    private fun passiveDuel(level: AiLevel, arena: Arena, seed: Long): Triple<Int, Int, Int> {
         val m = Match(arena = arena)
         val ai = CpuPilot(level, seed)
         var shots = 0
         var hits = 0
+        var rams = 0
         var t = 0.0
         while (t < 60.0) {
             m.human.hull = m.cfg.humanShip.hull
@@ -290,11 +292,12 @@ class CpuPilotTest {
             for (i in 0 until m.events.count) {
                 if (m.events.type[i] == EventType.FIRE && m.events.side[i] == Side.ALIEN) shots++
                 if (m.events.type[i] == EventType.HIT && m.events.side[i] == Side.HUMAN) hits++
+                if (m.events.type[i] == EventType.RAM) rams++
             }
             if (!m.alien.alive) break
             t += m.cfg.dt
         }
-        return shots to hits
+        return Triple(shots, hits, rams)
     }
 
     @Test
@@ -302,21 +305,25 @@ class CpuPilotTest {
         // Playtest 0.6.0: Easy fired too fast and aimed too well. Measured per minute over every arena and
         // a few seeds against a player who does nothing
         val per = HashMap<AiLevel, Pair<Double, Double>>()
+        var easyRate = 0.0
         for (level in AiLevel.values()) {
-            var shots = 0; var hits = 0; var runs = 0
+            var shots = 0; var hits = 0; var rams = 0; var runs = 0
             // 6 seeds per arena: since 2026-12-23 Easy fires ~5 shots/min, so fewer runs made the rate noisy
             for (arena in Arenas.all()) for (seed in 1L..6L) {
-                val (s, h) = passiveDuel(level, arena, seed); shots += s; hits += h; runs++
+                val (s, h, r) = passiveDuel(level, arena, seed); shots += s; hits += h; rams += r; runs++
             }
+            // Hit rate = weapon hits per shot: a ram (counted in hits/min above) is not a shot (2026-12-23, M5 arenas)
+            val rate = (hits - rams).toDouble() / shots.coerceAtLeast(1)
+            if (level == AiLevel.CADET) easyRate = rate
             per[level] = shots.toDouble() / runs to hits.toDouble() / runs
-            println("$level: ${"%.1f".format(shots.toDouble() / runs)} shots/min, ${"%.1f".format(hits.toDouble() / runs)} hits/min, hit rate ${"%.2f".format(hits.toDouble() / shots.coerceAtLeast(1))}")
+            println("$level: ${"%.1f".format(shots.toDouble() / runs)} shots/min, ${"%.1f".format(hits.toDouble() / runs)} hits/min, rams ${"%.1f".format(rams.toDouble() / runs)}/min, hit rate ${"%.2f".format(rate)}")
         }
         val (easyShots, easyHits) = per.getValue(AiLevel.CADET)
         val normalHits = per.getValue(AiLevel.PILOT).second
         val (hardShots, hardHits) = per.getValue(AiLevel.ACE)
         assertTrue("Easy fires at most ${EASY_MAX_SHOTS} shots/min (got $easyShots)", easyShots <= EASY_MAX_SHOTS)
         assertTrue("Easy lands at most ${EASY_MAX_HITS} hits/min (got $easyHits)", easyHits <= EASY_MAX_HITS)
-        assertTrue("Easy hit rate at most $EASY_MAX_RATE", easyHits / easyShots.coerceAtLeast(1.0) <= EASY_MAX_RATE)
+        assertTrue("Easy hit rate at most $EASY_MAX_RATE (got $easyRate)", easyRate <= EASY_MAX_RATE)
         assertTrue("Easy still fights (got $easyShots shots/min)", easyShots >= 3)
         assertTrue("Normal sits between Easy and Hard", normalHits > easyHits && normalHits < hardHits)
         assertTrue("Hard fires more than Easy", hardShots > easyShots)

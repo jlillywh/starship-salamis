@@ -180,4 +180,91 @@ class FuseTest {
             if (level == AiLevel.ACE) assertTrue("the Ace mostly lets go in reach ($near of $blasts)", near * 2 >= blasts)
         }
     }
+
+    @Test
+    fun eachShellPaysItsEnergyAndAnEmptyBarLocksItOut() {
+        val m = space(ax = 5000.0)
+        val cost = cfg.energyCost(WeaponKind.FUSE)
+        assertEquals(w.fuseEnergy, cost, 0.0)
+        var launches = 0
+        repeat(12) {
+            m.human.cooldown = 0.0
+            m.human.controls.fire = true; m.step()
+            if (m.events.count(EventType.FIRE) > 0) launches++
+            m.human.controls.fire = false; m.step()
+        }
+        assertEquals("a full bar buys this many shells back to back", (cfg.energyMax / cost).toInt(), launches)
+        assertTrue("then it's locked out", m.human.overheated)
+    }
+
+    @Test
+    fun shellsBendInGravityAndCrossTheWorldEdge() {
+        // Bent: a shell fired past a heavy planet curves towards it
+        val giant = Planet(1400.0, 1150.0, 40.0, 4.0e6, PlanetLook.GIANT)
+        val m = Match(cfg, Arena("BEND", listOf(giant), SpawnSpec.At(1000.0, 1000.0, 0.0, 0.0), SpawnSpec.At(5000.0, 3000.0, 0.0, 0.0)))
+        m.human.heading = 0.0
+        hold(m, m.human, 0.05)
+        hold(m, m.human, 0.9)
+        val f = m.liveFuse(m.human)
+        if (f != null) assertTrue("pulled towards the giant (y ${f.y})", f.y > 1000.0 + 5)
+        else assertTrue("or swallowed by it", m.blastCount > 0)
+        // Wrapped: launched just left of the seam, it comes out on the other side
+        val e = space(hx = cfg.width - 80, ax = 3000.0)
+        hold(e, e.human, 0.6)
+        val g = e.liveFuse(e.human)!!
+        assertTrue("came out on the left (x ${g.x})", g.x < 400.0)
+    }
+
+    @Test
+    fun easierPilotsLetGoEarlierAndLaunchRarer() {
+        // Same shot, every level: Easy blows it further short of the target
+        fun releaseGap(level: AiLevel, seed: Long): Double {
+            val m = space(hx = 1000.0, ax = 1700.0)
+            m.alien.heading = PI
+            val ai = CpuPilot(level, seed)
+            m.alien.controls.fire = true; m.step() // launched at the player 700 u away
+            var t = 0.0
+            while (t < w.fuseLife && m.blastCount == 0) {
+                m.human.hull = m.cfg.humanShip.hull
+                ai.control(m, m.alien)
+                // (keep the CPU from moving off the line; only its FIRE choice matters here)
+                m.alien.controls.thrust = false; m.alien.controls.turn = 0; m.alien.controls.special = false
+                m.step(); t += cfg.dt
+            }
+            val (bx, _) = lastBlast(m)
+            return bx - m.human.x // how far short of the player it went off (the shell flies towards -x)
+        }
+        val ace = (1L..4L).map { releaseGap(AiLevel.ACE, it) }
+        val cadet = (1L..4L).map { releaseGap(AiLevel.CADET, it) }
+        println("release gap, ace $ace, cadet $cadet")
+        assertTrue("the Ace lets go with the player inside the blast core", ace.all { kotlin.math.abs(it) < w.fuseBlastRadius * w.fuseCoreFraction + cfg.shipRadius })
+        assertTrue("Easy is nervous: lets go further short on average", cadet.average() > ace.average() + 30)
+        // Rarer: the easier levels keep their fuse pause between launches
+        assertTrue(cfg.aiCadet.fuseInterval > cfg.aiCadet.fireInterval && cfg.aiPilot.fuseInterval > cfg.aiPilot.fireInterval)
+        assertEquals(0.0, cfg.aiAce.fuseEarly, 0.0)
+        assertTrue(cfg.aiCadet.fuseEarly > cfg.aiPilot.fuseEarly)
+    }
+
+    @Test
+    fun theCpuNeverLaunchesFasterThanItsLevelAllows() {
+        for (level in AiLevel.values()) {
+            val sk = cfg.skill(level)
+            val least = maxOf(sk.fireInterval, sk.fuseInterval, cfg.cooldownOf(WeaponKind.FUSE, cfg.alienShip))
+            for (arena in Arenas.all()) {
+                val m = Match(cfg, arena)
+                val ai = CpuPilot(level, seed = 2)
+                var last = -1e9
+                var t = 0.0
+                while (t < 60.0 && m.alien.alive) {
+                    m.human.hull = m.cfg.humanShip.hull
+                    ai.control(m, m.alien)
+                    m.step(); t += cfg.dt
+                    for (i in 0 until m.events.count) if (m.events.type[i] == EventType.FIRE && m.events.side[i] == Side.ALIEN) {
+                        assertTrue("$level on ${arena.name}: launches ${t - last} s apart, at least $least", t - last >= least - 2 * cfg.dt)
+                        last = t
+                    }
+                }
+            }
+        }
+    }
 }

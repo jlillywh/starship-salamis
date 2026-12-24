@@ -13,7 +13,7 @@ class Controls {
     /** -1 = counter-clockwise (heading decreasing), 0, +1 = clockwise (heading increasing). */
     var turn = 0
     var thrust = false
-    /** FIRE: the ship's regular blaster (hold = auto-fire on the energy bar). */
+    /** FIRE: the fuse missile (hold to fly it, let go to detonate), or the old auto-fire blaster if [Config.primary] is BOLT. */
     var fire = false
     /** SPECIAL: the weapon picked for the round (fixed clip, one shot per press). */
     var special = false
@@ -122,6 +122,7 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         outcome = Outcome.PLAYING
         time = 0.0
         overTime = 0.0
+        physics.setTime(0.0) // moons back to their starting points
         place(human, arena.human)
         place(alien, arena.alien)
         for (s in shots) s.active = false
@@ -161,6 +162,7 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         val dt = cfg.dt
         events.clear()
         time += dt
+        physics.setTime(time) // moons move on
         for (i in 0 until blastCount) blastAge[i] += dt
         if (outcome != Outcome.PLAYING) overTime += dt
         stepShip(human, dt)

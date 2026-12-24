@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import com.lillywhite.gravityrun.core.Arenas
 import com.lillywhite.gravityrun.core.Outcome
 import com.lillywhite.gravityrun.core.Side
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -75,12 +76,15 @@ class RendererTest {
             play(s, 1.5)
             frame(s, File(app, "build/gallery/arena_${i + 1}.png"))
             // Fly the camera to each planet in turn: its centre is drawn (not plain space)
-            for (p in s.match.arena.planets) {
-                s.match.human.x = p.x + p.radius + 150; s.match.human.y = p.y
+            for (j in s.match.arena.planets.indices) {
+                val p = s.match.arena.planets[j]
+                // (a moon is wherever it has got to by now)
+                val px = s.match.physics.planetX(j); val py = s.match.physics.planetY(j)
+                s.match.human.x = px + p.radius + 150; s.match.human.y = py
                 s.match.human.vx = 0.0; s.match.human.vy = 0.0
                 s.camera.snap(s.match.human)
                 val bmp = frame(s, null)
-                assertTrue("${s.match.arena.name}: planet at ${p.x},${p.y} drawn", bmp.getPixel(sx(s, p.x), sy(s, p.y)) != spaceBg)
+                assertTrue("${s.match.arena.name}: planet at $px,$py drawn", bmp.getPixel(sx(s, px), sy(s, py)) != spaceBg)
             }
         }
     }
@@ -335,6 +339,36 @@ class RendererTest {
             g.camera.snap(m.human)
             m.step()
             frame(g, File(app, "build/gallery/fleet_pair_${cfg.humanFleet[i].id}_${cfg.alienFleet[i].id}.png"))
+        }
+    }
+
+    @Test
+    fun fuseShellsAndTheirBlastsDrawForBothSides() {
+        // Artist re-check 2026-12-23: the fuse shell in flight and its blast, both sides, for the gallery
+        val g = session()
+        g.startRound()
+        val m = g.match
+        m.human.vx = 0.0; m.human.vy = 0.0; m.alien.vx = 0.0; m.alien.vy = 0.0
+        m.human.x = 1000.0; m.human.y = 2600.0 // open space in LONE STAR
+        m.alien.x = m.human.x + 700; m.alien.y = m.human.y - 60
+        m.human.heading = 0.0; m.alien.heading = Math.PI
+        m.physics.prime(m.human); m.physics.prime(m.alien)
+        g.camera.snap(m.human)
+        m.human.controls.fire = true; m.alien.controls.fire = true
+        repeat((0.5 / m.cfg.dt).toInt()) { m.step(); g.camera.follow(m.human, m.cfg.dt) }
+        assertTrue("both shells flying", m.liveFuse(m.human) != null && m.liveFuse(m.alien) != null)
+        val flight = frame(g, File(app, "build/gallery/fuse_flight.png"))
+        val hs = m.liveFuse(m.human)!!
+        assertTrue("the shell is drawn", flight.getPixel(sx(g, hs.x), sy(g, hs.y)) != spaceBg)
+        m.human.controls.fire = false; m.alien.controls.fire = false
+        m.step()
+        assertEquals(2, m.blastCount)
+        val show = m.cfg.weapons.fuseShow
+        var done = 0.0
+        for (f in doubleArrayOf(0.1, 0.3, 0.6)) {
+            repeat(((f * show - done) / m.cfg.dt).toInt()) { m.step() }
+            done = f * show
+            frame(g, File(app, "build/gallery/fuse_blast_${(f * 10).toInt()}.png"))
         }
     }
 }

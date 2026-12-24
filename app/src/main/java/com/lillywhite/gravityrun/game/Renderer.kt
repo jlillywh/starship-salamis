@@ -265,8 +265,8 @@ class Renderer(private val context: Context) {
         for (k in 0 until n) {
             canvas.save()
             canvas.translate(copies[k * 2].toFloat(), copies[k * 2 + 1].toFloat())
-            art.drawRings(canvas)
-            art.draw(canvas, m.time)
+            art.drawRings(canvas, m.physics)
+            art.draw(canvas, m.time, m.physics)
             drawBursts(canvas, m)
             drawBlasts(canvas, m)
             drawShots(canvas, m)
@@ -292,16 +292,17 @@ class Renderer(private val context: Context) {
                 if (lay != null) drawPick(canvas, s, lay)
             }
             Screen.PLAYING -> {
-                drawMarkers(canvas, m, cam, width, height, controls, lay)
                 if (lay != null) drawMinimap(canvas, m, cam, lay, width, height)
                 drawHud(canvas, m, width)
                 if (lay != null) drawEnergy(canvas, m, lay)
                 if (controls != null) drawButtons(canvas, controls, s)
+                // Markers over the buttons' hint plates, so a plate never hides one (artist re-check, bible 1.9)
+                drawMarkers(canvas, m, cam, width, height, controls, lay)
                 if (s.resultShowing()) drawResult(canvas, s, width, height)
                 else if (lay != null) drawPauseButton(canvas, lay)
             }
             Screen.PAUSED -> {
-                if (lay != null) drawMinimap(canvas, m, cam, lay, width, height)
+                // (no minimap while paused: the panel would overlap its corner)
                 drawHud(canvas, m, width)
                 if (lay != null) drawEnergy(canvas, m, lay)
                 fill.color = colScrim
@@ -347,8 +348,8 @@ class Renderer(private val context: Context) {
         val insetY = hh * MARKER_INSET_Y
         for (i in m.arena.planets.indices) {
             val p = m.arena.planets[i]
-            val dx = cam.offsetX(p.x)
-            val dy = cam.offsetY(p.y)
+            val dx = cam.offsetX(m.physics.planetX(i))
+            val dy = cam.offsetY(m.physics.planetY(i))
             val surface = sqrt(dx * dx + dy * dy) - p.radius
             val r = p.radius * scale
             if (surface > NEAR_PLANET) continue
@@ -433,9 +434,10 @@ class Renderer(private val context: Context) {
         val vh = (height / scale / cfg.height * mh).toFloat()
         stroke.color = colHullEmpty; stroke.strokeWidth = dp(1f)
         c.drawRect(cx - vw / 2, cy - vh / 2, cx + vw / 2, cy + vh / 2, stroke)
-        for (p in m.arena.planets) {
-            val x = cx + minimapOffset(cam.offsetX(p.x), cfg.width, mw.toDouble()).toFloat()
-            val y = cy + minimapOffset(cam.offsetY(p.y), cfg.height, mh.toDouble()).toFloat()
+        for (i in m.arena.planets.indices) {
+            val p = m.arena.planets[i]
+            val x = cx + minimapOffset(cam.offsetX(m.physics.planetX(i)), cfg.width, mw.toDouble()).toFloat()
+            val y = cy + minimapOffset(cam.offsetY(m.physics.planetY(i)), cfg.height, mh.toDouble()).toFloat()
             fill.color = colMapPlanet[p.look.ordinal]
             c.drawCircle(x, y, maxOf(dp(2f), (p.radius / cfg.width * mw).toFloat()), fill)
         }
@@ -485,7 +487,8 @@ class Renderer(private val context: Context) {
         shotAlphaByte = 255
         drawShot(c, x, y, s.vx, s.vy, s.owner, w.fuseRadius.toFloat())
         val blink = ((m.time * 8).toInt() % 2 == 0)
-        fill.color = if (blink) colOverheat else colTagline
+        // (side colours only: the bible keeps orange out of every weapon effect)
+        fill.color = if (s.owner == Side.HUMAN) { if (blink) colTagline else colHumanShot } else { if (blink) colAlienShotCore else colAlienShot }
         c.drawCircle(x, y, w.fuseRadius.toFloat() * 0.45f, fill)
         if (s.owner == Side.HUMAN) {
             stroke.color = colHumanShot; stroke.alpha = 90; stroke.strokeWidth = 2.5f
@@ -506,8 +509,13 @@ class Renderer(private val context: Context) {
             val r = ((w.fuseBlastRadius + m.cfg.shipRadius) * (0.35 + 0.65 * (1 - (1 - f) * (1 - f)))).toFloat()
             val x = m.blastX[i].toFloat(); val y = m.blastY[i].toFloat()
             val a = ((1f - f) * 255).toInt()
-            fill.color = colOverheat; fill.alpha = (a * 0.55f).toInt()
-            c.drawCircle(x, y, r * (1f - 0.4f * f), fill)
+            val human = m.blastOwner[i] == Side.HUMAN
+            // A faint wash of the side's shot colour over the reach, then a small hot core that shrinks fast
+            // (a wide half-opaque disc read as a muddy planet on navy; no orange, bible 1.9)
+            fill.color = if (human) colHumanShot else colAlienShot; fill.alpha = (a * BLAST_WASH).toInt()
+            c.drawCircle(x, y, r, fill)
+            fill.color = if (human) colBoomH[0] else colAlienShot; fill.alpha = a
+            c.drawCircle(x, y, r * 0.42f * (1f - f) * (1f - f), fill)
             fill.alpha = 255
             stroke.color = ink; stroke.strokeWidth = 12f * (1f - f) + 4f; stroke.alpha = a
             c.drawCircle(x, y, r, stroke)
@@ -1324,7 +1332,7 @@ class Renderer(private val context: Context) {
             // dim with a red slash (bible 1.8)
             val box = dp(40f)
             val gap = dp(8f)
-            val ry = height * 0.56f
+            val ry = height * 0.545f
             for ((side, fleet) in listOf(Side.HUMAN to b.human, Side.ALIEN to b.alien)) {
                 for ((i, f) in fleet.ships.withIndex()) {
                     val k = if (side == Side.HUMAN) fleet.ships.size - 1 - i else i
@@ -1522,7 +1530,9 @@ class Renderer(private val context: Context) {
         /** The FIRE button's pulse after a shot (s). */
         const val SHOT_PULSE = 0.18
         /** How long a round shows which weapon FIRE uses (s; the last second fades). */
-        const val FIRE_HINT_TIME = 4.0
+        const val FIRE_HINT_TIME = 3.0
+        /** Opacity of the blast's colour wash over its reach (0-1). */
+        const val BLAST_WASH = 0.16f
         /** Edge markers are kept this fraction of the half-height away from the top and bottom edges. */
         const val MARKER_INSET_Y = 0.65
     }

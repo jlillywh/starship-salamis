@@ -155,15 +155,24 @@ class PlanetArt(val arena: Arena, physics: Physics, thrust: Double, private val 
     }
 
     /** The faint dotted "can't just thrust out" circles, drawn under everything else. */
-    fun drawRings(canvas: Canvas) {
-        for (o in planets) {
-            if (o.holdR >= 1.15f * o.p.radius.toFloat()) canvas.drawCircle(o.p.x.toFloat(), o.p.y.toFloat(), o.holdR, dotted)
+    fun drawRings(canvas: Canvas, ph: Physics) {
+        for (i in planets.indices) {
+            val o = planets[i]
+            if (o.holdR >= 1.15f * o.p.radius.toFloat()) canvas.drawCircle(ph.planetX(i).toFloat(), ph.planetY(i).toFloat(), o.holdR, dotted)
         }
     }
 
-    fun draw(canvas: Canvas, time: Double) {
-        for (o in planets) {
+    /**
+     * Every planet where [ph] has it now: the paths are built at each planet's start point, so a moving moon
+     * (M5) is drawn shifted along its path (the light stays top-left, like every other world).
+     */
+    fun draw(canvas: Canvas, time: Double, ph: Physics) {
+        for (i in planets.indices) {
+            val o = planets[i]
+            val moved = o.p.moving
+            if (moved) { canvas.save(); canvas.translate((ph.planetX(i) - o.p.x).toFloat(), (ph.planetY(i) - o.p.y).toFloat()) }
             if (o.p.look == PlanetLook.SUN) drawSun(canvas, o, time) else drawPlanet(canvas, o, time)
+            if (moved) canvas.restore()
         }
     }
 

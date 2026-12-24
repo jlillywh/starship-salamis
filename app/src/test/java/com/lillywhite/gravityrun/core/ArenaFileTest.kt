@@ -10,7 +10,7 @@ class ArenaFileTest {
     fun theShippedArenasAllParse() {
         val all = Arenas.all()
         assertTrue("2-3 hand-made layouts plus the classic", all.size >= 3)
-        assertEquals(listOf("LONE STAR", "GIANT'S WAKE", "MOON FIELD"), all.map { it.name })
+        assertEquals(listOf("LONE STAR", "GIANT'S WAKE", "MOON FIELD", "CLOCKWORK", "TIDE RACE"), all.map { it.name })
         assertTrue("the hand-made ones have several planets", all.drop(1).all { it.planets.size >= 3 })
         assertTrue("and several looks", all.flatMap { a -> a.planets.map { it.look } }.toSet().size == PlanetLook.values().size)
     }

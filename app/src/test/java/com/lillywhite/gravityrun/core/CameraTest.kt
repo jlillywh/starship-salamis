@@ -162,4 +162,26 @@ class CameraTest {
         }
         assertEquals("direction does not matter", cam.zoomFor(300.0, 0.0), cam.zoomFor(0.0, -300.0), 1e-12)
     }
+
+    @Test
+    fun snapSetsTheZoomAtOnceAndTheZoomDoesNotMoveTheCentre() {
+        val cam = Camera(cfg)
+        val fast = body(2000.0, 1500.0, vx = cfg.camZoomSpeed * 2)
+        cam.snap(fast)
+        assertEquals("a new round at speed starts zoomed out", cfg.camZoomFar, cam.zoom, 1e-9)
+        val lead = DoubleArray(2)
+        cam.leadFor(fast.vx, fast.vy, lead)
+        assertEquals("the centre is the ship plus its lead, whatever the zoom", 2000.0 + lead[0], cam.x, 1e-9)
+        // Half the zoom-speed: part way, on the smoothstep (a gentle start)
+        val half = cam.zoomFor(cfg.camZoomSpeed / 2, 0.0)
+        assertEquals((cfg.camZoomNear + cfg.camZoomFar) / 2, half, 1e-9)
+        val tenth = cam.zoomFor(cfg.camZoomSpeed / 10, 0.0)
+        assertTrue("gentle near still: a slow drift barely zooms", tenth - cfg.camZoomNear < 0.05 * (cfg.camZoomFar - cfg.camZoomNear))
+        // A tiny shake of speed (a single frame of thrust) moves the zoom only a hair: no pumping
+        val c2 = Camera(cfg)
+        c2.snap(body(0.0, 0.0, vx = 200.0))
+        val z0 = c2.zoom
+        c2.follow(body(0.0, 0.0, vx = 260.0), cfg.dt)
+        assertTrue(kotlin.math.abs(c2.zoom - z0) < 0.002)
+    }
 }

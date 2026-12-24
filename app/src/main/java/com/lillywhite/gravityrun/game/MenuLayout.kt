@@ -67,7 +67,7 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
         cpuBar[0] = w - pad - h * 0.17f; cpuBar[1] = h * 0.162f; cpuBar[2] = w - pad; cpuBar[3] = h * 0.174f
         val mw = minOf(w * 0.13f, h * 0.24f * worldAspect)
         val mh = mw / worldAspect
-        val ml = playerBar[2] + dp(24f)
+        val ml = playerBar[2] + h * 0.17f // (clear of the RECHARGING label that runs past the bar)
         minimap[0] = ml; minimap[1] = pad; minimap[2] = ml + mw; minimap[3] = pad + mh
         set(arena, w / 2, h * 0.615f, w * 0.40f, h * 0.10f)
         set(fly, w / 2, h * 0.80f, w * 0.26f, h * 0.14f)
