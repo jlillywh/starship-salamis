@@ -61,39 +61,45 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
   and menus, sound without an audio device, Linux pad reader incl. unplug (ccad291); title duel restart and
   pause-panel sound tests (f2ea5a4); STRONG/WEAK card text 13 dp on 7 inch (4a013cf); side-specific blast rims,
   pixel- and mutation-tested (bb09cd5).
-- **Folder rename** (item 8): not safe while sessions run in `gravity-run`; still Next 10.
+- **Folder rename** (item 8): not safe while sessions run in `gravity-run`; still Next 9.
 
 ## Next
-1. App icon (CEO dc42da17 Q2): artist draws an original launcher and store icon to the bible; adaptive icon in the app.
-2. On-device check of the 0.11.0 tablet and portrait layouts (any Android tablet; phone in portrait).
-3. Title backdrop: keep the attract-mode sun outside the centred menu band (artist NICE 9).
-4. On a tablet: thumb reach in portrait, HUD readability at arm's length.
-5. Gamepad on a real pad (Linux and Windows), including hot-plug.
-6. On a phone: ship size and speed-zoom feel, camera lead/lag, hint plates under thumbs, minimap
+1. On-device check of the 0.11.0 tablet and portrait layouts (any Android tablet; phone in portrait).
+2. Title backdrop: keep the attract-mode sun outside the centred menu band (artist NICE 9).
+3. On a tablet: thumb reach in portrait, HUD readability at arm's length.
+4. Gamepad on a real pad (Linux and Windows), including hot-plug.
+5. On a phone: ship size and speed-zoom feel, camera lead/lag, hint plates under thumbs, minimap
    transparency over planets, CPU marker over the sun, moon speeds; then retune ship types and CPU levels.
-7. Artist: review the side-specific blast rims built tonight (bible note "pending artist review").
-8. Speed up BalanceTest (61 s + 34 s of the 180 s suite): run the whole-battle sweep on fewer, longer threads or
+6. Artist: review the side-specific blast rims built tonight (bible note "pending artist review").
+7. Speed up BalanceTest (61 s + 34 s of the 180 s suite): run the whole-battle sweep on fewer, longer threads or
    cache bout results per pairing.
-9. Desktop: run the Windows zip on a real Windows PC (gamepad, full screen, settings folder).
-10. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call; breaks open
+8. Desktop: run the Windows zip on a real Windows PC (gamepad, full screen, settings folder).
+9. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call; breaks open
     sessions).
-11. Art leftovers: MOON FIELD's smallest rock and the lava world checked on a real phone; review of the M2
+10. Art leftovers: MOON FIELD's smallest rock and the lava world checked on a real phone; review of the M2
     gallery renders (FLY! pressed, sound off, human pop, defeat).
+11. Desktop window and taskbar icon from `art/store/icon_512.png` (PC build still uses the Java default).
+12. On a phone: check the launcher icon at real size and in Android 13+ themed-icon mode.
 
 ## Open CEO Questions
-- None open. (Rule, CEO batch dc42da17: each open question is a single yes/no where Yes = the PM's recommendation.)
+(Rule, CEO batch dc42da17: each open question is a single yes/no where Yes = the PM's recommendation.)
+1. Have the artist draw a dedicated line-art layer for the Android 13+ themed icon? Yes recommended.
+   Details: today the themed icon reuses the full-colour foreground, so it turns into one merged blob (see `art/previews/app_icon.png`, "themed").
+2. Keep the icon's planet without a ring (the slingshot swoosh takes its place, icon only)? Yes recommended.
 
 ## Decisions (CEO batch dc42da17, 2026-12-24)
 - Q1 publish v0.11.0 (APK, Windows zip, Linux tar.gz, jar) as a pre-release and push `main`: YES. Done (v0.11.0,
   leak scan re-run first: no personal email, no client names).
-- Q2 the artist draws an original app icon (launcher and store): YES. Next 1.
+- Q2 the artist draws an original app icon (launcher and store): YES. Done in v0.11.1: COURSER rocket slingshotting
+  round a small planet, watched by a one-eyed Murk Bloom blob; adaptive + round + legacy PNGs, store icon
+  `art/store/icon_512.png`, preview `art/previews/app_icon.png`, bible 1.11; AppIconTest; lint MissingApplicationIcon gone.
 - Q3 raise the Android target to API 35 and retest: YES. Already met: `targetSdk = 36` since M1 (49404a8), above
   the Play requirement of 35; my question misread lint's OldTargetApi, which flags API 37 being available. No
   change; v0.11.0 was built and fully tested at target 36 (app 190/190, desktop 30/30).
 - Q4 keep the rule: one yes/no per open question, Yes = the PM's recommendation: YES (standing).
 
 ## Release
-- Public repo: https://github.com/jlillywh/starship-salamis. Latest release v0.11.0 (versionCode 20): APK, Windows
+- Public repo: https://github.com/jlillywh/starship-salamis. Latest release v0.11.1 (versionCode 21): APK, Windows
   zip, Linux tar.gz and jar. Older releases: `docs/ROADMAP_ARCHIVE.md`.
 - Each milestone: bump `versionName`/`versionCode` in `app/build.gradle.kts`, build the debug APK (and from M6 the
   PC packages: `./gradlew :desktop:fatJar :desktop:linuxImage :desktop:windowsZip`), post a GitHub pre-release
