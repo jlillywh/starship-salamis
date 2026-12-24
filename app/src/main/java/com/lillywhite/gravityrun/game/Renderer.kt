@@ -644,11 +644,29 @@ class Renderer(internal val context: Context) {
             fill.color = if (human) colBoomH[0] else colAlienShot; fill.alpha = a
             c.drawCircle(x, y, r * 0.42f * (1f - f) * (1f - f), fill)
             fill.alpha = 255
-            stroke.color = ink; stroke.strokeWidth = 12f * (1f - f) + 4f; stroke.alpha = a
-            c.drawCircle(x, y, r, stroke)
-            stroke.color = if (m.blastOwner[i] == Side.HUMAN) colHumanShot else colAlienShot
-            stroke.strokeWidth = 7f * (1f - f) + 2f; stroke.alpha = a
-            c.drawCircle(x, y, r, stroke)
+            // The rim tells the sides apart even in greyscale (artist, Next 8): human = a clean ring with eight
+            // short ticks pointing out; alien = a lumpy ring of six uneven segments with gaps
+            val col = if (human) colHumanShot else colAlienShot
+            for (pass in 0..1) {
+                stroke.color = if (pass == 0) ink else col
+                stroke.strokeWidth = if (pass == 0) 12f * (1f - f) + 4f else 7f * (1f - f) + 2f
+                stroke.alpha = a
+                if (human) {
+                    c.drawCircle(x, y, r, stroke)
+                    for (k in 0 until BLAST_TICKS) {
+                        val ang = (k * 2 * PI / BLAST_TICKS).toFloat()
+                        val cx = cos(ang); val cy = sin(ang)
+                        c.drawLine(x + cx * r, y + cy * r, x + cx * r * 1.14f, y + cy * r * 1.14f, stroke)
+                    }
+                } else {
+                    for (k in 0 until BLAST_LUMPS) {
+                        val rr = r * (if (k % 2 == 0) 1.04f else 0.95f)
+                        rect.set(x - rr, y - rr, x + rr, y + rr)
+                        val start = k * 360f / BLAST_LUMPS + 9f * (k % 3)
+                        c.drawArc(rect, start, 360f / BLAST_LUMPS - 16f, false, stroke)
+                    }
+                }
+            }
             stroke.alpha = 255
         }
     }
@@ -1308,6 +1326,9 @@ class Renderer(internal val context: Context) {
         const val FIRE_HINT_TIME = 3.0
         /** Opacity of the blast's colour wash over its reach (0-1). */
         const val BLAST_WASH = 0.16f
+        /** Blast rims: ticks on the human ring, uneven segments on the alien one. */
+        const val BLAST_TICKS = 8
+        const val BLAST_LUMPS = 6
         /** Edge markers are kept this fraction of the half UI unit ([MenuLayout.uiHeight]; the half-height on phones) away from the top and bottom edges. */
         const val MARKER_INSET_Y = 0.65
         /** Pick card: the special line's and hull pips' heights (fractions of the card), below two role lines. */

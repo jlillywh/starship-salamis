@@ -397,7 +397,35 @@ class RendererTest {
         for (f in doubleArrayOf(0.1, 0.3, 0.6)) {
             repeat(((f * show - done) / m.cfg.dt).toInt()) { m.step() }
             done = f * show
-            frame(g, File(app, "build/gallery/fuse_blast_${(f * 10).toInt()}.png"))
+            val bmp = frame(g, File(app, "build/gallery/fuse_blast_${(f * 10).toInt()}.png"))
+            if (f == 0.3) {
+                // The rims tell the sides apart without colour (artist Next 8): the human ring is unbroken, the
+                // alien one has gaps between its lumps. Brightest pixel across the rim band, every 5 degrees
+                for (k in 0 until m.blastCount) {
+                    val age = m.blastAge[k] / show
+                    val rw = (m.cfg.weapons.fuseBlastRadius + m.cfg.shipRadius) * (0.35 + 0.65 * (1 - (1 - age) * (1 - age)))
+                    val cx = sx(g, m.blastX[k]); val cy = sy(g, m.blastY[k])
+                    val rp = rw * scale(g)
+                    var lit = 0
+                    for (d in 0 until 72) {
+                        val ang = d * 5.0 * Math.PI / 180
+                        var best = 0
+                        var rr = rp * 0.9
+                        while (rr <= rp * 1.08) {
+                            val px = (cx + Math.cos(ang) * rr).toInt(); val py = (cy + Math.sin(ang) * rr).toInt()
+                            if (px in 0 until w && py in 0 until h) {
+                                val c = bmp.getPixel(px, py)
+                                best = maxOf(best, (android.graphics.Color.red(c) * 30 + android.graphics.Color.green(c) * 59 + android.graphics.Color.blue(c) * 11) / 100)
+                            }
+                            rr += 1.0
+                        }
+                        if (best > 110) lit++
+                    }
+                    val share = lit / 72.0
+                    if (m.blastOwner[k] == Side.HUMAN) assertTrue("human rim unbroken ($share)", share > 0.9)
+                    else assertTrue("alien rim in lumps with gaps ($share)", share in 0.4..0.85)
+                }
+            }
         }
     }
 }
