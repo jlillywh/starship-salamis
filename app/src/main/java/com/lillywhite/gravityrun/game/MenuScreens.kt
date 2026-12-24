@@ -137,7 +137,7 @@ internal fun Renderer.drawPick(c: Canvas, s: GameSession, lay: MenuLayout) {
         val pw = f.type.profile.hull * ph * 0.8f - ph * 0.2f
         if (f.alive) pips(c, f.hull, f.type.profile.hull, cx - pw / 2, r[1] + cardH * CARD_PIPS_Y, ph, colHudHuman, rightToLeft = false)
         else pips(c, 0, f.type.profile.hull, cx - pw / 2, r[1] + cardH * CARD_PIPS_Y, ph, colHudHuman, rightToLeft = false)
-        text.typeface = condensed; text.textSize = cardH * 0.052f
+        text.typeface = condensed; text.textSize = cardH * 0.056f // (as the role lines: 13 dp on a 7 inch tablet; artist, bible 1.10)
         if (foe != null) {
             strongWeak(f.type.special)?.let { (strong, weak) ->
                 fit(strong, cx, inL, inR); fit(weak, cx, inL, inR)
