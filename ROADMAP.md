@@ -50,10 +50,14 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
   `starship-salamis-0.11.0-{desktop.jar,linux-x64.tar.gz,windows-x64.zip}`; jar and Linux image smoke-run (pick ->
   playing). Leak scan: no private address or client folder names; the Windows zip's only mail-domain hits are inside
   the bundled Temurin runtime (public-suffix list, upstream licence notices).
+- **Edge markers never overlap** (64105aa): CPU marker placed first, planets nearest first, clashes left out.
+- **Player manual** (9e3ed41, 8c37d50): `docs/HOW_TO_PLAY.md`, linked from README.
+- **Reduce motion** (c7bcaf9): no screen shake when Android's "Remove animations" is on or "Reduce motion" is
+  ticked in F1 on a PC. Final run: tests 187/187 app + 26/26 desktop; packages rebuilt and smoke-run.
 - **Folder rename** (item 8): not safe while sessions run in `gravity-run`; still Next 11.
 
 ## Next
-1. Edge markers overlap each other near the same edge spot (planet and CPU markers); stack them apart.
+1. On-device check of the 0.11.0 tablet and portrait layouts (any Android tablet; phone in portrait).
 2. Title backdrop: keep the attract-mode sun outside the centred menu band (artist NICE 9).
 3. On a tablet: thumb reach in portrait, HUD readability at arm's length.
 4. Gamepad on a real pad (Linux and Windows), including hot-plug.
