@@ -79,13 +79,16 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
 10. Art leftovers: MOON FIELD's smallest rock and the lava world checked on a real phone; review of the M2
     gallery renders (FLY! pressed, sound off, human pop, defeat).
 11. Desktop window and taskbar icon from `art/store/icon_512.png` (PC build still uses the Java default).
-12. On a phone: check the launcher icon at real size and in Android 13+ themed-icon mode.
+12. On a phone: check the launcher icon at real size and in Android 13+ themed-icon mode (thinnest detail: the nose-cone cut).
 
 ## Open CEO Questions
-(Rule, CEO batch dc42da17: each open question is a single yes/no where Yes = the PM's recommendation.)
-1. Have the artist draw a dedicated line-art layer for the Android 13+ themed icon? Yes recommended.
-   Details: today the themed icon reuses the full-colour foreground, so it turns into one merged blob (see `art/previews/app_icon.png`, "themed").
-2. Keep the icon's planet without a ring (the slingshot swoosh takes its place, icon only)? Yes recommended.
+- None open. (Rule, CEO batch dc42da17: each open question is a single yes/no where Yes = the PM's recommendation.)
+
+## Decisions (CEO batch f8f29531, 2026-12-24)
+- Q1 the artist draws a dedicated line-art layer for the Android 13+ themed icon: YES. Done in v0.11.2
+  (`ic_launcher_monochrome.xml`, bible 1.12, preview `art/previews/app_icon_themed.png`; AppIconTest checks both
+  adaptive icons use it).
+- Q2 keep the icon's planet without a ring, the slingshot swoosh replaces it (icon only): YES (bible 1.12).
 
 ## Decisions (CEO batch dc42da17, 2026-12-24)
 - Q1 publish v0.11.0 (APK, Windows zip, Linux tar.gz, jar) as a pre-release and push `main`: YES. Done (v0.11.0,
@@ -99,7 +102,7 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
 - Q4 keep the rule: one yes/no per open question, Yes = the PM's recommendation: YES (standing).
 
 ## Release
-- Public repo: https://github.com/jlillywh/starship-salamis. Latest release v0.11.1 (versionCode 21): APK, Windows
+- Public repo: https://github.com/jlillywh/starship-salamis. Latest release v0.11.2 (versionCode 22): APK, Windows
   zip, Linux tar.gz and jar. Older releases: `docs/ROADMAP_ARCHIVE.md`.
 - Each milestone: bump `versionName`/`versionCode` in `app/build.gradle.kts`, build the debug APK (and from M6 the
   PC packages: `./gradlew :desktop:fatJar :desktop:linuxImage :desktop:windowsZip`), post a GitHub pre-release

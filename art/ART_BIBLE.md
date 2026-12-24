@@ -1,7 +1,9 @@
 # Starship Salamis: art bible
 
-Version 1.11 (2026-12-24) · Owner: artist · Status: draft, pending Jason's review.
-Changelog: 1.11 adds "App icon" (launcher adaptive icon, legacy mipmaps, Play Store 512 icon; CEO-approved
+Version 1.12 (2026-12-24) · Owner: artist · Status: draft, pending Jason's review.
+Changelog: 1.12 (CEO f8f29531, both approved) adds the dedicated line-art themed (monochrome) icon layer
+and records "planet without a ring, the slingshot swoosh replaces it (icon only)" as a CEO decision. No new colours.
+1.11 adds "App icon" (launcher adaptive icon, legacy mipmaps, Play Store 512 icon; CEO-approved
 original icon). No new colours. 1.10 (large-screen pass on 0.11.0 tablet, portrait and desktop renders) adds "Large screens":
 the one-unit rule, minimap / HUD clearance on narrow screens, COUNTER! ribbon anchoring, two-line role text
 in cards, marker vs hint-plate clearance, ink stroke on HUD clip text, desktop key bar fit. No new colours.
@@ -541,7 +543,7 @@ every PNG; edit the script, never the outputs by hand).
 - **Colours:** existing hex only: rocket human_hull / human_accent / human_window / human_dark with a
   1.5 u `hud_human` sticker rim; swoosh `human_shot` cyan on a 6.8 u ink band; planet planet_giant_1 base
   with one _2 and one _3 band, the shared top-left shadow (ink 35%), no ring (icon only: the swoosh takes
-  the ring's place); flame human_flame / _core (un-inked); alien alien_hull body, alien_eye white,
+  the ring's place; CEO-approved f8f29531, do not add a ring back to the icon planet); flame human_flame / _core (un-inked); alien alien_hull body, alien_eye white,
   alien_accent iris, ink pupil, 1.2 u `hud_alien` sticker rim. No gradients (minSdk 24 VectorDrawable).
 - **Line weight:** ink 2.2 u on the 108 canvas (about 1.5 px at 48 px). The alien is small, so its own
   strokes are thinner (body 1.7, eye 1.2, iris 0.7) or the ink swallows the eye white.
@@ -551,9 +553,21 @@ every PNG; edit the script, never the outputs by hand).
 - **Masks:** keep all key content inside the safe circle so circle, squircle and rounded-square masks never
   cut the rocket nose, the alien or the planet. Legacy PNGs: `ic_launcher.png` = rounded square (corner
   16%), `ic_launcher_round.png` = circle, both the central 72 dp of the composite, transparent outside.
-- **Themed icon (Android 13+):** `monochrome` = the foreground layer (CEO brief). It becomes one flat
-  silhouette (rocket + planet + swoosh merge; the alien stays a separate blob); acceptable, but a dedicated
-  line-art monochrome layer would read better (open question).
+- **Themed icon (Android 13+), 1.12, CEO-approved f8f29531:** `<monochrome>` = its own layer,
+  `drawable/ic_launcher_monochrome.xml` (source `art/src/icon/icon_monochrome.svg`), not the colour
+  foreground (which merged rocket + planet + swoosh into one blob). Rules:
+  - One colour: `#FFFFFFFF` fills only, no strokes, no gradients, no clip-paths; the launcher tints it, alpha
+    is the only signal. Holes are `fillType="evenOdd"` sub-paths.
+  - Cut-out style: four objects (swoosh, planet, rocket, alien) separated by negative space, never touching.
+    Gap >= 2.8 u after the fit (about 1.9 px at 48 px); the generator prints every pair's gap.
+  - Rocket: solid COURSER silhouette (hull + fins + nozzle), porthole cut out with a glass dot, and a cut
+    where the colour nose cone starts. No flame (it would bridge the swoosh and the rocket).
+  - Swoosh: the same arc as a filled 3.4 u ribbon, round ends, stopping 3.2 u short of the nozzle.
+  - Planet: solid disc (r 8, colour 9) cut into three bands at the colour band lines; still no ring.
+  - Alien: solid blob with the eye cut out and a solid pupil looking at the rocket.
+  - The colour icon's top fin and nozzle overlap the planet, so in this layer only the rocket is moved 5 u
+    along its heading and 2 u away from the planet, at 0.95 scale. Same composition, same fit transform;
+    content stays inside the safe circle (max r 32.5).
 - **Store icon:** `art/store/icon_512.png`, 512 x 512 32-bit PNG, full square, no rounded corners (Play
   applies its own mask) = `art/src/icon/app_icon.svg`.
 
