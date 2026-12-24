@@ -8,8 +8,6 @@
     <string name="result_lose">DEFEATED!</string>
     <string name="result_draw">DOUBLE KNOCKOUT!</string>
     <string name="result_restart">TAP TO FLY AGAIN</string>
-    <string name="button_fire">FIRE</string>
-    <string name="button_thrust">THRUST</string>
     <string name="title_game">STARSHIP SALAMIS</string>
     <string name="title_tagline">TWO FLEETS. MANY WORLDS. NO MERCY.</string>
     <string name="title_cpu_skill">CPU SKILL</string>
@@ -46,12 +44,9 @@
     <string name="weapon_desc_seeker">Homing missile that swings round planets</string>
     <string name="weapon_desc_beam">Instant short beam; burns seekers out of the sky</string>
     <string name="weapon_desc_burst">Shock ring: shoves the foe, pops blobs, flings seekers</string>
-    <string name="pick_alien_brings">THE ALIEN BRINGS</string>
-    <string name="pick_your_weapon">PICK YOUR SPECIAL</string>
     <string name="pick_strong">STRONG vs %1$s</string>
     <string name="pick_weak">WEAK vs %1$s</string>
     <string name="pick_counter">COUNTER!</string>
-    <string name="pick_lock_in">LOCK IN</string>
     <!-- M4 fleet battles: ship types (names and roles original; art bible "Fleet ship types") -->
     <string name="ship_dart">DART</string>
     <string name="ship_courser">COURSER</string>

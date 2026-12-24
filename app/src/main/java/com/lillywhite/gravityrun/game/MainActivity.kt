@@ -3,7 +3,9 @@ package com.lillywhite.gravityrun.game
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
+import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import com.lillywhite.gravityrun.R
 import android.os.Build
 import android.os.Bundle
@@ -24,6 +26,8 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Phones stay landscape; tablets turn either way (night 2026-12-23, tablet layouts)
+        requestedOrientation = orientationFor(resources.configuration.smallestScreenWidthDp)
         CrashReports.install(this)
         view = GameView(this, loadSettings(), loadArenas())
         view.onCrash = { showCrashReport(restart = true) }
@@ -156,6 +160,8 @@ class MainActivity : Activity() {
         else -> null
     }
 
+    // From API 33 back arrives through the OnBackInvokedCallback; only older systems send KEYCODE_BACK here
+    @SuppressLint("GestureBackNavigation")
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         when (keyCode) {
             // Below API 33 the back key arrives here
@@ -183,6 +189,14 @@ class MainActivity : Activity() {
         private const val KEY_LEVEL = "cpu_level"
         private const val KEY_SOUND = "sound"
         private const val KEY_REDUCE_MOTION = "reduce_motion"
+
+        /** Smallest width (dp) from which a device counts as a tablet and may play in portrait too. */
+        const val TABLET_MIN_DP = 600
+
+        /** Landscape only on phones (Jason's direction); any orientation the user allows on tablets. */
+        fun orientationFor(smallestWidthDp: Int): Int =
+            if (smallestWidthDp >= TABLET_MIN_DP) ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+            else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
 
         /** The system's accessibility "Remove animations" switch (animator scale 0) turns screen shake off too. */
         fun systemReducesMotion(cr: android.content.ContentResolver): Boolean = try {

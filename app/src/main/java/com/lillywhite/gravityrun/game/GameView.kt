@@ -1,5 +1,6 @@
 package com.lillywhite.gravityrun.game
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.os.Build
@@ -12,6 +13,7 @@ import com.lillywhite.gravityrun.core.Arena
  * The game surface: a render thread paced by the display (vsync on unlockCanvasAndPost) that runs the
  * session at a fixed 120 Hz physics step, whatever the frame rate.
  */
+@SuppressLint("ViewConstructor") // made in code only, never from a layout file
 class GameView(context: Context, settings: Settings, arenas: List<Arena>) :
     SurfaceView(context), SurfaceHolder.Callback, Runnable {
     val session = GameSession(settings, arenas = arenas)
@@ -105,6 +107,10 @@ class GameView(context: Context, settings: Settings, arenas: List<Arena>) :
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         controls.onTouch(event)
+        // Accessibility services see a lifted finger as a click
+        if (event.actionMasked == MotionEvent.ACTION_UP) performClick()
         return true
     }
+
+    override fun performClick(): Boolean = super.performClick()
 }
