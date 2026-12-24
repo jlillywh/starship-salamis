@@ -18,7 +18,7 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
 5. **M9 Release prep** (CEO-gated): store name, icon, store listing, signing, performance pass.
 
 ## Active
-- Artist pass on the large screens (tablets, portrait, PC windows); then apply its fixes.
+- Night shift 2026-12-23: fallback pool (tests, docs) until 06:30; morning report.
 
 ## Done tonight (2026-12-23, local commits, not pushed)
 - **PC build** (db2e79f): `:desktop` module compiles the game code and renderer unchanged against a Java2D
@@ -35,20 +35,36 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
   thumbs at once.
 - **M5 arena balance** (1004b4d): Ace vs Ace, 64 bouts per arena. Human fleet 0.43-0.56, first spawn
   0.44-0.63 (TIDE RACE highest), crashes at most 0.02 per bout, no timeouts. No tuning needed.
+- **Artist pass on large screens** (bible 1.10) (7b1f698, 556ab49): all 7 MUST fixes applied. Narrow screens put
+  the minimap under the player's block; edge markers slide clear of hint plates and the minimap; COUNTER! ribbon
+  inside its card and clear of the header; two role lines reserved on pick cards; outlined clip counts; desktop
+  key bar fits narrow windows and hides behind touch buttons; alien card wider on 4:3; portrait cards up to 15%
+  taller on tall phones. New text-fit checks with the real fonts in the tablet and desktop render tests (found
+  one more overflow at 800x600, fixed). Not done: NICE 9 (title backdrop sun behind the menu band), NICE 10.
+- **TIDE RACE spawns** (38224bd): the first spawn orbited the giant and won 0.60-0.63 of Ace bouts over three
+  seeds; it now orbits the small rock world opposite the lava one: 0.46-0.53. Fleet battles 0.488, every type
+  0.43-0.57.
+- **Renderer.kt split** (8bc117c): menu screens moved to `MenuScreens.kt` (Renderer 1,261 lines); renders
+  byte-identical. Tests 186/186 app + 26/26 desktop.
+- **Packages rebuilt at 8bc117c**: `review/apk/starship-salamis-0.11.0-debug.apk`, `desktop/build/dist/`
+  `starship-salamis-0.11.0-{desktop.jar,linux-x64.tar.gz,windows-x64.zip}`; jar and Linux image smoke-run (pick ->
+  playing). Leak scan: no private address or client folder names; the Windows zip's only mail-domain hits are inside
+  the bundled Temurin runtime (public-suffix list, upstream licence notices).
 - **Folder rename** (item 8): not safe while sessions run in `gravity-run`; still Next 11.
 
 ## Next
-1. Apply the artist's large-screen fixes.
-2. Text-fit test: every menu string fits its card or pill at every screen size (measured with the real fonts).
+1. Edge markers overlap each other near the same edge spot (planet and CPU markers); stack them apart.
+2. Title backdrop: keep the attract-mode sun outside the centred menu band (artist NICE 9).
 3. On a tablet: thumb reach in portrait, HUD readability at arm's length.
 4. Gamepad on a real pad (Linux and Windows), including hot-plug.
-5. TIDE RACE: the first spawn wins 0.63 of Ace bouts; re-measure with more bouts and nudge the spawns if it holds.
+5. Leak scan for the Windows zip: grep the private address itself (the JRE carries third-party mail-domain text).
 6. Publish v0.11.0: APK + Windows zip + Linux tar.gz + jar, built in `review/apk` and `desktop/build/dist`.
 7. On a phone: ship size and speed-zoom feel, camera lead/lag, hint plates under thumbs, minimap
    transparency over planets, CPU marker over the sun, moon speeds; then retune ship types and CPU levels.
 8. Artist: side-specific blast shape (alien lumpy segments, human clean ring with ticks), so the sides read
    apart in greyscale.
-9. Split `Renderer.kt` (over 1,500 lines) into HUD, world and menu painters, all tests green.
+9. Speed up BalanceTest (61 s + 34 s of the 180 s suite): run the whole-battle sweep on fewer, longer threads or
+   cache bout results per pairing.
 10. Desktop: run the Windows zip on a real Windows PC (gamepad, full screen, settings folder).
 11. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call; breaks open
     sessions).
