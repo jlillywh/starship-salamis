@@ -54,6 +54,13 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
 - **Player manual** (9e3ed41, 8c37d50): `docs/HOW_TO_PLAY.md`, linked from README.
 - **Reduce motion** (c7bcaf9): no screen shake when Android's "Remove animations" is on or "Reduce motion" is
   ticked in F1 on a PC. Final run: tests 187/187 app + 26/26 desktop; packages rebuilt and smoke-run.
+- **Second half of the night** (all local, final run 190/190 app + 30/30 desktop, packages rebuilt at the end):
+  result screens checked at tablet and portrait sizes, fleet row fits narrow phones (87dae31); **tablets may
+  turn to portrait** (smallest width 600 dp+), phones stay landscape; the manifest had locked every device to
+  landscape (64c0108); Android lint 46 -> 4 issues (same commit); desktop coverage with JaCoCo: mouse on buttons
+  and menus, sound without an audio device, Linux pad reader incl. unplug (ccad291); title duel restart and
+  pause-panel sound tests (f2ea5a4); STRONG/WEAK card text 13 dp on 7 inch (4a013cf); side-specific blast rims,
+  pixel- and mutation-tested (bb09cd5).
 - **Folder rename** (item 8): not safe while sessions run in `gravity-run`; still Next 11.
 
 ## Next
@@ -65,8 +72,7 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
 6. Publish v0.11.0: APK + Windows zip + Linux tar.gz + jar, built in `review/apk` and `desktop/build/dist`.
 7. On a phone: ship size and speed-zoom feel, camera lead/lag, hint plates under thumbs, minimap
    transparency over planets, CPU marker over the sun, moon speeds; then retune ship types and CPU levels.
-8. Artist: side-specific blast shape (alien lumpy segments, human clean ring with ticks), so the sides read
-   apart in greyscale.
+8. Artist: review the side-specific blast rims built tonight (bible note "pending artist review").
 9. Speed up BalanceTest (61 s + 34 s of the 180 s suite): run the whole-battle sweep on fewer, longer threads or
    cache bout results per pairing.
 10. Desktop: run the Windows zip on a real Windows PC (gamepad, full screen, settings folder).
@@ -79,6 +85,10 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
 - Publish v0.11.0 (APK + Windows zip + Linux tar.gz + jar) as a GitHub pre-release and push `main`? Yes is my
   recommendation. Details: night rules forbid pushes, so everything is built and committed locally; leak scan of
   the APK and jar found no private email or client folder names.
+- Have the artist draw an original app icon (launcher and store) now, so M9 release prep isn't waiting on it? Yes is
+  my recommendation. Details: lint flags the missing icon; the app shows Android's default.
+- Raise the Android target to API 35 (free SDK download, no code change expected, a short retest)? Yes is my
+  recommendation. Details: lint flags the old target; the Play Store will ask for it before any listing.
 - (Rule: each open question is a single yes/no where Yes = the PM's recommendation.)
 
 ## Release

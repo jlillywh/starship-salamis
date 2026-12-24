@@ -457,7 +457,9 @@ Density in the gallery renders is ~3.0 px/dp. Fractions are of screen height (H)
   (human_shot, alpha ~90). The CPU's shell shows no ring.
 - Spark and blast follow the weapon colour rule (no orange in weapon effects): human spark cream/tagline
   blinking with human_shot, human blast flash cream; alien spark alien_shot_core blinking with alien_shot,
-  alien flash pale acid. Blast (as built, v0.10.0) = a faint wash of the owner's shot colour over the reach
+  alien flash pale acid. Blast rim shape by side (PM, night 2026-12-23, pending artist review): human = clean
+  ink-edged ring with eight short outward ticks; alien = six uneven segments (radii alternating 1.04/0.95,
+  16 degree gaps), so the sides read apart in greyscale. Blast (as built, v0.10.0) = a faint wash of the owner's shot colour over the reach
   (alpha 0.16), a small hot core (explosion_human_1 / alien_shot, 42% of the reach) shrinking fast, and an
   ink-edged ring in the owner's shot colour (a half-opaque flash over the whole reach read as a muddy
   planet on navy, so it was dropped); the ring
