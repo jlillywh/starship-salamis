@@ -203,6 +203,8 @@ class Renderer(private val context: Context) {
     private val colMapPlanet = IntArray(PlanetLook.values().size)
 
     private var scale = 1f
+    /** The HUD and view size unit for this frame ([MenuLayout.uiHeight]). */
+    private var ui = 1f
 
     init {
         star(burst, 10, 1f, 0.5f)
@@ -247,7 +249,8 @@ class Renderer(private val context: Context) {
         val cam = s.camera
         // Speed zoom: the screen spans viewHeight x camera zoom world units top to bottom; wider phones
         // simply see more to the sides
-        scale = (height / (cfg.viewHeight * cam.zoom)).toFloat()
+        ui = MenuLayout.uiHeight(width, height, density)
+        scale = (ui / (cfg.viewHeight * cam.zoom)).toFloat()
         val halfW = width / 2.0 / scale
         val halfH = height / 2.0 / scale
         canvas.drawColor(spaceBg)
@@ -346,7 +349,7 @@ class Renderer(private val context: Context) {
         val insetX = dp(34f).toDouble()
         // Markers stay in the band between the HUD/minimap at the top and the flight buttons at the bottom;
         // with no on-screen buttons (desktop keyboard / pad play) they only need to clear the HUD
-        val insetY = hh * (if (t == null) MARKER_INSET_Y_FREE else MARKER_INSET_Y)
+        val insetY = ui / 2.0 * (if (t == null) MARKER_INSET_Y_FREE else MARKER_INSET_Y) // (UI units: HUD and buttons)
         for (i in m.arena.planets.indices) {
             val p = m.arena.planets[i]
             val dx = cam.offsetX(m.physics.planetX(i))
@@ -841,8 +844,8 @@ class Renderer(private val context: Context) {
     }
 
     private fun drawHud(c: Canvas, m: Match, width: Int) {
-        val h = 0.042f * c.height
-        val pad = c.height * MenuLayout.HUD_PAD
+        val h = 0.042f * ui
+        val pad = ui * MenuLayout.HUD_PAD
         text.typeface = condensed; text.textSkewX = 0f
         text.textSize = h
         text.textAlign = Paint.Align.LEFT
@@ -886,7 +889,7 @@ class Renderer(private val context: Context) {
      * clip as left and is the only one that can fly; the ship whose special beats the alien's gets COUNTER!.
      */
     private fun drawPick(c: Canvas, s: GameSession, lay: MenuLayout) {
-        val h = lay.height.toFloat()
+        val h = lay.frameH
         val w = lay.width.toFloat()
         val b = s.battle
         val foe = b.alienShip
@@ -1315,6 +1318,8 @@ class Renderer(private val context: Context) {
     private fun drawResult(c: Canvas, s: GameSession, width: Int, height: Int) {
         val m = s.match
         val b = s.battle
+        val fh = minOf(height.toFloat(), width * MenuLayout.FRAME_ASPECT) // the menus' centred band (portrait)
+        val top = (height - fh) / 2
         fill.color = colScrim
         c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
         val over = b.bout > 0 && b.outcome != Outcome.PLAYING
@@ -1326,14 +1331,14 @@ class Renderer(private val context: Context) {
             Outcome.ALIEN_WINS -> { headline = if (over) matchLose else if (b.bout > 0) boutLost else resultLose; color = colLose }
             else -> { headline = if (over) matchDraw else if (b.bout > 0) boutDraw else resultDraw; color = colHudText }
         }
-        titleText(c, headline, width / 2f, height * 0.45f, height * (if (over) 0.13f else 0.15f), color)
+        titleText(c, headline, width / 2f, top + fh * 0.45f, fh * (if (over) 0.13f else 0.15f), color)
         text.typeface = condensed; text.textSkewX = 0f; text.textAlign = Paint.Align.CENTER
         if (b.bout > 0) {
             // Both fleets at a glance: human ships nose right left of centre, alien ships facing them; lost ships
             // dim with a red slash (bible 1.8)
             val box = dp(40f)
             val gap = dp(8f)
-            val ry = height * 0.545f
+            val ry = top + fh * 0.545f
             for ((side, fleet) in listOf(Side.HUMAN to b.human, Side.ALIEN to b.alien)) {
                 for ((i, f) in fleet.ships.withIndex()) {
                     val k = if (side == Side.HUMAN) fleet.ships.size - 1 - i else i
@@ -1349,13 +1354,13 @@ class Renderer(private val context: Context) {
                     }
                 }
             }
-            text.textSize = height * 0.045f
+            text.textSize = fh * 0.045f
             text.color = colTagline
-            c.drawText(context.getString(R.string.bout_fleets, b.human.remaining().size, b.alien.remaining().size), width / 2f, height * 0.635f, text)
+            c.drawText(context.getString(R.string.bout_fleets, b.human.remaining().size, b.alien.remaining().size), width / 2f, top + fh * 0.635f, text)
         }
-        text.textSize = height * 0.055f
+        text.textSize = fh * 0.055f
         text.color = colHudText
-        c.drawText(if (b.bout > 0 && !over) boutNext else resultRestart, width / 2f, height * (if (b.bout > 0) 0.72f else 0.66f), text)
+        c.drawText(if (b.bout > 0 && !over) boutNext else resultRestart, width / 2f, top + fh * (if (b.bout > 0) 0.72f else 0.66f), text)
     }
 
     /** Pulp title lettering: ink offset shadow, ink outline, then the fill (bible "Screens"). */
@@ -1454,7 +1459,7 @@ class Renderer(private val context: Context) {
     }
 
     private fun drawTitle(c: Canvas, s: GameSession, lay: MenuLayout) {
-        val h = lay.height.toFloat()
+        val h = lay.frameH
         val w = lay.width.toFloat()
         titleText(c, titleGame, w / 2, lay.titleY, h * 0.11f, colTitle)
         label(c, titleTagline, w / 2, lay.taglineY, h * 0.04f, colTagline)
@@ -1501,7 +1506,7 @@ class Renderer(private val context: Context) {
         rect.inset(dp(4f), dp(4f))
         stroke.color = colTagline
         c.drawRoundRect(rect, corner, corner, stroke)
-        titleText(c, pauseHeader, (p[0] + p[2]) / 2, lay.panelHeaderY, lay.height * 0.08f, colTitle)
+        titleText(c, pauseHeader, (p[0] + p[2]) / 2, lay.panelHeaderY, lay.frameH * 0.08f, colTitle)
         pill(c, lay.resume, pauseResume, selected = true, big = false)
         pill(c, lay.quit, pauseQuit, selected = false, big = false)
         soundToggle(c, lay.panelSoundX, lay.panelSoundY, lay.soundR, s.settings.sound)
@@ -1534,7 +1539,7 @@ class Renderer(private val context: Context) {
         const val FIRE_HINT_TIME = 3.0
         /** Opacity of the blast's colour wash over its reach (0-1). */
         const val BLAST_WASH = 0.16f
-        /** Edge markers are kept this fraction of the half-height away from the top and bottom edges. */
+        /** Edge markers are kept this fraction of the half UI unit ([MenuLayout.uiHeight]; the half-height on phones) away from the top and bottom edges. */
         const val MARKER_INSET_Y = 0.65
         /** The same without on-screen buttons: just below the HUD (HUD_BOTTOM 0.2 H = 0.4 of the half height). */
         const val MARKER_INSET_Y_FREE = 0.48

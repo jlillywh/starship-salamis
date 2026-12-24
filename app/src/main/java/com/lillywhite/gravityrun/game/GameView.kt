@@ -39,7 +39,7 @@ class GameView(context: Context, settings: Settings, arenas: List<Arena>) :
 
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
         w = width; h = height
-        controls.layout(width, height)
+        controls.layout(width, height, resources.displayMetrics.density)
         session.layout = MenuLayout(width, height, resources.displayMetrics.density)
     }
 

@@ -277,6 +277,19 @@ The AI is a pure function `decide(world, me, foe) -> (turn, thrust, fire)`, unit
   3 hits a minute (23% hit rate; targets: at most 25 shots, 4 hits, 25%), Pilot about 13 shots and 8 hits, Ace
   about 65 shots and 64 hits. A defensive JOLT/SHRIEK RING at an incoming shot is a reflex (no reaction delay).
 
+## Screens: phones, tablets and PCs (night 2026-12-23)
+- One size unit for the HUD, flight buttons and game view: the screen's short side (the height on landscape
+  phones, so phones are unchanged), capped at 500 dp on big tablets (`MenuLayout.uiHeight`, `UI_MAX_DP`).
+  Ships, buttons and HUD text stay thumb-sized on a 12 inch tablet instead of growing with the screen, and
+  the player sees more of the world around them.
+- Flight buttons: radius 0.105 units, and in portrait never more than width / 11.5 so the bottom row fits.
+- Menus (title, pick, pause, results) sit in a centred band at most as tall as the screen is wide
+  (`FRAME_ASPECT`); in portrait the pick screen lays the four cards in a 2 x 2 grid shaped like landscape cards.
+- Every menu tap target reaches at least 48 dp, even where the drawn pill is shorter (phone skill pills).
+- PC: the same code in a resizable window (see README "PC"); keyboard, mouse and gamepad.
+- Checked by `ScreenSizesLayoutTest` (12 screen sizes from phones to 12 inch tablets and desktop windows)
+  and `TabletRenderTest` (renders at 7 and 10 inch in both orientations and phone portrait).
+
 ## Win condition
 A bout: reduce the foe's hull to 0 or let it crash into a planet (both lost in the same step = both ships
 lost). The match: destroy the other side's whole fleet.

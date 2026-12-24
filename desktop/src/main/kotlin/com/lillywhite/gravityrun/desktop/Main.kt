@@ -179,7 +179,7 @@ class DesktopGame(private val ds: DesktopSettings) {
         if (w != lastW || h != lastH || renderer == null) {
             lastW = w; lastH = h
             val d = densityFor(w, h)
-            controls.layout(w, h)
+            controls.layout(w, h, d)
             session.layout = MenuLayout(w, h, d)
             renderer = Renderer(Context(d))
         }

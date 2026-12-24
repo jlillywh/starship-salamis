@@ -29,11 +29,14 @@ class TouchControls {
     /** Records a tap at (x, y) (touch, or a key press with no position). */
     fun tap(x: Float, y: Float) { tapX = x; tapY = y; tapped = true }
 
-    fun layout(width: Int, height: Int) {
-        val r = height * 0.105f
+    /** Lays the buttons out; sizes follow [MenuLayout.uiHeight] (thumb-sized on tablets and in portrait). */
+    fun layout(width: Int, height: Int, density: Float = 0f) {
+        val u = MenuLayout.uiHeight(width, height, density)
+        // (in portrait the four bottom buttons must fit across the width: about 11 radii with gaps and edges)
+        val r = minOf(u * 0.105f, width / MAX_ACROSS)
         val m = r * 0.35f
         // The FIRE energy ring (1.17 r) keeps about 12 dp clear of the screen edges (artist HUD pass, bible 1.8)
-        val edge = height * EDGE_CLEAR
+        val edge = u * EDGE_CLEAR
         val y = height - r - m - edge
         radius = r
         cx[Button.LEFT.ordinal] = m + r; cy[Button.LEFT.ordinal] = y
@@ -52,6 +55,8 @@ class TouchControls {
         const val SPECIAL_RISE = 2.55f
         /** Extra gap between the right-hand buttons' rings and the screen edges, as a fraction of height (~12 dp). */
         const val EDGE_CLEAR = 0.033f
+        /** The bottom row (four buttons, gaps, edges) fits in this many button radii across the screen. */
+        const val MAX_ACROSS = 11.5f
     }
 
     /**
