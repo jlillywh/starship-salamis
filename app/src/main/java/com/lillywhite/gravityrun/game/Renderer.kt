@@ -40,95 +40,95 @@ import kotlin.math.sqrt
  * shows), edge markers for the CPU ship and nearby planets, the minimap, HUD, touch buttons, the result
  * overlay, the title screen and the pause panel. Paints and paths are made once; nothing is allocated per frame.
  */
-class Renderer(private val context: Context) {
-    private fun col(id: Int) = context.getColor(id)
-    private fun str(id: Int) = context.getString(id)
-    private val density = context.resources.displayMetrics.density
-    private fun dp(v: Float) = v * density
+class Renderer(internal val context: Context) {
+    internal fun col(id: Int) = context.getColor(id)
+    internal fun str(id: Int) = context.getString(id)
+    internal val density = context.resources.displayMetrics.density
+    internal fun dp(v: Float) = v * density
 
-    private val ink = col(R.color.ink)
-    private val spaceBg = col(R.color.space_bg)
-    private val shipHuman: Drawable = context.getDrawable(R.drawable.ship_human)!!.mutate()
-    private val shipAlien: Drawable = context.getDrawable(R.drawable.ship_alien)!!.mutate()
+    internal val ink = col(R.color.ink)
+    internal val spaceBg = col(R.color.space_bg)
+    internal val shipHuman: Drawable = context.getDrawable(R.drawable.ship_human)!!.mutate()
+    internal val shipAlien: Drawable = context.getDrawable(R.drawable.ship_alien)!!.mutate()
     /** Fleet ship types: art `ship_<side>_<id>`, name `ship_<id>`, role `role_<id>` (falls back to the side's ship). */
-    private val cfg0 = Config()
-    private fun res(type: String, name: String) = context.resources.getIdentifier(name, type, context.packageName)
-    private fun typeArt(t: ShipType): Drawable {
+    internal val cfg0 = Config()
+    internal fun res(type: String, name: String) = context.resources.getIdentifier(name, type, context.packageName)
+    internal fun typeArt(t: ShipType): Drawable {
         val id = res("drawable", "ship_" + t.side.name.lowercase() + "_" + t.id)
         return if (id != 0) context.getDrawable(id)!!.mutate() else (if (t.side == Side.HUMAN) context.getDrawable(R.drawable.ship_human) else context.getDrawable(R.drawable.ship_alien))!!.mutate()
     }
-    private fun typeStr(prefix: String, t: ShipType): String = res("string", prefix + t.id).let { if (it != 0) str(it) else t.id.uppercase() }
-    private val allTypes = cfg0.humanFleet + cfg0.alienFleet
-    private val artOf = HashMap<String, Drawable>().apply { for (t in allTypes) put(t.side.name + t.id, typeArt(t)) }
+    internal fun typeStr(prefix: String, t: ShipType): String = res("string", prefix + t.id).let { if (it != 0) str(it) else t.id.uppercase() }
+    internal val allTypes = cfg0.humanFleet + cfg0.alienFleet
+    internal val artOf = HashMap<String, Drawable>().apply { for (t in allTypes) put(t.side.name + t.id, typeArt(t)) }
     /** A second copy of each ship's art for the menus (the world copy's alpha blinks on hits). */
-    private val menuArtOf = HashMap<String, Drawable>().apply { for (t in allTypes) put(t.side.name + t.id, typeArt(t)) }
-    private val nameOf = HashMap<String, String>().apply { for (t in allTypes) put(t.side.name + t.id, typeStr("ship_", t)) }
-    private val roleOf = HashMap<String, String>().apply { for (t in allTypes) put(t.side.name + t.id, typeStr("role_", t)) }
-    private fun shipArt(s: Ship): Drawable = s.type?.let { artOf[it.side.name + it.id] } ?: if (s.side == Side.HUMAN) shipHuman else shipAlien
-    private fun shipName(t: ShipType?, side: Side): String = t?.let { nameOf[it.side.name + it.id] } ?: if (side == Side.HUMAN) hudHuman else hudAlien
+    internal val menuArtOf = HashMap<String, Drawable>().apply { for (t in allTypes) put(t.side.name + t.id, typeArt(t)) }
+    internal val nameOf = HashMap<String, String>().apply { for (t in allTypes) put(t.side.name + t.id, typeStr("ship_", t)) }
+    internal val roleOf = HashMap<String, String>().apply { for (t in allTypes) put(t.side.name + t.id, typeStr("role_", t)) }
+    internal fun shipArt(s: Ship): Drawable = s.type?.let { artOf[it.side.name + it.id] } ?: if (s.side == Side.HUMAN) shipHuman else shipAlien
+    internal fun shipName(t: ShipType?, side: Side): String = t?.let { nameOf[it.side.name + it.id] } ?: if (side == Side.HUMAN) hudHuman else hudAlien
 
-    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    internal val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    internal val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
     }
-    private val starPaint = Paint().apply { strokeCap = Paint.Cap.ROUND }
-    private val condensed = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+    internal val starPaint = Paint().apply { strokeCap = Paint.Cap.ROUND }
+    internal val condensed = Typeface.create("sans-serif-condensed", Typeface.BOLD)
     /** Display lettering: the bundled OFL "Bangers" (licence in assets/fonts/OFL-Bangers.txt; CEO OK 2026-12-22). */
-    private val black: Typeface = try {
+    internal val black: Typeface = try {
         Typeface.createFromAsset(context.assets, "fonts/Bangers-Regular.ttf")
     } catch (e: RuntimeException) {
         Typeface.create("sans-serif-black", Typeface.NORMAL)
     }
-    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = condensed; letterSpacing = 0.05f }
+    internal val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = condensed; letterSpacing = 0.05f }
 
-    private val hudHuman = str(R.string.hud_human)
-    private val hudAlien = str(R.string.hud_alien)
-    private val hudRecharging = str(R.string.hud_recharging)
-    private val fireHint = str(R.string.hud_fire_hint)
-    private val fuseHint = str(R.string.hud_fuse_hint)
-    private val specialHint = str(R.string.hud_special_hint)
-    private val colSpecial = col(R.color.special_ammo)
+    internal val hudHuman = str(R.string.hud_human)
+    internal val hudAlien = str(R.string.hud_alien)
+    internal val hudRecharging = str(R.string.hud_recharging)
+    internal val fireHint = str(R.string.hud_fire_hint)
+    internal val fuseHint = str(R.string.hud_fuse_hint)
+    internal val specialHint = str(R.string.hud_special_hint)
+    internal val colSpecial = col(R.color.special_ammo)
 
     // M3 weapons: icons, names, descriptions and pick-screen labels, indexed by WeaponKind.PICKABLE order
-    private val pickable = WeaponKind.PICKABLE
-    private fun icon(id: Int): Drawable = context.getDrawable(id)!!.mutate()
-    private val iconHuman = arrayOf(icon(R.drawable.weapon_human_glue), icon(R.drawable.weapon_human_seeker), icon(R.drawable.weapon_human_beam), icon(R.drawable.weapon_human_burst))
-    private val iconAlien = arrayOf(icon(R.drawable.weapon_alien_glue), icon(R.drawable.weapon_alien_seeker), icon(R.drawable.weapon_alien_beam), icon(R.drawable.weapon_alien_burst))
-    private val nameHuman = arrayOf(str(R.string.weapon_human_glue), str(R.string.weapon_human_seeker), str(R.string.weapon_human_beam), str(R.string.weapon_human_burst))
-    private val nameAlien = arrayOf(str(R.string.weapon_alien_glue), str(R.string.weapon_alien_seeker), str(R.string.weapon_alien_beam), str(R.string.weapon_alien_burst))
-    private val weaponDesc = arrayOf(str(R.string.weapon_desc_glue), str(R.string.weapon_desc_seeker), str(R.string.weapon_desc_beam), str(R.string.weapon_desc_burst))
+    internal val pickable = WeaponKind.PICKABLE
+    internal fun icon(id: Int): Drawable = context.getDrawable(id)!!.mutate()
+    internal val iconHuman = arrayOf(icon(R.drawable.weapon_human_glue), icon(R.drawable.weapon_human_seeker), icon(R.drawable.weapon_human_beam), icon(R.drawable.weapon_human_burst))
+    internal val iconAlien = arrayOf(icon(R.drawable.weapon_alien_glue), icon(R.drawable.weapon_alien_seeker), icon(R.drawable.weapon_alien_beam), icon(R.drawable.weapon_alien_burst))
+    internal val nameHuman = arrayOf(str(R.string.weapon_human_glue), str(R.string.weapon_human_seeker), str(R.string.weapon_human_beam), str(R.string.weapon_human_burst))
+    internal val nameAlien = arrayOf(str(R.string.weapon_alien_glue), str(R.string.weapon_alien_seeker), str(R.string.weapon_alien_beam), str(R.string.weapon_alien_burst))
+    internal val weaponDesc = arrayOf(str(R.string.weapon_desc_glue), str(R.string.weapon_desc_seeker), str(R.string.weapon_desc_beam), str(R.string.weapon_desc_burst))
         .mapIndexed { i, d -> d + " " + str(R.string.pick_ammo).format(Config().ammoOf(WeaponKind.PICKABLE[i])) }
         .toTypedArray()
-    private val hudEmpty = str(R.string.hud_empty)
-    private val pickYourShip = str(R.string.pick_your_ship)
-    private val pickLost = str(R.string.pick_lost)
-    private val pickLaunch = str(R.string.pick_launch)
-    private val pickCounter = str(R.string.pick_counter)
+    internal val hudEmpty = str(R.string.hud_empty)
+    internal val pickYourShip = str(R.string.pick_your_ship)
+    internal val pickLost = str(R.string.pick_lost)
+    internal val pickLaunch = str(R.string.pick_launch)
+    internal val pickCounter = str(R.string.pick_counter)
     /** Word-wrapped descriptions, cached per text and width (built on first draw, not per frame). */
-    private val wrapped = HashMap<String, List<String>>()
-    private val resultWin = str(R.string.result_win)
-    private val resultLose = str(R.string.result_lose)
-    private val resultDraw = str(R.string.result_draw)
-    private val resultRestart = str(R.string.result_restart)
-    private val boutWon = str(R.string.bout_won)
-    private val boutLost = str(R.string.bout_lost)
-    private val boutDraw = str(R.string.bout_draw)
-    private val boutNext = str(R.string.bout_next)
-    private val matchWin = str(R.string.match_win)
-    private val matchLose = str(R.string.match_lose)
-    private val matchDraw = str(R.string.match_draw)
-    private val titleGame = str(R.string.title_game)
-    private val titleTagline = str(R.string.title_tagline)
-    private val titleSkill = str(R.string.title_cpu_skill)
-    private val levelNames = arrayOf(str(R.string.level_cadet), str(R.string.level_pilot), str(R.string.level_ace))
-    private val buttonFly = str(R.string.button_fly)
-    private val pauseHeader = str(R.string.pause_header)
-    private val pauseResume = str(R.string.pause_resume)
-    private val pauseQuit = str(R.string.pause_quit)
+    internal val wrapped = HashMap<String, List<String>>()
+    internal val resultWin = str(R.string.result_win)
+    internal val resultLose = str(R.string.result_lose)
+    internal val resultDraw = str(R.string.result_draw)
+    internal val resultRestart = str(R.string.result_restart)
+    internal val boutWon = str(R.string.bout_won)
+    internal val boutLost = str(R.string.bout_lost)
+    internal val boutDraw = str(R.string.bout_draw)
+    internal val boutNext = str(R.string.bout_next)
+    internal val matchWin = str(R.string.match_win)
+    internal val matchLose = str(R.string.match_lose)
+    internal val matchDraw = str(R.string.match_draw)
+    internal val titleGame = str(R.string.title_game)
+    internal val titleTagline = str(R.string.title_tagline)
+    internal val titleSkill = str(R.string.title_cpu_skill)
+    internal val levelNames = arrayOf(str(R.string.level_cadet), str(R.string.level_pilot), str(R.string.level_ace))
+    internal val buttonFly = str(R.string.button_fly)
+    internal val pauseHeader = str(R.string.pause_header)
+    internal val pauseResume = str(R.string.pause_resume)
+    internal val pauseQuit = str(R.string.pause_quit)
 
-    private val colStarfield = col(R.color.starfield)
-    private val colStarfieldBright = col(R.color.starfield_bright)
-    private val planetColors = PlanetColors(
+    internal val colStarfield = col(R.color.starfield)
+    internal val colStarfieldBright = col(R.color.starfield_bright)
+    internal val planetColors = PlanetColors(
         ink = col(R.color.ink),
         sun = intArrayOf(col(R.color.star_core), col(R.color.star_mid), col(R.color.star_glow), col(R.color.star_glow_outer), col(R.color.star_kill_ring)),
         giant = intArrayOf(col(R.color.planet_giant_1), col(R.color.planet_giant_2), col(R.color.planet_giant_3), col(R.color.planet_giant_ring)),
@@ -138,90 +138,90 @@ class Renderer(private val context: Context) {
         gravityRing = col(R.color.gravity_ring),
     )
     /** Planet drawing for the current arena, rebuilt only when the arena changes. */
-    private var planetArt: PlanetArt? = null
-    private var arenaLabel = ""
-    private var arenaLabelFor: Any? = null
-    private val colHumanShot = col(R.color.human_shot)
-    private val colAlienShot = col(R.color.alien_shot)
-    private val colAlienShotCore = col(R.color.alien_shot_core)
-    private val colHumanHull = col(R.color.human_hull)
-    private val colHumanAccent = col(R.color.human_accent)
-    private val colHudText = col(R.color.hud_text)
-    private val colHudHuman = col(R.color.hud_human)
-    private val colHudAlien = col(R.color.hud_alien)
-    private val colHullEmpty = col(R.color.hud_hull_empty)
-    private val colButton = col(R.color.button_fill)
-    private val colButtonPressed = col(R.color.button_fill_pressed)
-    private val colButtonInk = col(R.color.button_ink)
-    private val colScrim = col(R.color.overlay_scrim)
-    private val colWin = col(R.color.win_text)
-    private val colLose = col(R.color.lose_text)
-    private val colFlame = intArrayOf(col(R.color.human_flame), col(R.color.alien_flame))
-    private val colFlameCore = intArrayOf(col(R.color.human_flame_core), col(R.color.alien_flame_core))
-    private val colBoomH = intArrayOf(col(R.color.explosion_human_1), col(R.color.explosion_human_2), col(R.color.explosion_human_3))
-    private val colBoomA = intArrayOf(col(R.color.explosion_alien_1), col(R.color.explosion_alien_2), col(R.color.explosion_alien_3))
-    private val colSpark = col(R.color.spark)
-    private val colFizz = col(R.color.star_fizz)
-    private val colGlue = intArrayOf(col(R.color.glue_human_1), col(R.color.glue_human_2), col(R.color.glue_alien_1), col(R.color.glue_alien_2))
-    private val colSeekerBody = intArrayOf(col(R.color.seeker_human_body), col(R.color.seeker_alien_body))
-    private val colSeekerGlow = intArrayOf(col(R.color.seeker_human_glow), col(R.color.seeker_alien_glow))
-    private val colBeamCore = intArrayOf(col(R.color.beam_human_core), col(R.color.beam_alien_core))
-    private val colBeamGlow = intArrayOf(col(R.color.beam_human_glow), col(R.color.beam_alien_glow))
-    private val colBurst = intArrayOf(col(R.color.burst_human), col(R.color.burst_alien))
-    private val colGum = col(R.color.gum_overlay)
-    private val colCounter = col(R.color.counter_badge)
-    private val colOverheat = col(R.color.energy_overheat)
-    private val colOverheatDim = col(R.color.energy_overheat_dim)
-    private val colTitle = col(R.color.title_text)
-    private val colTitleShadow = col(R.color.title_shadow)
-    private val colTagline = col(R.color.tagline_text)
-    private val colPanel = col(R.color.menu_panel)
-    private val colMenuButton = col(R.color.menu_button)
-    private val colMenuSelected = col(R.color.menu_button_selected)
-    private val colMenuText = col(R.color.menu_button_text)
-    private val colMenuTextSelected = col(R.color.menu_button_text_selected)
-    private val colPauseIcon = col(R.color.pause_icon)
+    internal var planetArt: PlanetArt? = null
+    internal var arenaLabel = ""
+    internal var arenaLabelFor: Any? = null
+    internal val colHumanShot = col(R.color.human_shot)
+    internal val colAlienShot = col(R.color.alien_shot)
+    internal val colAlienShotCore = col(R.color.alien_shot_core)
+    internal val colHumanHull = col(R.color.human_hull)
+    internal val colHumanAccent = col(R.color.human_accent)
+    internal val colHudText = col(R.color.hud_text)
+    internal val colHudHuman = col(R.color.hud_human)
+    internal val colHudAlien = col(R.color.hud_alien)
+    internal val colHullEmpty = col(R.color.hud_hull_empty)
+    internal val colButton = col(R.color.button_fill)
+    internal val colButtonPressed = col(R.color.button_fill_pressed)
+    internal val colButtonInk = col(R.color.button_ink)
+    internal val colScrim = col(R.color.overlay_scrim)
+    internal val colWin = col(R.color.win_text)
+    internal val colLose = col(R.color.lose_text)
+    internal val colFlame = intArrayOf(col(R.color.human_flame), col(R.color.alien_flame))
+    internal val colFlameCore = intArrayOf(col(R.color.human_flame_core), col(R.color.alien_flame_core))
+    internal val colBoomH = intArrayOf(col(R.color.explosion_human_1), col(R.color.explosion_human_2), col(R.color.explosion_human_3))
+    internal val colBoomA = intArrayOf(col(R.color.explosion_alien_1), col(R.color.explosion_alien_2), col(R.color.explosion_alien_3))
+    internal val colSpark = col(R.color.spark)
+    internal val colFizz = col(R.color.star_fizz)
+    internal val colGlue = intArrayOf(col(R.color.glue_human_1), col(R.color.glue_human_2), col(R.color.glue_alien_1), col(R.color.glue_alien_2))
+    internal val colSeekerBody = intArrayOf(col(R.color.seeker_human_body), col(R.color.seeker_alien_body))
+    internal val colSeekerGlow = intArrayOf(col(R.color.seeker_human_glow), col(R.color.seeker_alien_glow))
+    internal val colBeamCore = intArrayOf(col(R.color.beam_human_core), col(R.color.beam_alien_core))
+    internal val colBeamGlow = intArrayOf(col(R.color.beam_human_glow), col(R.color.beam_alien_glow))
+    internal val colBurst = intArrayOf(col(R.color.burst_human), col(R.color.burst_alien))
+    internal val colGum = col(R.color.gum_overlay)
+    internal val colCounter = col(R.color.counter_badge)
+    internal val colOverheat = col(R.color.energy_overheat)
+    internal val colOverheatDim = col(R.color.energy_overheat_dim)
+    internal val colTitle = col(R.color.title_text)
+    internal val colTitleShadow = col(R.color.title_shadow)
+    internal val colTagline = col(R.color.tagline_text)
+    internal val colPanel = col(R.color.menu_panel)
+    internal val colMenuButton = col(R.color.menu_button)
+    internal val colMenuSelected = col(R.color.menu_button_selected)
+    internal val colMenuText = col(R.color.menu_button_text)
+    internal val colMenuTextSelected = col(R.color.menu_button_text_selected)
+    internal val colPauseIcon = col(R.color.pause_icon)
 
-    private val flame = Path()
+    internal val flame = Path()
     /** Scratch path for per-frame weapon shapes (alien wobble edges). */
-    private val fx = Path()
-    private val burst = Path()
-    private val popHuman = Path()
-    private val popAlien = Path()
-    private val arrowHead = Path()
-    private val arc = RectF()
-    private val rect = RectF()
-    private val copies = DoubleArray(8)
-    private val marker = DoubleArray(3)
+    internal val fx = Path()
+    internal val burst = Path()
+    internal val popHuman = Path()
+    internal val popAlien = Path()
+    internal val arrowHead = Path()
+    internal val arc = RectF()
+    internal val rect = RectF()
+    internal val copies = DoubleArray(8)
+    internal val marker = DoubleArray(3)
 
     // Parallax starfield: three seeded layers, each a tile of STAR_TILE_W x STAR_TILE_H view units repeated
     // across the screen and scrolled at a fraction of the camera's motion (far layers move least)
-    private val starLayers: Array<FloatArray>
+    internal val starLayers: Array<FloatArray>
 
     /** Distance labels "0.1k".."9.9k" (world units / 1000), made once so markers don't build strings per frame. */
-    private val distLabels = Array(100) { String.format(java.util.Locale.US, "%.1fk", it / 10.0) }
-    private val colMapPlanet = IntArray(PlanetLook.values().size)
+    internal val distLabels = Array(100) { String.format(java.util.Locale.US, "%.1fk", it / 10.0) }
+    internal val colMapPlanet = IntArray(PlanetLook.values().size)
 
-    private var scale = 1f
+    internal var scale = 1f
     /** The HUD and view size unit for this frame ([MenuLayout.uiHeight]). */
-    private var ui = 1f
+    internal var ui = 1f
 
     /** Tests: when on, every menu string that runs outside its card, pill or the screen is recorded in [overflows]. */
     var checkFit = false
     val overflows = LinkedHashSet<String>()
-    private var frameW = 0f
-    private var hudLayout: MenuLayout? = null
+    internal var frameW = 0f
+    internal var hudLayout: MenuLayout? = null
     /** Hint plates drawn this frame (left, top, right, bottom); edge markers slide clear of them. */
-    private val plates = Array(2) { FloatArray(4) }
-    private var plateCount = 0
+    internal val plates = Array(2) { FloatArray(4) }
+    internal var plateCount = 0
 
     /** Lowers the text size until [s] fits [maxW] (never below 12 dp, the bible's floor; [fit] reports the rest). */
-    private fun shrinkToFit(s: String, maxW: Float) {
+    internal fun shrinkToFit(s: String, maxW: Float) {
         while (text.textSize > dp(12f) && text.measureText(s) > maxW) text.textSize = maxOf(dp(12f), text.textSize * 0.95f)
     }
 
     /** Records [s] (drawn at [x] with the text paint's current size and alignment) if it leaves [left]..[right]. */
-    private fun fit(s: String, x: Float, left: Float, right: Float) {
+    internal fun fit(s: String, x: Float, left: Float, right: Float) {
         if (!checkFit) return
         val tw = text.measureText(s)
         val l = when (text.textAlign) { Paint.Align.LEFT -> x; Paint.Align.RIGHT -> x - tw; else -> x - tw / 2 }
@@ -254,7 +254,7 @@ class Renderer(private val context: Context) {
         colMapPlanet[PlanetLook.LAVA.ordinal] = col(R.color.planet_lava_3)
     }
 
-    private fun star(p: Path, points: Int, outer: Float, inner: Float) {
+    internal fun star(p: Path, points: Int, outer: Float, inner: Float) {
         for (i in 0 until points * 2) {
             val a = Math.PI * i / points
             val r = if (i % 2 == 0) outer else inner
@@ -340,7 +340,7 @@ class Renderer(private val context: Context) {
         }
     }
 
-    private fun drawStarfield(c: Canvas, cam: Camera, width: Int, height: Int) {
+    internal fun drawStarfield(c: Canvas, cam: Camera, width: Int, height: Int) {
         val vw = width / scale
         val vh = height / scale
         c.save()
@@ -365,10 +365,10 @@ class Renderer(private val context: Context) {
         c.restore()
     }
 
-    private fun posMod(v: Double, m: Double) = v - m * kotlin.math.floor(v / m)
+    internal fun posMod(v: Double, m: Double) = v - m * kotlin.math.floor(v / m)
 
     /** Edge-of-screen arrows: a big one (with distance) for the CPU ship, small ones for nearby planets. */
-    private fun drawMarkers(c: Canvas, m: Match, cam: Camera, width: Int, height: Int, t: TouchControls?, lay: MenuLayout?) {
+    internal fun drawMarkers(c: Canvas, m: Match, cam: Camera, width: Int, height: Int, t: TouchControls?, lay: MenuLayout?) {
         val hw = width / 2.0
         val hh = height / 2.0
         val insetX = dp(34f).toDouble()
@@ -400,10 +400,10 @@ class Renderer(private val context: Context) {
         distance(c, sqrt(dx * dx + dy * dy), x, y, marker[2], dp(15f), dp(14f))
     }
 
-    private val markerAt = FloatArray(2)
+    internal val markerAt = FloatArray(2)
 
     /** Where an edge marker goes once slid clear of the buttons and the pause button (into [markerAt]). */
-    private fun clear(t: TouchControls?, lay: MenuLayout?, x: Float, y: Float, angle: Double, size: Float, textSize: Float, width: Int, height: Int) {
+    internal fun clear(t: TouchControls?, lay: MenuLayout?, x: Float, y: Float, angle: Double, size: Float, textSize: Float, width: Int, height: Int) {
         val back = size * 2.2f
         val lx = -cos(angle).toFloat() * back
         val ly = -sin(angle).toFloat() * back
@@ -438,20 +438,20 @@ class Renderer(private val context: Context) {
         }
     }
 
-    private fun onRect(p: FloatArray, x: Float, y: Float, reach: Float): Boolean {
+    internal fun onRect(p: FloatArray, x: Float, y: Float, reach: Float): Boolean {
         val nx = x.coerceIn(p[0], p[2]); val ny = y.coerceIn(p[1], p[3])
         val dx = x - nx; val dy = y - ny
         return dx * dx + dy * dy < reach * reach
     }
 
     /** True if a disc at (x, y) of radius [reach] touches one of this frame's hint plates. */
-    private fun onPlate(x: Float, y: Float, reach: Float): Boolean {
+    internal fun onPlate(x: Float, y: Float, reach: Float): Boolean {
         for (i in 0 until plateCount) if (onRect(plates[i], x, y, reach)) return true
         return false
     }
 
     /** A pulp arrowhead with an ink outline, pointing along [angle]. */
-    private fun arrow(c: Canvas, x: Float, y: Float, angle: Double, size: Float, color: Int) {
+    internal fun arrow(c: Canvas, x: Float, y: Float, angle: Double, size: Float, color: Int) {
         c.save()
         c.translate(x, y)
         c.rotate(Math.toDegrees(angle).toFloat())
@@ -466,7 +466,7 @@ class Renderer(private val context: Context) {
     }
 
     /** "1.8k"-style distance label just behind an arrow (towards the screen centre). */
-    private fun distance(c: Canvas, d: Double, x: Float, y: Float, angle: Double, size: Float, textSize: Float) {
+    internal fun distance(c: Canvas, d: Double, x: Float, y: Float, angle: Double, size: Float, textSize: Float) {
         val k = (d / 100).toInt().coerceIn(0, distLabels.size - 1)
         val back = size * 2.2f
         text.typeface = condensed; text.textSkewX = 0f
@@ -484,7 +484,7 @@ class Renderer(private val context: Context) {
     }
 
     /** The whole world in the top-left box beside the player's HUD, centred on the camera (so the player is always in the middle). */
-    private fun drawMinimap(c: Canvas, m: Match, cam: Camera, lay: MenuLayout, width: Int, height: Int) {
+    internal fun drawMinimap(c: Canvas, m: Match, cam: Camera, lay: MenuLayout, width: Int, height: Int) {
         val r = lay.minimap
         val mw = r[2] - r[0]
         val mh = r[3] - r[1]
@@ -528,7 +528,7 @@ class Renderer(private val context: Context) {
         stroke.alpha = 255
     }
 
-    private fun drawShots(c: Canvas, m: Match) {
+    internal fun drawShots(c: Canvas, m: Match) {
         val r = m.cfg.shotRadius
         for (s in m.shots) {
             if (!s.active) continue
@@ -550,7 +550,7 @@ class Renderer(private val context: Context) {
      * A fuse missile in flight: a fat shot with a blinking fuse spark; the player's own also shows a faint dashed
      * ring of its blast reach, so letting go at the right moment is a visible choice.
      */
-    private fun drawFuse(c: Canvas, s: Shot, m: Match) {
+    internal fun drawFuse(c: Canvas, s: Shot, m: Match) {
         val w = m.cfg.weapons
         val x = s.x.toFloat(); val y = s.y.toFloat()
         shotAlphaByte = 255
@@ -566,10 +566,10 @@ class Renderer(private val context: Context) {
             stroke.pathEffect = null; stroke.alpha = 255
         }
     }
-    private val fuseDash = android.graphics.DashPathEffect(floatArrayOf(14f, 12f), 0f)
+    internal val fuseDash = android.graphics.DashPathEffect(floatArrayOf(14f, 12f), 0f)
 
     /** Fuse blasts: a hot flash filling the blast, then an expanding ring in the owner's shot colour, ink-edged. */
-    private fun drawBlasts(c: Canvas, m: Match) {
+    internal fun drawBlasts(c: Canvas, m: Match) {
         val w = m.cfg.weapons
         for (i in 0 until m.blastCount) {
             val age = m.blastAge[i]
@@ -596,9 +596,9 @@ class Renderer(private val context: Context) {
     }
 
     /** Opacity applied to every paint in [drawShot] (fade-out at the end of a shot's life). */
-    private var shotAlphaByte = 255
+    internal var shotAlphaByte = 255
 
-    private fun drawShot(c: Canvas, x: Float, y: Float, svx: Double, svy: Double, owner: Side, r: Float) {
+    internal fun drawShot(c: Canvas, x: Float, y: Float, svx: Double, svy: Double, owner: Side, r: Float) {
         if (owner == Side.HUMAN) {
             // Cyan capsule along the velocity
             val v = sqrt(svx * svx + svy * svy).coerceAtLeast(1e-6)
@@ -618,7 +618,7 @@ class Renderer(private val context: Context) {
     }
 
     /** Glue: a tar ball with a glossy highlight (human) or a violet spore with acid flecks (alien), ink-outlined. */
-    private fun drawGlue(c: Canvas, s: Shot, r: Float) {
+    internal fun drawGlue(c: Canvas, s: Shot, r: Float) {
         val x = s.x.toFloat()
         val y = s.y.toFloat()
         val k = if (s.owner == Side.HUMAN) 0 else 2
@@ -639,9 +639,9 @@ class Renderer(private val context: Context) {
         fill.alpha = 255
     }
 
-    private var glueTime = 0f
+    internal var glueTime = 0f
 
-    private fun gobPath(x: Float, y: Float, r: Float, p: Float) {
+    internal fun gobPath(x: Float, y: Float, r: Float, p: Float) {
         fx.rewind()
         for (i in 0..36) {
             val a = i * (2 * PI / 36).toFloat()
@@ -652,7 +652,7 @@ class Renderer(private val context: Context) {
     }
 
     /** Seeker: a nose-first body with a flickering glow tail (human: finned dart; alien: segmented larva). */
-    private fun drawSeeker(c: Canvas, s: Shot, m: Match) {
+    internal fun drawSeeker(c: Canvas, s: Shot, m: Match) {
         val r = m.cfg.weapons.seekerRadius.toFloat()
         val side = s.owner.ordinal
         c.save()
@@ -696,7 +696,7 @@ class Renderer(private val context: Context) {
     }
 
     /** Beams: an ink-edged glowing line with a white-hot core, fading over its short life. */
-    private fun drawBeams(c: Canvas, m: Match) {
+    internal fun drawBeams(c: Canvas, m: Match) {
         for (s in arrayOf(m.human, m.alien)) {
             if (s.beamShow <= 0) continue
             val a = (s.beamShow / m.cfg.weapons.beamShow).toFloat().coerceIn(0f, 1f)
@@ -718,7 +718,7 @@ class Renderer(private val context: Context) {
     }
 
     /** Alien beam: a widening, wavering wedge (bible: alien shapes never have straight edges). */
-    private fun alienBeam(c: Canvas, m: Match, x0: Float, y0: Float, x1: Float, y1: Float, hx: Float, hy: Float, a: Float) {
+    internal fun alienBeam(c: Canvas, m: Match, x0: Float, y0: Float, x1: Float, y1: Float, hx: Float, hy: Float, a: Float) {
         val len = hypot(x1 - x0, y1 - y0)
         val n = (len / 8f).toInt().coerceAtLeast(2)
         val t = m.time.toFloat()
@@ -744,7 +744,7 @@ class Renderer(private val context: Context) {
     }
 
     /** Bursts: a ring racing out from the hull to the burst radius, thinning and fading as it goes. */
-    private fun drawBursts(c: Canvas, m: Match) {
+    internal fun drawBursts(c: Canvas, m: Match) {
         val w = m.cfg.weapons
         for (s in arrayOf(m.human, m.alien)) {
             if (s.sinceBurst >= w.burstShow) continue
@@ -795,7 +795,7 @@ class Renderer(private val context: Context) {
         }
     }
 
-    private fun drawShip(c: Canvas, m: Match, s: Ship, art: Drawable) {
+    internal fun drawShip(c: Canvas, m: Match, s: Ship, art: Drawable) {
         if (!s.alive) return // its explosion is in the particles
         // Bible: the hit ship blinks to 40% alpha twice in 0.2 s
         val blink = s.sinceHit < 0.2 && (s.sinceHit * 20).toInt() % 2 == 0
@@ -803,7 +803,7 @@ class Renderer(private val context: Context) {
         shipAt(c, m, s, art, s.x.toFloat(), s.y.toFloat())
     }
 
-    private fun shipAt(c: Canvas, m: Match, s: Ship, art: Drawable, x: Float, y: Float) {
+    internal fun shipAt(c: Canvas, m: Match, s: Ship, art: Drawable, x: Float, y: Float) {
         val rad = m.cfg.shipRadius.toFloat()
         c.save()
         c.translate(x, y)
@@ -837,7 +837,7 @@ class Renderer(private val context: Context) {
         c.restore()
     }
 
-    private fun drawParticles(c: Canvas, p: Particles) {
+    internal fun drawParticles(c: Canvas, p: Particles) {
         for (i in 0 until p.capacity) {
             if (!p.alive(i)) continue
             val k = p.kind[i] ?: continue
@@ -908,7 +908,7 @@ class Renderer(private val context: Context) {
         }
     }
 
-    private fun drawHud(c: Canvas, m: Match, width: Int) {
+    internal fun drawHud(c: Canvas, m: Match, width: Int) {
         val h = 0.042f * ui
         val pad = ui * MenuLayout.HUD_PAD
         text.typeface = condensed; text.textSkewX = 0f
@@ -953,7 +953,7 @@ class Renderer(private val context: Context) {
     }
 
     /** HUD text with a thin ink outline (reads over the bright sun; artist large-screen pass). */
-    private fun outlined(c: Canvas, s: String, x: Float, y: Float) {
+    internal fun outlined(c: Canvas, s: String, x: Float, y: Float) {
         val col = text.color
         text.color = ink
         text.style = Paint.Style.STROKE; text.strokeJoin = Paint.Join.ROUND; text.strokeWidth = dp(1.5f) * 2
@@ -963,219 +963,13 @@ class Renderer(private val context: Context) {
         c.drawText(s, x, y, text)
     }
 
-    private val ammoTexts = Array(16) { "×$it" }
-    private fun ammoText(n: Int) = if (n in ammoTexts.indices) ammoTexts[n] else "×$n"
+    internal val ammoTexts = Array(16) { "×$it" }
+    internal fun ammoText(n: Int) = if (n in ammoTexts.indices) ammoTexts[n] else "×$n"
 
-    private fun weaponIcon(k: WeaponKind, side: Side): Drawable? {
+    internal fun weaponIcon(k: WeaponKind, side: Side): Drawable? {
         val i = pickable.indexOf(k)
         if (i < 0) return null
         return (if (side == Side.HUMAN) iconHuman else iconAlien)[i]
-    }
-
-    /**
-     * Fleet pick screen (M4): the alien's ship for this bout revealed at the top (art, name, special, hull), the
-     * player's four ships below. Lost ships are greyed and stamped LOST; a carried-over winner shows its hull and
-     * clip as left and is the only one that can fly; the ship whose special beats the alien's gets COUNTER!.
-     */
-    private fun drawPick(c: Canvas, s: GameSession, lay: MenuLayout) {
-        val h = lay.frameH
-        val w = lay.width.toFloat()
-        val b = s.battle
-        val foe = b.alienShip
-        label(c, context.getString(R.string.pick_alien_sends, b.bout + 1), w / 2, lay.pickHeaderY, h * 0.04f, colTagline)
-        val ac = lay.alienCard
-        card(c, ac, colHudAlien, selected = false)
-        val ch = ac[3] - ac[1]
-        if (foe != null) {
-            val key = foe.type.side.name + foe.type.id
-            val isz = ch * 0.84f
-            val icx = ac[0] + ch * 0.12f + isz / 2
-            val icy = (ac[1] + ac[3]) / 2
-            shipIcon(c, menuArtOf[key]!!, icx, icy, isz, faceLeft = true)
-            val tx = ac[0] + ch * 0.24f + isz
-            text.typeface = black; text.textSkewX = -0.12f; text.textAlign = Paint.Align.LEFT
-            text.textSize = ch * 0.27f; text.color = colHudAlien
-            val acRight = ac[2] - dp(6f)
-            shrinkToFit(nameOf[key]!!, acRight - tx)
-            fit(nameOf[key]!!, tx, tx, acRight)
-            c.drawText(nameOf[key]!!, tx, ac[1] + ch * 0.34f, text)
-            text.typeface = condensed; text.textSkewX = 0f
-            text.textSize = ch * 0.15f; text.color = colHudText
-            shrinkToFit(roleOf[key]!!, acRight - tx)
-            fit(roleOf[key]!!, tx, tx, acRight)
-            c.drawText(roleOf[key]!!, tx, ac[1] + ch * 0.55f, text)
-            val ai = pickable.indexOf(foe.type.special)
-            text.color = colHudAlien
-            val spec = context.getString(R.string.pick_special, nameAlien[ai], s.match.cfg.ammoOf(foe.type.special) - foe.ammoUsed)
-            shrinkToFit(spec, acRight - tx)
-            fit(spec, tx, tx, acRight)
-            c.drawText(spec, tx, ac[1] + ch * 0.74f, text)
-            pips(c, foe.hull, foe.type.profile.hull, ac[2] - ch * 0.12f, ac[1] + ch * 0.8f, ch * 0.12f, colHudAlien, rightToLeft = true)
-        }
-        text.typeface = condensed; text.textSkewX = 0f; text.textAlign = Paint.Align.RIGHT
-        text.textSize = ch * 0.13f; text.color = colHudAlien
-        c.drawText(context.getString(R.string.pick_fleet_left, b.alien.remaining().size, b.alien.ships.size), ac[2] - ch * 0.12f, ac[1] + ch * 0.25f, text)
-
-        val carried = b.humanShip
-        val header = if (carried != null) context.getString(R.string.pick_fights_on, nameOf[carried.type.side.name + carried.type.id]) else pickYourShip
-        label(c, header, w / 2, lay.pickLabelY, h * 0.04f, colTagline)
-        for (i in 0 until minOf(4, b.human.ships.size)) {
-            val f = b.human.ships[i]
-            val key = f.type.side.name + f.type.id
-            val r = lay.cards[i]
-            val sel = f === s.humanChoice && f.alive
-            val usable = f.alive && (carried == null || carried === f)
-            card(c, r, if (usable) colHudHuman else colHullEmpty, selected = sel)
-            val cw = r[2] - r[0]
-            val cardH = r[3] - r[1]
-            val cx = (r[0] + r[2]) / 2
-            // Benched (alive, waiting behind a carried-over winner) reads half-lit; LOST is dim all over (bible 1.8)
-            val dim = if (usable) 255 else if (f.alive) 150 else 90
-            val art = menuArtOf[key]!!
-            art.alpha = dim
-            shipIcon(c, art, cx, r[1] + cardH * 0.20f, cardH * 0.36f, faceLeft = false)
-            art.alpha = 255
-            text.typeface = black; text.textSkewX = -0.12f; text.textAlign = Paint.Align.CENTER
-            text.textSize = cardH * 0.085f
-            text.color = if (sel) colMenuSelected else colHudHuman
-            text.alpha = dim
-            val inL = r[0] + dp(6f)
-            val inR = r[2] - dp(6f)
-            fit(nameOf[key]!!, cx, inL, inR)
-            c.drawText(nameOf[key]!!, cx, r[1] + cardH * 0.45f, text)
-            text.typeface = condensed; text.textSkewX = 0f
-            text.textSize = cardH * 0.056f; text.color = colHudText; text.alpha = dim
-            var y = r[1] + cardH * 0.525f
-            val roleLines = wrap(roleOf[key]!!, cw * 0.9f)
-            // two role lines are reserved, so every card's special line sits at the same height (bible 1.10)
-            if (checkFit && roleLines.size > 2) overflows.add("${roleOf[key]} wraps to ${roleLines.size} lines")
-            for (line in roleLines) { fit(line, cx, inL, inR); c.drawText(line, cx, y, text); y += text.textSize * 1.12f }
-            if (checkFit && y - text.textSize * 1.12f + text.textSize * 0.25f > r[1] + cardH * CARD_SPECIAL_Y - text.textSize * 0.8f)
-                overflows.add("${roleOf[key]} runs into the special line")
-            val wi = pickable.indexOf(f.type.special)
-            val isz = (cardH * 0.075f).toInt()
-            text.textSize = cardH * 0.056f; text.color = colHudHuman
-            val special = nameHuman[wi] + " ×" + (s.match.cfg.ammoOf(f.type.special) - f.ammoUsed)
-            val sw = text.measureText(special)
-            val il = (cx - (sw + isz * 1.2f) / 2).toInt()
-            val iy = (r[1] + cardH * CARD_SPECIAL_Y - isz * 0.8f).toInt()
-            iconHuman[wi].alpha = dim
-            iconHuman[wi].setBounds(il, iy, il + isz, iy + isz); iconHuman[wi].draw(c)
-            iconHuman[wi].alpha = 255
-            text.textAlign = Paint.Align.LEFT; text.alpha = dim
-            if (checkFit && (il < inL || il + isz * 1.2f + sw > inR)) overflows.add("$special (card ${f.type.id})")
-            c.drawText(special, il + isz * 1.2f, r[1] + cardH * CARD_SPECIAL_Y, text)
-            text.textAlign = Paint.Align.CENTER
-            val ph = cardH * 0.055f
-            val pw = f.type.profile.hull * ph * 0.8f - ph * 0.2f
-            if (f.alive) pips(c, f.hull, f.type.profile.hull, cx - pw / 2, r[1] + cardH * CARD_PIPS_Y, ph, colHudHuman, rightToLeft = false)
-            else pips(c, 0, f.type.profile.hull, cx - pw / 2, r[1] + cardH * CARD_PIPS_Y, ph, colHudHuman, rightToLeft = false)
-            text.typeface = condensed; text.textSize = cardH * 0.052f
-            if (foe != null) {
-                strongWeak(f.type.special)?.let { (strong, weak) ->
-                    fit(strong, cx, inL, inR); fit(weak, cx, inL, inR)
-                    text.color = colWin; text.alpha = dim; c.drawText(strong, cx, r[1] + cardH * 0.86f, text)
-                    text.color = colLose; text.alpha = dim; c.drawText(weak, cx, r[1] + cardH * 0.94f, text)
-                }
-                text.alpha = 255
-                if (usable && Counters.strongVs(f.type.special) == foe.type.special) {
-                    // Anchored inside its card: right edge 6 dp in, poking 0.4 of its height above (bible 1.10)
-                    val bs = cardH * 0.08f
-                    text.typeface = black; text.textSize = bs
-                    val half = text.measureText(pickCounter) / 2 + bs * 0.5f
-                    text.typeface = condensed
-                    badge(c, r[2] - dp(6f) - half, r[1] + bs * 0.23f, bs)
-                }
-            }
-            text.alpha = 255
-            if (!f.alive) stamp(c, pickLost, cx, r[1] + cardH * 0.25f, cardH * 0.12f)
-        }
-        pill(c, lay.lockIn, pickLaunch, selected = true, big = true)
-    }
-
-    /** "STRONG vs <alien ship>" / "WEAK vs <alien ship>" for a human special, by the alien ship carrying the matching special. */
-    private fun strongWeak(k: WeaponKind): Pair<String, String>? {
-        val strong = Counters.strongVs(k) ?: return null
-        val weak = Counters.weakVs(k) ?: return null
-        fun alienNamed(w: WeaponKind) = cfg0.alienFleet.firstOrNull { it.special == w }?.let { nameOf[it.side.name + it.id] } ?: ""
-        val key = k.name
-        return strongWeakCache.getOrPut(key) {
-            context.getString(R.string.pick_strong, alienNamed(strong)) to context.getString(R.string.pick_weak, alienNamed(weak))
-        }
-    }
-    private val strongWeakCache = HashMap<String, Pair<String, String>>()
-
-    /** A ship's art centred at (x, y) in a box [size] wide, nose right (human) or left (alien, facing the player). */
-    private fun shipIcon(c: Canvas, art: Drawable, x: Float, y: Float, size: Float, faceLeft: Boolean) {
-        c.save()
-        c.translate(x, y)
-        if (faceLeft) c.rotate(180f)
-        val half = (size / 2).toInt()
-        art.setBounds(-half, -half, half, half)
-        art.draw(c)
-        c.restore()
-    }
-
-    /** A tilted ink-and-red rubber stamp over a card (LOST). */
-    private fun stamp(c: Canvas, word: String, x: Float, y: Float, size: Float) {
-        c.save()
-        c.translate(x, y)
-        c.rotate(-12f)
-        text.typeface = black; text.textSkewX = -0.1f; text.textAlign = Paint.Align.CENTER; text.textSize = size
-        val tw = text.measureText(word)
-        rect.set(-tw / 2 - size * 0.4f, -size * 0.85f, tw / 2 + size * 0.4f, size * 0.35f)
-        fill.color = ink; c.drawRoundRect(rect, size * 0.2f, size * 0.2f, fill)
-        stroke.color = colLose; stroke.strokeWidth = dp(3f); c.drawRoundRect(rect, size * 0.2f, size * 0.2f, stroke)
-        text.color = colLose; c.drawText(word, 0f, 0f, text)
-        text.typeface = condensed; text.textSkewX = 0f
-        c.restore()
-    }
-
-    /** A pick-screen card: panel fill, ink outline, a side-coloured inner rule; selected = yellow outline + shadow. */
-    private fun card(c: Canvas, r: FloatArray, accent: Int, selected: Boolean) {
-        val corner = dp(12f)
-        if (selected) {
-            val off = dp(6f)
-            rect.set(r[0] + off, r[1] + off, r[2] + off, r[3] + off)
-            fill.color = ink; c.drawRoundRect(rect, corner, corner, fill)
-        }
-        rect.set(r[0], r[1], r[2], r[3])
-        fill.color = colPanel; c.drawRoundRect(rect, corner, corner, fill)
-        stroke.color = ink; stroke.strokeWidth = dp(4f); c.drawRoundRect(rect, corner, corner, stroke)
-        rect.inset(dp(4f), dp(4f))
-        stroke.color = if (selected) colMenuSelected else accent
-        stroke.strokeWidth = dp(if (selected) 4f else 2f)
-        c.drawRoundRect(rect, corner, corner, stroke)
-    }
-
-    private fun badge(c: Canvas, x: Float, y: Float, size: Float) {
-        c.save()
-        c.translate(x, y)
-        c.rotate(8f)
-        text.typeface = black; text.textSkewX = -0.15f; text.textAlign = Paint.Align.CENTER; text.textSize = size
-        val tw = text.measureText(pickCounter)
-        rect.set(-tw / 2 - size * 0.5f, -size * 0.75f, tw / 2 + size * 0.5f, size * 0.55f)
-        fill.color = ink; c.drawRoundRect(rect.left + dp(3f), rect.top + dp(3f), rect.right + dp(3f), rect.bottom + dp(3f), size * 0.3f, size * 0.3f, fill)
-        fill.color = colCounter; c.drawRoundRect(rect, size * 0.3f, size * 0.3f, fill)
-        stroke.color = ink; stroke.strokeWidth = dp(2.5f); c.drawRoundRect(rect, size * 0.3f, size * 0.3f, stroke)
-        text.color = ink; c.drawText(pickCounter, 0f, size * 0.32f, text)
-        text.typeface = condensed; text.textSkewX = 0f
-        c.restore()
-    }
-
-    /** Greedy word wrap with the current text paint; cached by text and width. */
-    private fun wrap(s: String, maxW: Float): List<String> {
-        val key = s + "|" + maxW.toInt() + "|" + text.textSize.toInt()
-        wrapped[key]?.let { return it }
-        val out = ArrayList<String>()
-        var line = ""
-        for (word in s.split(' ')) {
-            val tryLine = if (line.isEmpty()) word else "$line $word"
-            if (text.measureText(tryLine) <= maxW || line.isEmpty()) line = tryLine else { out += line; line = word }
-        }
-        if (line.isNotEmpty()) out += line
-        wrapped[key] = out
-        return out
     }
 
     /**
@@ -1183,12 +977,12 @@ class Renderer(private val context: Context) {
      * the side's shot colour; locked out = hot orange with ink hazard stripes, blinking, plus RECHARGING by
      * the player's bar; back from a lockout = a short cream flash around the bar.
      */
-    private fun drawEnergy(c: Canvas, m: Match, lay: MenuLayout) {
+    internal fun drawEnergy(c: Canvas, m: Match, lay: MenuLayout) {
         energyBar(c, m, m.human, lay.playerBar, colHumanShot, big = true)
         energyBar(c, m, m.alien, lay.cpuBar, colAlienShot, big = false)
     }
 
-    private fun energyBar(c: Canvas, m: Match, s: Ship, r: FloatArray, ready: Int, big: Boolean) {
+    internal fun energyBar(c: Canvas, m: Match, s: Ship, r: FloatArray, ready: Int, big: Boolean) {
         val cfg = m.cfg
         val bh = r[3] - r[1]
         val corner = bh / 2
@@ -1241,7 +1035,7 @@ class Renderer(private val context: Context) {
         }
     }
 
-    private fun pips(c: Canvas, hull: Int, max: Int, x0: Float, y: Float, h: Float, color: Int, rightToLeft: Boolean) {
+    internal fun pips(c: Canvas, hull: Int, max: Int, x0: Float, y: Float, h: Float, color: Int, rightToLeft: Boolean) {
         // Compact so they stay in the corner. Human pips are squares, alien pips round dots:
         // a shape cue that doesn't depend on colour (bible)
         val w = h * 0.6f
@@ -1262,7 +1056,7 @@ class Renderer(private val context: Context) {
         }
     }
 
-    private fun drawButtons(c: Canvas, t: TouchControls, s: GameSession) {
+    internal fun drawButtons(c: Canvas, t: TouchControls, s: GameSession) {
         val r = t.radius
         for (b in TouchControls.Button.values()) {
             if (b == TouchControls.Button.FIRE || b == TouchControls.Button.SPECIAL) { actionButton(c, t, s, b); continue }
@@ -1312,7 +1106,7 @@ class Renderer(private val context: Context) {
      * shot, and flash orange and shake on a press that can't fire. For the first seconds of a round a label
      * says what each does.
      */
-    private fun actionButton(c: Canvas, t: TouchControls, s: GameSession, b: TouchControls.Button) {
+    internal fun actionButton(c: Canvas, t: TouchControls, s: GameSession, b: TouchControls.Button) {
         val m = s.match
         val h = m.human
         val cfg = m.cfg
@@ -1427,207 +1221,6 @@ class Renderer(private val context: Context) {
             c.drawText(hint, tx, ty, text)
             text.alpha = 255
         }
-    }
-
-    /** Bout result (BOUT WON / SHIP LOST / BOTH DESTROYED), or the match result once a fleet is gone, plus fleets left. */
-    private fun drawResult(c: Canvas, s: GameSession, width: Int, height: Int) {
-        val m = s.match
-        val b = s.battle
-        val fh = minOf(height.toFloat(), width * MenuLayout.FRAME_ASPECT) // the menus' centred band (portrait)
-        val top = (height - fh) / 2
-        fill.color = colScrim
-        c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
-        val over = b.bout > 0 && b.outcome != Outcome.PLAYING
-        val outcome = if (over) b.outcome else m.outcome
-        val headline: String
-        val color: Int
-        when (outcome) {
-            Outcome.HUMAN_WINS -> { headline = if (over) matchWin else if (b.bout > 0) boutWon else resultWin; color = colWin }
-            Outcome.ALIEN_WINS -> { headline = if (over) matchLose else if (b.bout > 0) boutLost else resultLose; color = colLose }
-            else -> { headline = if (over) matchDraw else if (b.bout > 0) boutDraw else resultDraw; color = colHudText }
-        }
-        titleText(c, headline, width / 2f, top + fh * 0.45f, fh * (if (over) 0.13f else 0.15f), color)
-        text.typeface = condensed; text.textSkewX = 0f; text.textAlign = Paint.Align.CENTER
-        if (b.bout > 0) {
-            // Both fleets at a glance: human ships nose right left of centre, alien ships facing them; lost ships
-            // dim with a red slash (bible 1.8)
-            val box = dp(40f)
-            val gap = dp(8f)
-            val ry = top + fh * 0.545f
-            for ((side, fleet) in listOf(Side.HUMAN to b.human, Side.ALIEN to b.alien)) {
-                for ((i, f) in fleet.ships.withIndex()) {
-                    val k = if (side == Side.HUMAN) fleet.ships.size - 1 - i else i
-                    val off = dp(24f) + box / 2 + k * (box + gap)
-                    val x = if (side == Side.HUMAN) width / 2f - off else width / 2f + off
-                    val art = menuArtOf[f.type.side.name + f.type.id]!!
-                    art.alpha = if (f.alive) 255 else 90
-                    shipIcon(c, art, x, ry, box, faceLeft = side == Side.ALIEN)
-                    art.alpha = 255
-                    if (!f.alive) {
-                        stroke.color = colLose; stroke.strokeWidth = dp(3f)
-                        c.drawLine(x - box * 0.4f, ry + box * 0.4f, x + box * 0.4f, ry - box * 0.4f, stroke)
-                    }
-                }
-            }
-            text.textSize = fh * 0.045f
-            text.color = colTagline
-            c.drawText(context.getString(R.string.bout_fleets, b.human.remaining().size, b.alien.remaining().size), width / 2f, top + fh * 0.635f, text)
-        }
-        text.textSize = fh * 0.055f
-        text.color = colHudText
-        c.drawText(if (b.bout > 0 && !over) boutNext else resultRestart, width / 2f, top + fh * (if (b.bout > 0) 0.72f else 0.66f), text)
-    }
-
-    /** Pulp title lettering: ink offset shadow, ink outline, then the fill (bible "Screens"). */
-    private fun titleText(c: Canvas, s: String, x: Float, y: Float, size: Float, color: Int) {
-        text.typeface = black
-        text.textSkewX = -0.2f
-        text.textAlign = Paint.Align.CENTER
-        text.textSize = size
-        text.color = colTitleShadow
-        c.drawText(s, x + dp(6f), y + dp(6f), text)
-        text.color = ink
-        text.style = Paint.Style.STROKE
-        text.strokeJoin = Paint.Join.ROUND
-        text.strokeWidth = dp(6f)
-        c.drawText(s, x, y, text)
-        text.style = Paint.Style.FILL
-        text.color = color
-        c.drawText(s, x, y, text)
-        text.textSkewX = 0f
-        text.typeface = condensed
-    }
-
-    private fun label(c: Canvas, s: String, x: Float, y: Float, size: Float, color: Int) {
-        text.typeface = condensed; text.textSkewX = 0f
-        text.textAlign = Paint.Align.CENTER
-        text.textSize = size
-        text.color = color
-        fit(s, x, 0f, frameW)
-        c.drawText(s, x, y, text)
-    }
-
-    /** A pill button; selected = yellow fill, ink outline and offset shadow (reads without colour). */
-    private fun pill(c: Canvas, r: FloatArray, s: String, selected: Boolean, big: Boolean, pressed: Boolean = false) {
-        if (pressed) {
-            // Pressed "into the page": no shadow, shifted by the shadow offset
-            val off = dp(4f)
-            c.save(); c.translate(off, off)
-            pill(c, r, s, selected, big, pressed = false, shadow = false)
-            c.restore()
-            return
-        }
-        pill(c, r, s, selected, big, pressed = false, shadow = selected)
-    }
-
-    private fun pill(c: Canvas, r: FloatArray, s: String, selected: Boolean, big: Boolean, pressed: Boolean, shadow: Boolean) {
-        val radius = (r[3] - r[1]) / 2
-        if (shadow && !pressed) {
-            val off = dp(if (big) 6f else 4f)
-            rect.set(r[0] + off, r[1] + off, r[2] + off, r[3] + off)
-            fill.color = ink
-            c.drawRoundRect(rect, radius, radius, fill)
-        }
-        rect.set(r[0], r[1], r[2], r[3])
-        fill.color = if (selected) colMenuSelected else colMenuButton
-        c.drawRoundRect(rect, radius, radius, fill)
-        stroke.color = if (selected) ink else colTagline
-        stroke.strokeWidth = dp(if (big) 5f else if (selected) 4f else 3f)
-        c.drawRoundRect(rect, radius, radius, stroke)
-        val h = r[3] - r[1]
-        val cx = (r[0] + r[2]) / 2
-        if (big) {
-            text.typeface = black; text.textSkewX = -0.2f
-            text.textAlign = Paint.Align.CENTER
-            text.textSize = h * 0.55f
-            text.color = ink
-            fit(s, cx, r[0] + radius * 0.4f, r[2] - radius * 0.4f)
-            c.drawText(s, cx, r[1] + h * 0.7f, text)
-            text.textSkewX = 0f; text.typeface = condensed
-        } else {
-            label(c, s, cx, r[1] + h * 0.66f, h * 0.45f, if (selected) colMenuTextSelected else colMenuText)
-            fit(s, cx, r[0] + radius * 0.4f, r[2] - radius * 0.4f)
-        }
-    }
-
-    private fun soundToggle(c: Canvas, x: Float, y: Float, r: Float, on: Boolean) {
-        fill.color = colButton
-        c.drawCircle(x, y, r, fill)
-        stroke.color = colButtonInk; stroke.strokeWidth = dp(3f)
-        c.drawCircle(x, y, r, stroke)
-        // Speaker: a small square and a triangle
-        val u = r * 0.18f
-        fill.color = colButtonInk
-        c.drawRect(x - u * 3f, y - u, x - u * 1.8f, y + u, fill)
-        c.save()
-        c.translate(x - u * 0.4f, y)
-        c.scale(-u * 1.6f, u * 2.2f)
-        c.drawPath(arrowHead, fill)
-        c.restore()
-        stroke.strokeWidth = dp(2.5f)
-        if (on) {
-            arc.set(x - u * 0.6f, y - u * 1.8f, x + u * 1.4f, y + u * 1.8f)
-            c.drawArc(arc, -50f, 100f, false, stroke)
-            arc.set(x - u * 0.6f, y - u * 3f, x + u * 3f, y + u * 3f)
-            c.drawArc(arc, -50f, 100f, false, stroke)
-        } else {
-            stroke.strokeWidth = dp(4f)
-            c.drawLine(x - u * 3.2f, y + u * 3.2f, x + u * 3.2f, y - u * 3.2f, stroke)
-        }
-    }
-
-    private fun drawTitle(c: Canvas, s: GameSession, lay: MenuLayout) {
-        val h = lay.frameH
-        val w = lay.width.toFloat()
-        titleText(c, titleGame, w / 2, lay.titleY, h * 0.11f, colTitle)
-        label(c, titleTagline, w / 2, lay.taglineY, h * 0.04f, colTagline)
-        label(c, titleSkill, w / 2, lay.skillLabelY, h * 0.04f, colTagline)
-        for (i in 0 until 3) pill(c, lay.levels[i], levelNames[i], s.settings.level == AiLevel.values()[i], big = false)
-        // Formatted only when the arena changes (no per-frame string building)
-        if (arenaLabelFor !== s.match.arena) { arenaLabel = s.match.arena.name; arenaLabelFor = s.match.arena }
-        pill(c, lay.arena, arenaLabel, selected = false, big = false)
-        // Outward arrows at both ends: it's a "cycle through" control, not a fourth skill option
-        fill.color = colTagline
-        val ay = (lay.arena[1] + lay.arena[3]) / 2
-        for (dir in intArrayOf(-1, 1)) {
-            c.save()
-            c.translate(if (dir < 0) lay.arena[0] + dp(28f) else lay.arena[2] - dp(28f), ay)
-            c.scale(dir * dp(14f) / 1.2f, dp(14f) / 2f)
-            c.translate(-0.6f, 0f)
-            c.drawPath(arrowHead, fill)
-            c.restore()
-        }
-        pill(c, lay.fly, buttonFly, selected = true, big = true, pressed = s.flyPress > 0)
-        soundToggle(c, lay.titleSoundX, lay.titleSoundY, lay.soundR, s.settings.sound)
-    }
-
-    private fun drawPauseButton(c: Canvas, lay: MenuLayout) {
-        fill.color = colButton
-        c.drawCircle(lay.pauseX, lay.pauseY, lay.pauseR, fill)
-        stroke.color = colPauseIcon; stroke.strokeWidth = dp(2f)
-        c.drawCircle(lay.pauseX, lay.pauseY, lay.pauseR, stroke)
-        fill.color = colPauseIcon
-        val bw = dp(6f); val bh = dp(18f); val gap = dp(6f)
-        c.drawRect(lay.pauseX - gap / 2 - bw, lay.pauseY - bh / 2, lay.pauseX - gap / 2, lay.pauseY + bh / 2, fill)
-        c.drawRect(lay.pauseX + gap / 2, lay.pauseY - bh / 2, lay.pauseX + gap / 2 + bw, lay.pauseY + bh / 2, fill)
-    }
-
-    private fun drawPausePanel(c: Canvas, s: GameSession, lay: MenuLayout) {
-        val p = lay.panel
-        val corner = dp(16f)
-        rect.set(p[0], p[1], p[2], p[3])
-        fill.color = colPanel
-        c.drawRoundRect(rect, corner, corner, fill)
-        // Double comic border: ink outside, cream inside
-        stroke.color = ink; stroke.strokeWidth = dp(4f)
-        c.drawRoundRect(rect, corner, corner, stroke)
-        rect.inset(dp(4f), dp(4f))
-        stroke.color = colTagline
-        c.drawRoundRect(rect, corner, corner, stroke)
-        titleText(c, pauseHeader, (p[0] + p[2]) / 2, lay.panelHeaderY, lay.frameH * 0.08f, colTitle)
-        pill(c, lay.resume, pauseResume, selected = true, big = false)
-        pill(c, lay.quit, pauseQuit, selected = false, big = false)
-        soundToggle(c, lay.panelSoundX, lay.panelSoundY, lay.soundR, s.settings.sound)
     }
 
     companion object {
