@@ -106,16 +106,22 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
             val sh = this.h
             val cgap = w * 0.03f
             val cw = (w * 0.92f - cgap) / 2
-            val ch = cw / CARD_ASPECT
             val acw = w * 0.92f
             val ach = acw / ALIEN_CARD_ASPECT
             val line = w * 0.09f
             val lockH = w * 0.12f
-            val stack = line + ach + line + 2 * ch + cgap + cgap * 2 + lockH
+            // Tall phones have room to spare: cards up to 15% taller (bigger sprite and text; artist, bible 1.10)
+            val fixed = line + ach + line + cgap + cgap * 2 + lockH
+            // (squarer portrait screens, 4:3: cards get shorter so the whole stack stays on screen)
+            val ch = minOf(cw / CARD_ASPECT * 1.15f, maxOf(cw / CARD_ASPECT, (sh * 0.8f - fixed) / 2),
+                (sh * 0.96f - fixed - dp(6f)) / (2 + 0.08f * 0.52f))
+            // the COUNTER! ribbon pokes 0.52 x its height (0.08 card) above a card: keep it 6 dp under the header
+            val ribbonGap = ch * 0.08f * 0.52f + dp(6f)
+            val stack = fixed + 2 * ch + ribbonGap
             var y = maxOf(0f, (sh - stack) / 2)
             pickHeaderY = y + line * 0.7f; y += line
             set(alienCard, w / 2, y + ach / 2, acw, ach); y += ach
-            pickLabelY = y + line * 0.75f; y += line
+            pickLabelY = y + line * 0.75f; y += line + ribbonGap
             val gridLeft = (w - 2 * cw - cgap) / 2
             for (i in 0 until 4) {
                 val l = gridLeft + (i % 2) * (cw + cgap)

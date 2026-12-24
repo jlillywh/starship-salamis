@@ -76,6 +76,12 @@ class TabletRenderTest {
     @Test @Config(sdk = [34], qualifiers = "w600dp-h1024dp-port-hdpi")
     fun sevenInchPortrait() = shoot("7in_portrait", preview = false)
 
+    @Test @Config(sdk = [34], qualifiers = "w1024dp-h1366dp-port-xhdpi")
+    fun twelveInchSquarePortrait() = shoot("12in_portrait", preview = false)
+
+    @Test @Config(sdk = [34], qualifiers = "w1366dp-h1024dp-land-xhdpi")
+    fun twelveInchSquareLandscape() = shoot("12in_landscape", preview = false)
+
     @Test @Config(sdk = [34], qualifiers = "w393dp-h873dp-port-xxhdpi")
     fun phonePortrait() = shoot("phone_portrait", preview = false)
 }

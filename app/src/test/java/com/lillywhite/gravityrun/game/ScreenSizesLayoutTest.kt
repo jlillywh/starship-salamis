@@ -108,6 +108,9 @@ class ScreenSizesLayoutTest {
             for (i in 0 until 4) for (j in i + 1 until 4) assertTrue(apart(l.cards[i], l.cards[j]))
             assertTrue("${s.name}: title, skills, arena, FLY! top to bottom",
                 l.titleY < l.skillLabelY && l.levels[0][3] < l.arena[1] && l.arena[3] < l.fly[1])
+            // the COUNTER! ribbon (0.08 card tall, 0.52 of it above the card) stays 6 dp under the header baseline
+            val ch = l.cards[0][3] - l.cards[0][1]
+            assertTrue("${s.name}: ribbon clear of the header", l.cards[0][1] - ch * 0.08f * 0.52f - 6f * s.density >= l.pickLabelY - 0.5f)
             assertTrue("${s.name}: alien card above the player's cards, LOCK IN below",
                 l.alienCard[3] < l.cards[0][1] && l.cards[0][3] < l.lockIn[1])
             for (r in arrayOf(l.resume, l.quit)) assertTrue("${s.name}: pause buttons in the panel",
