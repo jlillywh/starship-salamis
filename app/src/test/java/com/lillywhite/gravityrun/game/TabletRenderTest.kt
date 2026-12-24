@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import com.lillywhite.gravityrun.core.Arenas
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -60,6 +61,18 @@ class TabletRenderTest {
         s.requestPause(); s.tick(input)
         assertEquals(Screen.PAUSED, s.screen)
         frame("pause")
+        // back to the bout, the alien flies into the sun: the bout result with both fleet rows
+        s.requestBack(); s.tick(input)
+        assertEquals(Screen.PLAYING, s.screen)
+        val m = s.match
+        val sun = m.arena.planets[0]
+        m.alien.vx = 0.0; m.alien.vy = 0.0
+        m.alien.x = sun.x + sun.radius + 30; m.alien.y = sun.y
+        m.physics.prime(m.alien)
+        var guard = 0
+        while (!s.resultShowing() && guard++ < 4000) s.tick(input)
+        assertTrue("$name: bout result showing", s.resultShowing())
+        frame("result")
         // every menu string (real fonts) stays inside its card, pill or the screen
         assertEquals("$name: text running out of its box", emptyList<String>(), renderer.overflows.toList())
     }

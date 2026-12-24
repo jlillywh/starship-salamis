@@ -267,8 +267,9 @@ internal fun Renderer.drawResult(c: Canvas, s: GameSession, width: Int, height: 
     if (b.bout > 0) {
         // Both fleets at a glance: human ships nose right left of centre, alien ships facing them; lost ships
         // dim with a red slash (bible 1.8)
-        val box = dp(40f)
-        val gap = dp(8f)
+        // 40 dp ships, smaller on narrow portrait phones so both rows of four fit across (left and right of centre)
+        val box = minOf(dp(40f), (width / 2f - dp(24f) - dp(12f)) / (4 * 1.2f))
+        val gap = box * 0.2f
         val ry = top + fh * 0.545f
         for ((side, fleet) in listOf(Side.HUMAN to b.human, Side.ALIEN to b.alien)) {
             for ((i, f) in fleet.ships.withIndex()) {
@@ -287,19 +288,27 @@ internal fun Renderer.drawResult(c: Canvas, s: GameSession, width: Int, height: 
         }
         text.textSize = fh * 0.045f
         text.color = colTagline
-        c.drawText(context.getString(R.string.bout_fleets, b.human.remaining().size, b.alien.remaining().size), width / 2f, top + fh * 0.635f, text)
+        val fleets = context.getString(R.string.bout_fleets, b.human.remaining().size, b.alien.remaining().size)
+        fit(fleets, width / 2f, 0f, width.toFloat())
+        c.drawText(fleets, width / 2f, top + fh * 0.635f, text)
     }
     text.textSize = fh * 0.055f
     text.color = colHudText
-    c.drawText(if (b.bout > 0 && !over) boutNext else resultRestart, width / 2f, top + fh * (if (b.bout > 0) 0.72f else 0.66f), text)
+    val next = if (b.bout > 0 && !over) boutNext else resultRestart
+    fit(next, width / 2f, 0f, width.toFloat())
+    c.drawText(next, width / 2f, top + fh * (if (b.bout > 0) 0.72f else 0.66f), text)
 }
 
 /** Pulp title lettering: ink offset shadow, ink outline, then the fill (bible "Screens"). */
-internal fun Renderer.titleText(c: Canvas, s: String, x: Float, y: Float, size: Float, color: Int) {
+internal fun Renderer.titleText(c: Canvas, s: String, x: Float, y: Float, size: Float, color: Int,
+                                left: Float = 0f, right: Float = frameW) {
     text.typeface = black
     text.textSkewX = -0.2f
     text.textAlign = Paint.Align.CENTER
     text.textSize = size
+    // (the skew leans the top right by about 0.2 of the size; the shadow sits 6 dp right)
+    if (checkFit && (x - text.measureText(s) / 2 < left || x + text.measureText(s) / 2 + size * 0.2f + dp(6f) > right))
+        overflows.add("title '$s' wider than ${left.toInt()}..${right.toInt()}")
     text.color = colTitleShadow
     c.drawText(s, x + dp(6f), y + dp(6f), text)
     text.color = ink
@@ -440,7 +449,7 @@ internal fun Renderer.drawPausePanel(c: Canvas, s: GameSession, lay: MenuLayout)
     rect.inset(dp(4f), dp(4f))
     stroke.color = colTagline
     c.drawRoundRect(rect, corner, corner, stroke)
-    titleText(c, pauseHeader, (p[0] + p[2]) / 2, lay.panelHeaderY, lay.frameH * 0.08f, colTitle)
+    titleText(c, pauseHeader, (p[0] + p[2]) / 2, lay.panelHeaderY, lay.frameH * 0.08f, colTitle, p[0], p[2])
     pill(c, lay.resume, pauseResume, selected = true, big = false)
     pill(c, lay.quit, pauseQuit, selected = false, big = false)
     soundToggle(c, lay.panelSoundX, lay.panelSoundY, lay.soundR, s.settings.sound)
