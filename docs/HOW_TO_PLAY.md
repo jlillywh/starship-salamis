@@ -18,8 +18,8 @@ Touching any world's surface destroys your ship.
   flies. The blast hits harder near its middle, never hurts your own ship, and pops enemy shots inside it (homing missiles excepted).
   FIRE uses the energy bar under your hull squares. If it runs dry, the blaster locks until the bar is full
   again (RECHARGING), so pace your shots.
-- **Special (the smaller button above FIRE):** one shot per tap, with a fixed clip per bout that never reloads.
-  The button shows the shots left, and EMPTY when the clip is gone.
+- **Special (the smaller button above FIRE):** one shot per tap, from a fixed clip that never reloads. A ship
+  that carries over keeps the shots it has left. The button shows the shots left, and EMPTY when the clip is gone.
 
 | Your ship | Special | Shots | Strong vs | Weak vs |
 |---|---|---|---|---|
