@@ -245,3 +245,4 @@ SHAs are the public ones.
 - v0.9.4 (pre-release): press-and-hold fuse missile; versionCode 17.
 - v0.9.5 (pre-release): bigger ships, roomier HUD, speed zoom, side minimap; versionCode 18.
 - v0.10.0 (pre-release): M5 moving moons, CLOCKWORK and TIDE RACE, artist HUD re-check; versionCode 19.
+- v0.11.0 (pre-release): + PC build (Windows, Linux, jar), tablet and portrait layouts, artist large-screen pass, arena balance, reduce motion; versionCode 20.

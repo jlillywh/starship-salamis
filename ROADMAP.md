@@ -64,12 +64,12 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
 - **Folder rename** (item 8): not safe while sessions run in `gravity-run`; still Next 11.
 
 ## Next
-1. On-device check of the 0.11.0 tablet and portrait layouts (any Android tablet; phone in portrait).
-2. Title backdrop: keep the attract-mode sun outside the centred menu band (artist NICE 9).
-3. On a tablet: thumb reach in portrait, HUD readability at arm's length.
-4. Gamepad on a real pad (Linux and Windows), including hot-plug.
-5. Leak scan for the Windows zip: grep the private address itself (the JRE carries third-party mail-domain text).
-6. Publish v0.11.0: APK + Windows zip + Linux tar.gz + jar, built in `review/apk` and `desktop/build/dist`.
+1. App icon (CEO dc42da17 Q2): artist draws an original launcher and store icon to the bible; adaptive icon in the app.
+2. Target API 35 (CEO dc42da17 Q3): raise targetSdk, full retest, ship with the icon.
+3. On-device check of the 0.11.0 tablet and portrait layouts (any Android tablet; phone in portrait).
+4. Title backdrop: keep the attract-mode sun outside the centred menu band (artist NICE 9).
+5. On a tablet: thumb reach in portrait, HUD readability at arm's length.
+6. Gamepad on a real pad (Linux and Windows), including hot-plug.
 7. On a phone: ship size and speed-zoom feel, camera lead/lag, hint plates under thumbs, minimap
    transparency over planets, CPU marker over the sun, moon speeds; then retune ship types and CPU levels.
 8. Artist: review the side-specific blast rims built tonight (bible note "pending artist review").
@@ -82,18 +82,20 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
     gallery renders (FLY! pressed, sound off, human pop, defeat).
 
 ## Open CEO Questions
-- Publish v0.11.0 (APK + Windows zip + Linux tar.gz + jar) as a GitHub pre-release and push `main`? Yes is my
-  recommendation. Details: night rules forbid pushes, so everything is built and committed locally; leak scan of
-  the APK and jar found no private email or client folder names.
-- Have the artist draw an original app icon (launcher and store) now, so M9 release prep isn't waiting on it? Yes is
-  my recommendation. Details: lint flags the missing icon; the app shows Android's default.
-- Raise the Android target to API 35 (free SDK download, no code change expected, a short retest)? Yes is my
-  recommendation. Details: lint flags the old target; the Play Store will ask for it before any listing.
-- (Rule: each open question is a single yes/no where Yes = the PM's recommendation.)
+- None open. (Rule, CEO batch dc42da17: each open question is a single yes/no where Yes = the PM's recommendation.)
+
+## Decisions (CEO batch dc42da17, 2026-12-24)
+- Q1 publish v0.11.0 (APK, Windows zip, Linux tar.gz, jar) as a pre-release and push `main`: YES. Done (v0.11.0,
+  leak scan re-run first: no personal email, no client names).
+- Q2 the artist draws an original app icon (launcher and store): YES. Next 1.
+- Q3 raise the Android target to API 35 and retest: YES. Next 2.
+- Q4 keep the rule: one yes/no per open question, Yes = the PM's recommendation: YES (standing).
 
 ## Release
-- Public repo: https://github.com/jlillywh/starship-salamis. Latest release v0.10.0 (versionCode 19).
+- Public repo: https://github.com/jlillywh/starship-salamis. Latest release v0.11.0 (versionCode 20): APK, Windows
+  zip, Linux tar.gz and jar. Older releases: `docs/ROADMAP_ARCHIVE.md`.
 - Each milestone: bump `versionName`/`versionCode` in `app/build.gradle.kts`, build the debug APK (and from M6 the
   PC packages: `./gradlew :desktop:fatJar :desktop:linuxImage :desktop:windowsZip`), post a GitHub pre-release
-  with them attached, link it in README. Never push the private email address or client folder names.
+  with them attached, link it in README. Never push the private email address or client folder names; the
+  Windows zip is scanned for the address itself (its bundled Java runtime carries third-party mail-domain text).
 - No Play Store until Jason says so.
