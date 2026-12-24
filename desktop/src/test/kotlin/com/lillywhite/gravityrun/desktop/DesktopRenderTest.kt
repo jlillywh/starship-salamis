@@ -21,11 +21,14 @@ class DesktopRenderTest {
 
     private fun frame(s: GameSession, w: Int, h: Int, touch: Boolean = false, save: String? = null): BufferedImage {
         val d = densityFor(w, h)
-        val controls = TouchControls().apply { layout(w, h) }
+        val controls = TouchControls().apply { layout(w, h, d) }
         s.layout = MenuLayout(w, h, d)
         val img = BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB)
         val g = img.createGraphics()
-        Renderer(Context(d)).render(android.graphics.Canvas(g, w, h), s, w, h, if (touch) controls else null)
+        val r = Renderer(Context(d)).apply { checkFit = true }
+        r.render(android.graphics.Canvas(g, w, h), s, w, h, if (touch) controls else null)
+        // every menu string inside its box, no edge marker on the minimap or a hint plate (artist, bible 1.10)
+        assertEquals("${w}x$h ${s.screen}", emptyList<String>(), r.overflows.toList())
         DesktopHints().draw(g, w, h, s, DesktopSettings(), false)
         g.dispose()
         if (save != null) File(save).apply { parentFile.mkdirs(); ImageIO.write(img, "png", this) }
@@ -139,5 +142,35 @@ class DesktopRenderTest {
         assertTrue("found the arrow ($free, $touch)", free > 0 && touch > 0)
         assertTrue("desktop arrow lower than the touch-layout one ($free vs $touch)", free > touch + 40)
         assertTrue("near the bottom edge ($free)", free > 720 * 0.7)
+    }
+
+    @Test
+    fun theKeyBarFitsNarrowWindowsAndHidesBehindTouchButtons() {
+        // artist large-screen pass: at 1080x1350 the flight hint ran off both sides
+        val s = session()
+        s.openPick(); s.lockIn(); s.tick(TouchControls())
+        val hints = DesktopHints()
+        val ds = DesktopSettings()
+        val raw = hints.lines(s, ds, false)
+        val img = BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB)
+        val g = img.createGraphics()
+        for ((w, h) in listOf(1080 to 1350, 800 to 600, 640 to 480, 1920 to 1080)) {
+            val ls = hints.fitted(raw, w, h) { size -> g.getFontMetrics(java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.BOLD, size)) }
+            val fm = g.getFontMetrics(java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.BOLD, hintsSize(hints)))
+            val avail = w - 2 * (minOf(w, h) * 0.03f)
+            for (l in ls) assertTrue("${w}x$h: '$l' fits", fm.stringWidth(l) + hintsSize(hints) <= avail)
+            assertTrue("${w}x$h: every hint kept", ls.joinToString("   ").replace("   ", " ") == raw.joinToString("   ").replace("   ", " "))
+        }
+        // with the touch buttons on, nothing is drawn in flight
+        val shot = BufferedImage(1280, 720, BufferedImage.TYPE_INT_ARGB)
+        val sg = shot.createGraphics()
+        hints.draw(sg, 1280, 720, s, DesktopSettings().apply { touchButtons = true }, false)
+        var n = 0
+        for (y in 0 until 720 step 4) for (x in 0 until 1280 step 4) if (shot.getRGB(x, y) != 0) n++
+        assertEquals("no key bar over the touch buttons", 0, n)
+    }
+
+    private fun hintsSize(h: DesktopHints): Int {
+        val f = DesktopHints::class.java.getDeclaredField("fontH"); f.isAccessible = true; return f.getInt(h)
     }
 }

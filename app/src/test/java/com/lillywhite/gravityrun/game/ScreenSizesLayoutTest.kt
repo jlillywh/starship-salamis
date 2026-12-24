@@ -73,8 +73,13 @@ class ScreenSizesLayoutTest {
             val l = MenuLayout(s.w, s.h, s.density)
             val t = TouchControls().apply { layout(s.w, s.h, s.density) }
             for (r in arrayOf(l.playerBar, l.cpuBar, l.minimap)) assertTrue("${s.name}: on screen", inside(r, s))
-            assertTrue("${s.name}: minimap right of the player's bar", l.minimap[0] > l.playerBar[2])
+            // beside the player's block, clear of the alien's, or (narrow screens) under the player's block
+            val beside = l.minimap[0] > l.playerBar[2] &&
+                l.minimap[2] + l.ui * 0.04f <= s.w - l.ui * MenuLayout.HUD_PAD - l.ui * MenuLayout.ALIEN_BLOCK
+            val under = l.minimap[1] > l.playerBar[3] && l.minimap[2] < s.w / 2f
+            assertTrue("${s.name}: minimap placed", beside || under)
             assertTrue("${s.name}: minimap left of the CPU bar", l.minimap[2] < l.cpuBar[0])
+            assertTrue("${s.name}: minimap above the flight buttons' band", l.minimap[3] < s.h * 0.5f)
             assertTrue("${s.name}: minimap readable (${l.minimap[2] - l.minimap[0]} px)", (l.minimap[2] - l.minimap[0]) / s.density >= 60f)
             assertTrue("${s.name}: HUD in the top part", l.playerBar[3] < s.h * 0.25f)
             // the pause button is on screen and clear of SPECIAL (the highest flight button)

@@ -29,7 +29,7 @@ class TabletRenderTest {
         val dm = ctx.resources.displayMetrics
         val w = dm.widthPixels
         val h = dm.heightPixels
-        val renderer = Renderer(ctx)
+        val renderer = Renderer(ctx).apply { checkFit = true }
         val input = TouchControls().apply { layout(w, h, dm.density) }
         val s = GameSession(seed = 4, arenas = Arenas.all()).apply { layout = MenuLayout(w, h, dm.density) }
         val lay = s.layout!!
@@ -60,6 +60,8 @@ class TabletRenderTest {
         s.requestPause(); s.tick(input)
         assertEquals(Screen.PAUSED, s.screen)
         frame("pause")
+        // every menu string (real fonts) stays inside its card, pill or the screen
+        assertEquals("$name: text running out of its box", emptyList<String>(), renderer.overflows.toList())
     }
 
     @Test @Config(sdk = [34], qualifiers = "w1280dp-h800dp-land-xhdpi")

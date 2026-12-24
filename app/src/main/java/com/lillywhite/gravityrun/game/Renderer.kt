@@ -206,6 +206,28 @@ class Renderer(private val context: Context) {
     /** The HUD and view size unit for this frame ([MenuLayout.uiHeight]). */
     private var ui = 1f
 
+    /** Tests: when on, every menu string that runs outside its card, pill or the screen is recorded in [overflows]. */
+    var checkFit = false
+    val overflows = LinkedHashSet<String>()
+    private var frameW = 0f
+    private var hudLayout: MenuLayout? = null
+    /** Hint plates drawn this frame (left, top, right, bottom); edge markers slide clear of them. */
+    private val plates = Array(2) { FloatArray(4) }
+    private var plateCount = 0
+
+    /** Lowers the text size until [s] fits [maxW] (never below 12 dp, the bible's floor; [fit] reports the rest). */
+    private fun shrinkToFit(s: String, maxW: Float) {
+        while (text.textSize > dp(12f) && text.measureText(s) > maxW) text.textSize = maxOf(dp(12f), text.textSize * 0.95f)
+    }
+
+    /** Records [s] (drawn at [x] with the text paint's current size and alignment) if it leaves [left]..[right]. */
+    private fun fit(s: String, x: Float, left: Float, right: Float) {
+        if (!checkFit) return
+        val tw = text.measureText(s)
+        val l = when (text.textAlign) { Paint.Align.LEFT -> x; Paint.Align.RIGHT -> x - tw; else -> x - tw / 2 }
+        if (l < left - 0.5f || l + tw > right + 0.5f) overflows.add("$s (${l.toInt()}..${(l + tw).toInt()} not in ${left.toInt()}..${right.toInt()})")
+    }
+
     init {
         star(burst, 10, 1f, 0.5f)
         star(popHuman, 11, 1f, 38f / 70f)
@@ -250,6 +272,9 @@ class Renderer(private val context: Context) {
         // Speed zoom: the screen spans viewHeight x camera zoom world units top to bottom; wider phones
         // simply see more to the sides
         ui = MenuLayout.uiHeight(width, height, density)
+        frameW = width.toFloat()
+        hudLayout = s.layout
+        plateCount = 0
         scale = (ui / (cfg.viewHeight * cam.zoom)).toFloat()
         val halfW = width / 2.0 / scale
         val halfH = height / 2.0 / scale
@@ -379,10 +404,50 @@ class Renderer(private val context: Context) {
 
     /** Where an edge marker goes once slid clear of the buttons and the pause button (into [markerAt]). */
     private fun clear(t: TouchControls?, lay: MenuLayout?, x: Float, y: Float, angle: Double, size: Float, textSize: Float, width: Int, height: Int) {
-        if (t == null) { markerAt[0] = x; markerAt[1] = y; return }
         val back = size * 2.2f
-        t.clearMarker(x, y, size + dp(16f), -cos(angle).toFloat() * back, -sin(angle).toFloat() * back, textSize * 1.3f + dp(8f),
+        val lx = -cos(angle).toFloat() * back
+        val ly = -sin(angle).toFloat() * back
+        val reach = size + dp(16f)
+        val labelReach = textSize * 1.3f + dp(8f)
+        markerAt[0] = x; markerAt[1] = y
+        t?.clearMarker(x, y, reach, lx, ly, labelReach,
             width / 2f, height / 2f, lay?.pauseX ?: 0f, lay?.pauseY ?: 0f, lay?.pauseR ?: 0f, markerAt)
+        val px = markerAt[0]
+        var py = markerAt[1]
+        val gap = dp(6f)
+        val ty = ly + textSize * 0.35f
+        val tr = textSize * 0.8f + gap
+        var moved = false
+        var n = 0
+        // The round-start hint plates sit beside the right-hand buttons: a marker touching one moves up along
+        // the edge until it keeps 6 dp clear (artist large-screen pass, bible 1.10)
+        while (n++ < 2000 && py > 0f && (onPlate(px, py, size + gap) || onPlate(px + lx, py + ty, tr))) { py -= dp(2f); moved = true }
+        // Narrow screens put the minimap under the player's HUD block: a marker touching it moves down
+        val map = lay?.minimap
+        if (map != null) {
+            n = 0
+            while (n++ < 2000 && py < height && (onRect(map, px, py, size + gap) || onRect(map, px + lx, py + ty, tr))) { py += dp(2f); moved = true }
+        }
+        markerAt[1] = py
+        if (moved && t != null) t.clearMarker(px, py, reach, lx, ly, labelReach,
+            width / 2f, height / 2f, lay?.pauseX ?: 0f, lay?.pauseY ?: 0f, lay?.pauseR ?: 0f, markerAt)
+        if (checkFit) {
+            val mx = markerAt[0]; val my = markerAt[1]
+            if (map != null && (onRect(map, mx, my, size) || onRect(map, mx + lx, my + ty, textSize * 0.8f))) overflows.add("edge marker on the minimap at ${mx.toInt()},${my.toInt()}")
+            if (onPlate(mx, my, size) || onPlate(mx + lx, my + ty, textSize * 0.8f)) overflows.add("edge marker on a hint plate at ${mx.toInt()},${my.toInt()}")
+        }
+    }
+
+    private fun onRect(p: FloatArray, x: Float, y: Float, reach: Float): Boolean {
+        val nx = x.coerceIn(p[0], p[2]); val ny = y.coerceIn(p[1], p[3])
+        val dx = x - nx; val dy = y - ny
+        return dx * dx + dy * dy < reach * reach
+    }
+
+    /** True if a disc at (x, y) of radius [reach] touches one of this frame's hint plates. */
+    private fun onPlate(x: Float, y: Float, reach: Float): Boolean {
+        for (i in 0 until plateCount) if (onRect(plates[i], x, y, reach)) return true
+        return false
     }
 
     /** A pulp arrowhead with an ink outline, pointing along [angle]. */
@@ -868,10 +933,34 @@ class Renderer(private val context: Context) {
         text.textSize = h * 0.8f
         text.textAlign = Paint.Align.LEFT
         text.color = if (m.ammoLeft(m.human) > 0) colHudHuman else colOverheat
-        c.drawText(ammoText(m.ammoLeft(m.human)), (hx + sz).toFloat() + h * 0.15f, top + sz * 0.85f, text)
+        outlined(c, ammoText(m.ammoLeft(m.human)), (hx + sz).toFloat() + h * 0.15f, top + sz * 0.85f)
         text.textAlign = Paint.Align.RIGHT
         text.color = if (m.ammoLeft(m.alien) > 0) colHudAlien else colOverheat
-        c.drawText(ammoText(m.ammoLeft(m.alien)), ax.toFloat() - h * 0.15f, top + sz * 0.85f, text)
+        val ammoA = ammoText(m.ammoLeft(m.alien))
+        outlined(c, ammoA, ax.toFloat() - h * 0.15f, top + sz * 0.85f)
+        if (checkFit) {
+            // The minimap keeps 0.04 U clear of both corner blocks (artist large-screen pass, bible 1.10)
+            val lay = hudLayout
+            if (lay != null) {
+                val alienLeft = ax - h * 0.15f - text.measureText(ammoA)
+                val playerRight = hx + sz + h * 0.15f + text.measureText(ammoText(m.ammoLeft(m.human)))
+                val gap = ui * 0.04f
+                val mapTop = lay.minimap[1] < pad + h * 1.5f + h // minimap level with the name row
+                if (mapTop && (lay.minimap[2] + gap > alienLeft || lay.minimap[0] - gap < playerRight))
+                    overflows.add("minimap ${lay.minimap[0].toInt()}..${lay.minimap[2].toInt()} vs HUD blocks ${playerRight.toInt()}/${alienLeft.toInt()}")
+            }
+        }
+    }
+
+    /** HUD text with a thin ink outline (reads over the bright sun; artist large-screen pass). */
+    private fun outlined(c: Canvas, s: String, x: Float, y: Float) {
+        val col = text.color
+        text.color = ink
+        text.style = Paint.Style.STROKE; text.strokeJoin = Paint.Join.ROUND; text.strokeWidth = dp(1.5f) * 2
+        c.drawText(s, x, y, text)
+        text.style = Paint.Style.FILL
+        text.color = col
+        c.drawText(s, x, y, text)
     }
 
     private val ammoTexts = Array(16) { "×$it" }
@@ -906,13 +995,21 @@ class Renderer(private val context: Context) {
             val tx = ac[0] + ch * 0.24f + isz
             text.typeface = black; text.textSkewX = -0.12f; text.textAlign = Paint.Align.LEFT
             text.textSize = ch * 0.27f; text.color = colHudAlien
+            val acRight = ac[2] - dp(6f)
+            shrinkToFit(nameOf[key]!!, acRight - tx)
+            fit(nameOf[key]!!, tx, tx, acRight)
             c.drawText(nameOf[key]!!, tx, ac[1] + ch * 0.34f, text)
             text.typeface = condensed; text.textSkewX = 0f
             text.textSize = ch * 0.15f; text.color = colHudText
+            shrinkToFit(roleOf[key]!!, acRight - tx)
+            fit(roleOf[key]!!, tx, tx, acRight)
             c.drawText(roleOf[key]!!, tx, ac[1] + ch * 0.55f, text)
             val ai = pickable.indexOf(foe.type.special)
             text.color = colHudAlien
-            c.drawText(context.getString(R.string.pick_special, nameAlien[ai], s.match.cfg.ammoOf(foe.type.special) - foe.ammoUsed), tx, ac[1] + ch * 0.74f, text)
+            val spec = context.getString(R.string.pick_special, nameAlien[ai], s.match.cfg.ammoOf(foe.type.special) - foe.ammoUsed)
+            shrinkToFit(spec, acRight - tx)
+            fit(spec, tx, tx, acRight)
+            c.drawText(spec, tx, ac[1] + ch * 0.74f, text)
             pips(c, foe.hull, foe.type.profile.hull, ac[2] - ch * 0.12f, ac[1] + ch * 0.8f, ch * 0.12f, colHudAlien, rightToLeft = true)
         }
         text.typeface = condensed; text.textSkewX = 0f; text.textAlign = Paint.Align.RIGHT
@@ -942,36 +1039,53 @@ class Renderer(private val context: Context) {
             text.textSize = cardH * 0.085f
             text.color = if (sel) colMenuSelected else colHudHuman
             text.alpha = dim
+            val inL = r[0] + dp(6f)
+            val inR = r[2] - dp(6f)
+            fit(nameOf[key]!!, cx, inL, inR)
             c.drawText(nameOf[key]!!, cx, r[1] + cardH * 0.45f, text)
             text.typeface = condensed; text.textSkewX = 0f
             text.textSize = cardH * 0.056f; text.color = colHudText; text.alpha = dim
-            var y = r[1] + cardH * 0.535f
-            for (line in wrap(roleOf[key]!!, cw * 0.9f)) { c.drawText(line, cx, y, text); y += text.textSize * 1.12f }
+            var y = r[1] + cardH * 0.525f
+            val roleLines = wrap(roleOf[key]!!, cw * 0.9f)
+            // two role lines are reserved, so every card's special line sits at the same height (bible 1.10)
+            if (checkFit && roleLines.size > 2) overflows.add("${roleOf[key]} wraps to ${roleLines.size} lines")
+            for (line in roleLines) { fit(line, cx, inL, inR); c.drawText(line, cx, y, text); y += text.textSize * 1.12f }
+            if (checkFit && y - text.textSize * 1.12f + text.textSize * 0.25f > r[1] + cardH * CARD_SPECIAL_Y - text.textSize * 0.8f)
+                overflows.add("${roleOf[key]} runs into the special line")
             val wi = pickable.indexOf(f.type.special)
             val isz = (cardH * 0.075f).toInt()
             text.textSize = cardH * 0.056f; text.color = colHudHuman
             val special = nameHuman[wi] + " ×" + (s.match.cfg.ammoOf(f.type.special) - f.ammoUsed)
             val sw = text.measureText(special)
             val il = (cx - (sw + isz * 1.2f) / 2).toInt()
-            val iy = (r[1] + cardH * 0.665f - isz * 0.8f).toInt()
+            val iy = (r[1] + cardH * CARD_SPECIAL_Y - isz * 0.8f).toInt()
             iconHuman[wi].alpha = dim
             iconHuman[wi].setBounds(il, iy, il + isz, iy + isz); iconHuman[wi].draw(c)
             iconHuman[wi].alpha = 255
             text.textAlign = Paint.Align.LEFT; text.alpha = dim
-            c.drawText(special, il + isz * 1.2f, r[1] + cardH * 0.665f, text)
+            if (checkFit && (il < inL || il + isz * 1.2f + sw > inR)) overflows.add("$special (card ${f.type.id})")
+            c.drawText(special, il + isz * 1.2f, r[1] + cardH * CARD_SPECIAL_Y, text)
             text.textAlign = Paint.Align.CENTER
             val ph = cardH * 0.055f
             val pw = f.type.profile.hull * ph * 0.8f - ph * 0.2f
-            if (f.alive) pips(c, f.hull, f.type.profile.hull, cx - pw / 2, r[1] + cardH * 0.72f, ph, colHudHuman, rightToLeft = false)
-            else pips(c, 0, f.type.profile.hull, cx - pw / 2, r[1] + cardH * 0.72f, ph, colHudHuman, rightToLeft = false)
+            if (f.alive) pips(c, f.hull, f.type.profile.hull, cx - pw / 2, r[1] + cardH * CARD_PIPS_Y, ph, colHudHuman, rightToLeft = false)
+            else pips(c, 0, f.type.profile.hull, cx - pw / 2, r[1] + cardH * CARD_PIPS_Y, ph, colHudHuman, rightToLeft = false)
             text.typeface = condensed; text.textSize = cardH * 0.052f
             if (foe != null) {
                 strongWeak(f.type.special)?.let { (strong, weak) ->
+                    fit(strong, cx, inL, inR); fit(weak, cx, inL, inR)
                     text.color = colWin; text.alpha = dim; c.drawText(strong, cx, r[1] + cardH * 0.86f, text)
                     text.color = colLose; text.alpha = dim; c.drawText(weak, cx, r[1] + cardH * 0.94f, text)
                 }
                 text.alpha = 255
-                if (usable && Counters.strongVs(f.type.special) == foe.type.special) badge(c, r[2] - cw * 0.08f, r[1] + cardH * 0.02f, cardH * 0.08f)
+                if (usable && Counters.strongVs(f.type.special) == foe.type.special) {
+                    // Anchored inside its card: right edge 6 dp in, poking 0.4 of its height above (bible 1.10)
+                    val bs = cardH * 0.08f
+                    text.typeface = black; text.textSize = bs
+                    val half = text.measureText(pickCounter) / 2 + bs * 0.5f
+                    text.typeface = condensed
+                    badge(c, r[2] - dp(6f) - half, r[1] + bs * 0.23f, bs)
+                }
             }
             text.alpha = 255
             if (!f.alive) stamp(c, pickLost, cx, r[1] + cardH * 0.25f, cardH * 0.12f)
@@ -1307,6 +1421,7 @@ class Renderer(private val context: Context) {
             val ty = if (special) y + text.textSize * 0.35f else t.cy[TouchControls.Button.THRUST.ordinal] - t.radius * 1.45f
             val tw = text.measureText(hint)
             rect.set(tx - tw - r * 0.15f, ty - text.textSize * 1.05f, tx + r * 0.15f, ty + text.textSize * 0.38f)
+            if (plateCount < plates.size) { val p = plates[plateCount++]; p[0] = rect.left; p[1] = rect.top; p[2] = rect.right; p[3] = rect.bottom }
             fill.color = ink; fill.alpha = a * 200 / 255; c.drawRoundRect(rect, r * 0.1f, r * 0.1f, fill); fill.alpha = 255
             text.color = colTagline; text.alpha = a
             c.drawText(hint, tx, ty, text)
@@ -1388,6 +1503,7 @@ class Renderer(private val context: Context) {
         text.textAlign = Paint.Align.CENTER
         text.textSize = size
         text.color = color
+        fit(s, x, 0f, frameW)
         c.drawText(s, x, y, text)
     }
 
@@ -1425,10 +1541,12 @@ class Renderer(private val context: Context) {
             text.textAlign = Paint.Align.CENTER
             text.textSize = h * 0.55f
             text.color = ink
+            fit(s, cx, r[0] + radius * 0.4f, r[2] - radius * 0.4f)
             c.drawText(s, cx, r[1] + h * 0.7f, text)
             text.textSkewX = 0f; text.typeface = condensed
         } else {
             label(c, s, cx, r[1] + h * 0.66f, h * 0.45f, if (selected) colMenuTextSelected else colMenuText)
+            fit(s, cx, r[0] + radius * 0.4f, r[2] - radius * 0.4f)
         }
     }
 
@@ -1541,6 +1659,9 @@ class Renderer(private val context: Context) {
         const val BLAST_WASH = 0.16f
         /** Edge markers are kept this fraction of the half UI unit ([MenuLayout.uiHeight]; the half-height on phones) away from the top and bottom edges. */
         const val MARKER_INSET_Y = 0.65
+        /** Pick card: the special line's and hull pips' heights (fractions of the card), below two role lines. */
+        const val CARD_SPECIAL_Y = 0.685f
+        const val CARD_PIPS_Y = 0.73f
         /** The same without on-screen buttons: just below the HUD (HUD_BOTTOM 0.2 H = 0.4 of the half height). */
         const val MARKER_INSET_Y_FREE = 0.48
     }

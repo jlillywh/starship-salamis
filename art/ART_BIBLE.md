@@ -1,7 +1,10 @@
 # Starship Salamis: art bible
 
-Version 1.9 (2026-12-23) · Owner: artist · Status: draft, pending Jason's review.
-Changelog: 1.9 (HUD re-check on v0.9.5 renders) records the shipped 0.9.4/0.9.5 HUD: corner padding 0.05 H,
+Version 1.10 (2026-12-23) · Owner: artist · Status: draft, pending Jason's review.
+Changelog: 1.10 (large-screen pass on 0.11.0 tablet, portrait and desktop renders) adds "Large screens":
+the one-unit rule, minimap / HUD clearance on narrow screens, COUNTER! ribbon anchoring, two-line role text
+in cards, marker vs hint-plate clearance, ink stroke on HUD clip text, desktop key bar fit. No new colours.
+1.9 (HUD re-check on v0.9.5 renders) records the shipped 0.9.4/0.9.5 HUD: corner padding 0.05 H,
 minimap top-left and semi-transparent, sprites 1.8 x hit radius, speed zoom, FIRE hint plate, fuse shell and
 blast look, result-screen roster/tally positions; adds the layout rules "no HUD text under the minimap" and
 "edge markers stay readable over hint plates". No new colours.
@@ -496,6 +499,31 @@ Density in the gallery renders is ~3.0 px/dp. Fractions are of screen height (H)
   tally "YOUR FLEET n · ALIEN FLEET n" in tagline_text at 0.635 H; prompt "TAP FOR THE NEXT BOUT" /
   "TAP TO FLY AGAIN" in hud_text 0.055 H at 0.72 H (bouts) or 0.66 H. Keep >= 2 dp of clear space between
   the roster sprites and the tally caps.
+
+## Large screens (1.10: tablets, portrait, desktop; checked on 0.11.0 renders)
+One UI unit U = the screen's short side, capped at 500 dp (phones unchanged). HUD, buttons, markers and the
+game view size from U; menus sit in a centred band. Everything below is in U or dp. NO new colours.
+- Physical size is the target, not pixels: on a 10 inch tablet (density 2) and 7 inch (1.5) the ship, HUD
+  name (~17 dp) and buttons should match a phone in dp; the extra screen is open space, and that is fine.
+- Minimum text: 12 dp for any label (marker labels, STRONG/WEAK, role lines), 11 dp only for planet markers.
+- Narrow screens (portrait phone, portrait desktop window): the minimap must keep >= 0.04 U clear of the
+  measured left edge of the alien HUD block (clip text "xN" + icon). If it does not fit beside the player's
+  energy bar, put it under the player's block (left-aligned, top = energy bar bottom + 0.03 U).
+- HUD clip text ("x3", "x5") gets the same 1.5 dp ink stroke as marker labels: the HUD can sit over a
+  cream sun, where unstroked hud_alien text vanishes.
+- Edge markers keep >= 6 dp clear of every hint plate and of the key-hint bar (slide along the edge),
+  not just drawn above them.
+- Pick cards: the role line always reserves TWO lines of height (wrapped or not), so the special line
+  never moves up into a wrapped role; the COUNTER! ribbon is anchored inside its card (right edge at card
+  right - 6 dp, top at card top - 0.4 x ribbon height) and the "PICK YOUR SHIP" header keeps >= ribbon
+  height + 6 dp above the cards, so the ribbon never touches the header or the next card.
+- Portrait pick (2x2 grid) and portrait title: centre the whole block vertically in the safe area (equal
+  empty space above the header and below LAUNCH! / FLY!).
+- Title decor planet sits outside the centred menu band (or fully behind the title text), never behind the
+  CPU SKILL buttons or the tagline.
+- Desktop key-hint bar (tagline_text on an ink plate, bottom centre): must fit inside the window minus
+  0.03 U each side; if it does not, wrap to two centred lines (never clip). Hide it when the touch buttons
+  are shown (desktop_touch): it collides with the FIRE ring and turn buttons.
 
 ## Do / don't
 - DO keep every ship inside the r=28 circle, nose +x, centred at (32,32).

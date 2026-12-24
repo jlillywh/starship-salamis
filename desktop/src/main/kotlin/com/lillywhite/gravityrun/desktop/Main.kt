@@ -281,18 +281,19 @@ class DesktopHints {
     }
 
     fun draw(g: Graphics2D, w: Int, h: Int, session: GameSession, ds: DesktopSettings, pad: Boolean) {
-        val ls = lines(session, ds, pad)
-        if (ls.isEmpty()) return
-        val size = (h * 0.028f).coerceIn(11f, 30f).toInt()
-        if (font == null || fontH != size) { font = Font(Font.SANS_SERIF, Font.BOLD, size); fontH = size }
+        // With the touch buttons showing in flight, the buttons explain themselves: no key bar (artist, bible 1.10)
+        if (ds.touchButtons && session.screen == Screen.PLAYING) return
+        val raw = lines(session, ds, pad)
+        if (raw.isEmpty()) return
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-        g.font = font
+        val ls = fitted(raw, w, h) { size -> g.getFontMetrics(fontOf(size)) }
+        g.font = fontOf(fontH)
         val fm = g.fontMetrics
-        // Bottom centre (below the edge-marker band); with the touch buttons showing, top centre under the HUD
+        val size = fontH
+        // Bottom centre, below the edge-marker band
         val lineH = (fm.height * 1.25f).toInt()
-        var y = if (ds.touchButtons && session.screen == Screen.PLAYING && !session.resultShowing()) (h * MenuLayout.HUD_BOTTOM).toInt() + lineH
-            else h - lineH * ls.size - (h * 0.02f).toInt() + fm.ascent
+        var y = h - lineH * ls.size - (h * 0.02f).toInt() + fm.ascent
         for (s in ls) {
             val tw = fm.stringWidth(s)
             val x = (w - tw) / 2
@@ -304,7 +305,34 @@ class DesktopHints {
         }
     }
 
-    companion object { const val HINT_TIME = 4.0 }
+    private fun fontOf(size: Int): Font {
+        if (font == null || fontH != size) { font = Font(Font.SANS_SERIF, Font.BOLD, size); fontH = size }
+        return font!!
+    }
+
+    /**
+     * The hint lines at the largest size (11-30 px) whose plates fit the window less 0.03 of its short side each
+     * side; lines still too wide at 11 px split in two at a gap between hints. Sets [fontH].
+     */
+    fun fitted(raw: List<String>, w: Int, h: Int, metrics: (Int) -> java.awt.FontMetrics): List<String> {
+        val avail = w - 2 * (minOf(w, h) * 0.03f)
+        var size = (h * 0.028f).coerceIn(MIN_SIZE.toFloat(), 30f).toInt()
+        fun widest(ls: List<String>, sz: Int): Float { val fm = metrics(sz); return ls.maxOf { fm.stringWidth(it) + sz.toFloat() } }
+        while (size > MIN_SIZE && widest(raw, size) > avail) size--
+        var ls = raw
+        if (widest(ls, size) > avail) ls = raw.flatMap { split(it) }
+        fontOf(size)
+        return ls
+    }
+
+    private fun split(s: String): List<String> {
+        val parts = s.split("   ")
+        if (parts.size < 2) return listOf(s)
+        val half = (parts.size + 1) / 2
+        return listOf(parts.take(half).joinToString("   "), parts.drop(half).joinToString("   "))
+    }
+
+    companion object { const val HINT_TIME = 4.0; const val MIN_SIZE = 11 }
 }
 
 /** Crash reports for the desktop (the phone's CrashReports needs Android): a text file in the settings folder. */

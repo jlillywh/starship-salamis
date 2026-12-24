@@ -78,13 +78,20 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
         val mw = minOf(maxOf(w * 0.13f, u * 0.2f), u * 0.24f * worldAspect, (w - pad - u * 0.17f) - (playerBar[2] + u * 0.17f) - pad)
         val mh = mw / worldAspect
         val ml = playerBar[2] + u * 0.17f // (clear of the RECHARGING label that runs past the bar)
-        minimap[0] = ml; minimap[1] = pad; minimap[2] = ml + mw; minimap[3] = pad + mh
+        if (ml + mw + u * 0.04f <= w - pad - u * ALIEN_BLOCK) {
+            minimap[0] = ml; minimap[1] = pad; minimap[2] = ml + mw; minimap[3] = pad + mh
+        } else {
+            // Narrow screens (portrait): no room between the corner blocks, so it goes under the player's block
+            val top = playerBar[3] + u * 0.03f
+            minimap[0] = pad; minimap[1] = top; minimap[2] = pad + mw; minimap[3] = top + mh
+        }
         set(arena, w / 2, fy(0.615f), maxOf(w * 0.40f, h * 0.6f), h * 0.10f)
         set(fly, w / 2, fy(0.80f), maxOf(w * 0.26f, h * 0.36f), h * 0.14f)
         if (w >= this.h) {
             pickHeaderY = fy(0.085f)
             pickLabelY = fy(0.375f)
-            set(alienCard, w / 2, fy(0.215f), minOf(w * 0.46f, h * 1.1f), h * 0.19f)
+            // (at least 0.8 of the band's height wide, so its role line fits on squarer 4:3 screens)
+            set(alienCard, w / 2, fy(0.215f), minOf(maxOf(w * 0.46f, h * 0.8f), h * 1.1f, w * 0.92f), h * 0.19f)
             val cw = w * 0.205f
             val cgap = w * 0.022f
             val cleft = (w - 4 * cw - 3 * cgap) / 2
@@ -137,6 +144,8 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
         const val FRAME_ASPECT = 1.0f
         /** Smallest touch target (dp) for menu rects and round buttons (art bible). */
         const val MIN_TARGET_DP = 48f
+        /** Room the alien's top-right name, special icon and clip count need (UI units; the longest name). */
+        const val ALIEN_BLOCK = 0.42f
         /** Pick-screen card shapes (width / height) as on a 20:9 landscape phone, reused for the portrait grid. */
         const val CARD_ASPECT = 1.17f
         const val ALIEN_CARD_ASPECT = 5.4f

@@ -161,11 +161,30 @@ class RendererTest {
         assertTrue(bmp.getPixel(sx(s, m.human.x), sy(s, m.human.y)) != spaceBg)
 
         // The CPU far off to the right: an alien-coloured arrow on the right edge, at the player's height
+        // (once the round-start hint plates are gone: during them the marker slides clear of the plates)
+        while (m.time <= Renderer.FIRE_HINT_TIME) m.step()
+        m.human.x = 8.0; m.human.y = 300.0; m.human.vx = 0.0; m.human.vy = 0.0; m.human.hull = m.human.profile.hull
         m.alien.x = m.human.x + 2500; m.alien.y = m.human.y
+        s.camera.snap(m.human)
         bmp = frame(s, File(app, "build/gallery/cpu_marker.png"))
         val alienCol = RuntimeEnvironment.getApplication().getColor(com.lillywhite.gravityrun.R.color.hud_alien)
         val y = h / 2 + (s.camera.offsetY(m.alien.y) * scale(s)).toInt()
         assertTrue("marker near the right edge", (w * 3 / 4 until w).any { bmp.getPixel(it, y) == alienCol })
+
+        // Round start: the SPECIAL hint plate sits left of SPECIAL; a marker that would touch it slides up
+        // clear of it (artist large-screen pass, bible 1.10), still on the right edge
+        s.startRound()
+        val m2 = s.match
+        m2.human.x = 8.0; m2.human.y = 300.0; m2.human.vx = 0.0; m2.human.vy = 0.0
+        m2.alien.x = m2.human.x + 2500; m2.alien.y = m2.human.y
+        s.camera.snap(m2.human)
+        bmp = frame(s, File(app, "build/gallery/cpu_marker_plates.png"))
+        val sp = TouchControls.Button.SPECIAL.ordinal
+        val plateTop = (input.cy[sp] - input.radius * 0.3f * 1.05f).toInt()
+        var lowest = -1
+        for (yy in 0 until plateTop) if ((w * 3 / 4 until w).any { bmp.getPixel(it, yy) == alienCol }) lowest = yy
+        assertTrue("marker still drawn on the right", lowest >= 0)
+        assertTrue("arrow above the plate ($lowest vs $plateTop)", lowest < plateTop)
 
         m.alien.vx = 0.0; m.alien.vy = 0.0
         m.alien.x = m.arena.planets[0].x + m.arena.planets[0].radius + 30; m.alien.y = m.arena.planets[0].y
