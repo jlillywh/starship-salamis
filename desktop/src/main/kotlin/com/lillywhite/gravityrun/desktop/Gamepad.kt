@@ -102,7 +102,7 @@ class GamepadMapper(var deadZone: Float = 0.35f) {
  * button, 2 = axis, 0x80 = initial state), applied to a [GamepadState] with the xpad layout. Pure parser
  * plus a reader thread, so no native library is needed on Linux.
  */
-class LinuxJoystick private constructor(private val input: InputStream) : AutoCloseable {
+class LinuxJoystick internal constructor(private val input: InputStream) : AutoCloseable {
     private val state = GamepadState()
     @Volatile private var open = true
     private val thread = Thread({ readLoop() }, "gamepad-js").apply { isDaemon = true; start() }

@@ -6,6 +6,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 // android.graphics / Context calls the renderer makes, and R is generated from the app's res/values.
 plugins {
     id("org.jetbrains.kotlin.jvm")
+    jacoco
 }
 
 val appVersion: String = Regex("versionName = \"([^\"]+)\"")
@@ -207,4 +208,10 @@ val windowsZip by tasks.registering {
             "The title font Bangers is under the SIL Open Font License (inside the jar, assets/fonts/OFL-Bangers.txt).\r\n")
         exec { workingDir = stage.parentFile; commandLine("zip", "-qr", dist.resolve("starship-salamis-$appVersion-windows-x64.zip").path, "StarshipSalamis") }
     }
+}
+
+// Coverage of the desktop code and the shared game code it compiles: ./gradlew :desktop:test :desktop:jacocoTestReport
+tasks.jacocoTestReport {
+    dependsOn(tasks.test)
+    reports { xml.required.set(true); html.required.set(true) }
 }

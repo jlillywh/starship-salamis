@@ -91,4 +91,27 @@ class GamepadTest {
         LinuxJoystick.apply(ev(2, 7, -32767), s)
         assertTrue(s.has(GamepadState.UP))
     }
+
+    @Test
+    fun theLinuxReaderFollowsThePadAndNoticesWhenItIsUnplugged() {
+        // A recorded /dev/input/js stream: A down, stick hard left, then the device goes away (end of stream)
+        fun ev(type: Int, number: Int, value: Int) = byteArrayOf(0, 0, 0, 0, (value and 0xFF).toByte(), (value shr 8 and 0xFF).toByte(), type.toByte(), number.toByte())
+        val bytes = ev(1, 0, 1) + ev(2, 0, -32767) + ev(1, 2, 1) + ev(1, 2, 0)
+        val js = LinuxJoystick(java.io.ByteArrayInputStream(bytes))
+        val out = GamepadState()
+        var alive = true
+        val until = System.currentTimeMillis() + 5000
+        while (alive && System.currentTimeMillis() < until) { alive = js.poll(out); Thread.sleep(5) }
+        assertFalse("end of stream = pad unplugged", alive)
+        assertTrue("A held", out.has(GamepadState.A))
+        assertFalse("X pressed and let go", out.has(GamepadState.X))
+        assertEquals(-1f, out.lx, 1e-3f)
+        js.close()
+        // a half-sent event at the end is not applied
+        val half = LinuxJoystick(java.io.ByteArrayInputStream(ev(1, 1, 1).copyOf(5)))
+        val o2 = GamepadState()
+        val end = System.currentTimeMillis() + 5000
+        while (half.poll(o2) && System.currentTimeMillis() < end) Thread.sleep(5)
+        assertFalse(o2.has(GamepadState.B))
+    }
 }

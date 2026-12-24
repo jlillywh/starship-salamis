@@ -123,4 +123,46 @@ class DesktopInputTest {
         i.back = true; input.pad(i); i.back = false; tick()
         assertEquals("Start pauses", Screen.PAUSED, session.screen)
     }
+
+    /** The same one-finger touches the window's mouse listener sends. */
+    private fun mouse(action: Int, x: Float, y: Float) = controls.onTouch(android.view.MotionEvent(action, floatArrayOf(x), floatArrayOf(y)))
+
+    @Test
+    fun aMouseWorksTheOnScreenButtonsLikeOneFinger() {
+        // night item 5: mouse input. Press on FIRE holds it, dragging off lets go, releasing lets go
+        val f = TouchControls.Button.FIRE.ordinal
+        val th = TouchControls.Button.THRUST.ordinal
+        mouse(android.view.MotionEvent.ACTION_DOWN, controls.cx[f], controls.cy[f])
+        assertTrue(controls.pressed(TouchControls.Button.FIRE))
+        mouse(android.view.MotionEvent.ACTION_MOVE, controls.cx[th], controls.cy[th])
+        assertFalse("dragged off FIRE", controls.pressed(TouchControls.Button.FIRE))
+        assertTrue("onto THRUST", controls.pressed(TouchControls.Button.THRUST))
+        mouse(android.view.MotionEvent.ACTION_MOVE, 640f, 360f)
+        assertFalse(controls.pressed(TouchControls.Button.THRUST))
+        mouse(android.view.MotionEvent.ACTION_UP, 640f, 360f)
+        for (b in TouchControls.Button.values()) assertFalse(controls.pressed(b))
+    }
+
+    @Test
+    fun aMouseClickWorksTheMenus() {
+        val lay = session.layout!!
+        tick()
+        mouse(android.view.MotionEvent.ACTION_DOWN, (lay.fly[0] + lay.fly[2]) / 2, (lay.fly[1] + lay.fly[3]) / 2)
+        mouse(android.view.MotionEvent.ACTION_UP, (lay.fly[0] + lay.fly[2]) / 2, (lay.fly[1] + lay.fly[3]) / 2)
+        tick(30)
+        assertEquals("FLY! clicked", Screen.PICK, session.screen)
+        mouse(android.view.MotionEvent.ACTION_DOWN, (lay.lockIn[0] + lay.lockIn[2]) / 2, (lay.lockIn[1] + lay.lockIn[3]) / 2)
+        mouse(android.view.MotionEvent.ACTION_UP, (lay.lockIn[0] + lay.lockIn[2]) / 2, (lay.lockIn[1] + lay.lockIn[3]) / 2)
+        tick()
+        assertEquals("LAUNCH! clicked", Screen.PLAYING, session.screen)
+    }
+
+    @Test
+    fun soundNeverStopsTheGameEvenWithoutAnAudioDevice() {
+        // build machines and some PCs have no mixer: every sound then plays as silence instead of throwing
+        val sfx = DesktopSfx()
+        for (s in com.lillywhite.gravityrun.core.Sfx.values()) repeat(4) { sfx.play(s) }
+        sfx.thrust(true); sfx.thrust(true); sfx.thrust(false)
+        sfx.close()
+    }
 }
