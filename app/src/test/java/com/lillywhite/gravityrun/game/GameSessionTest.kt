@@ -412,4 +412,34 @@ class GameSessionTest {
         assertTrue("with a bang", Sfx.BURST in sfx.played)
         assertFalse(Sfx.DUD in sfx.played)
     }
+
+    @Test
+    fun theTitleDuelStartsAgainAfterEachWinAndStaysSilent() {
+        // Coverage gap (night 2026-12-23): the attract duel behind the title must never end
+        var ended = false
+        var restarted = false
+        var t = 0.0
+        while (t < 240.0 && !restarted) {
+            session.tick(input); t += m.cfg.dt
+            if (session.match.outcome != Outcome.PLAYING) ended = true
+            else if (ended) restarted = true
+        }
+        assertTrue("the CPU duel finished once", ended)
+        assertTrue("and started again", restarted)
+        assertEquals(Screen.TITLE, session.screen)
+        assertTrue("the title duel makes no sound", sfx.played.isEmpty())
+    }
+
+    @Test
+    fun thePausePanelTogglesSoundAndResumes() {
+        fly()
+        session.requestBack(); session.tick(input)
+        assertEquals(Screen.PAUSED, session.screen)
+        val before = session.settings.sound
+        tapAt(lay.panelSoundX, lay.panelSoundY)
+        assertEquals("sound toggled from the pause panel", !before, session.settings.sound)
+        assertEquals(Screen.PAUSED, session.screen)
+        tapRect(lay.resume)
+        assertEquals(Screen.PLAYING, session.screen)
+    }
 }
