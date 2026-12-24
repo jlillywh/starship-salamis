@@ -111,4 +111,36 @@ class ScreenSizesLayoutTest {
             assertTrue("${s.name}: menu band", l.frameH <= s.w * MenuLayout.FRAME_ASPECT + 1f && l.frameTop >= 0f)
         }
     }
+
+    @Test
+    fun everyButtonAnswersItsOwnTouchOnEveryScreenAndEmptySpaceNone() {
+        for (s in screens) {
+            val t = TouchControls().apply { layout(s.w, s.h, s.density) }
+            for (i in 0 until 5) {
+                assertEquals("${s.name}: centre of $i", 1 shl i, t.hit(t.cx[i], t.cy[i]))
+                // a thumb landing on the drawn edge, on the side facing the screen centre, still counts
+                val dx = s.w / 2f - t.cx[i]
+                val dy = s.h / 2f - t.cy[i]
+                val n = Math.hypot(dx.toDouble(), dy.toDouble()).toFloat()
+                val ex = t.cx[i] + dx / n * t.rad[i] * 0.98f
+                val ey = t.cy[i] + dy / n * t.rad[i] * 0.98f
+                assertEquals("${s.name}: inner edge of $i", 1 shl i, t.hit(ex, ey))
+            }
+            assertEquals("${s.name}: screen centre is the arena", 0, t.hit(s.w / 2f, s.h / 2f))
+            assertEquals("${s.name}: top left is the HUD", 0, t.hit(s.w * 0.05f, s.h * 0.05f))
+        }
+    }
+
+    @Test
+    fun thrustAndFireHeldTogetherAtTheSameTimeOnEveryScreen() {
+        // two thumbs: one on THRUST, one on FIRE (multi-touch) -> both held, on every screen size
+        for (s in screens) {
+            val t = TouchControls().apply { layout(s.w, s.h, s.density) }
+            val th = TouchControls.Button.THRUST.ordinal
+            val f = TouchControls.Button.FIRE.ordinal
+            val l = TouchControls.Button.LEFT.ordinal
+            val mask = t.hit(t.cx[th], t.cy[th]) or t.hit(t.cx[f], t.cy[f]) or t.hit(t.cx[l], t.cy[l])
+            assertEquals(s.name, (1 shl th) or (1 shl f) or (1 shl l), mask)
+        }
+    }
 }
