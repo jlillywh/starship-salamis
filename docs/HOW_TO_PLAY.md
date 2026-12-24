@@ -1,0 +1,58 @@
+# Starship Salamis: how to play
+
+Two fleets, many worlds. You fly the **Sunward Patrol** (human rockets) against the CPU's **Murk Bloom**
+(alien ships). Every planet, sun and moon pulls on ships and shots, and the closer you fly the harder it pulls.
+Touching any world's surface destroys your ship.
+
+## A battle
+1. **Title:** pick the CPU skill (CADET is gentle, PILOT is in between, ACE is sharp) and an arena, then FLY!
+2. **Pick:** the Murk Bloom shows the ship it sends first. You pick one of your four ships. COUNTER! marks the
+   ship whose special beats the alien's.
+3. **Bout:** one ship against one. Destroy the enemy ship to win the bout.
+4. The winner **carries over** to the next bout with the hull and special shots it has left. The loser's ship
+   is gone for the rest of the battle.
+5. The side that destroys the other side's whole fleet wins.
+
+## Weapons
+- **Fuse shell (FIRE):** hold to launch a shell and let go to blow it up. The longer you hold, the further it
+  flies. The blast hits harder near its middle, never hurts your own ship, and pops enemy shots inside it (homing missiles excepted).
+  FIRE uses the energy bar under your hull squares. If it runs dry, the blaster locks until the bar is full
+  again (RECHARGING), so pace your shots.
+- **Special (the smaller button above FIRE):** one shot per tap, with a fixed clip per bout that never reloads.
+  The button shows the shots left, and EMPTY when the clip is gone.
+
+| Your ship | Special | Shots | Strong vs | Weak vs |
+|---|---|---|---|---|
+| DART: the fastest and nimblest | GUM MORTAR: sticky blobs that slow the target's thrust | 3 | BLINKER | WAILBELL |
+| COURSER: quick, steady hull | GRAVITY HOUND: homing missile that swings round planets | 4 | WAILBELL | BLINKER |
+| LANCER: a touch slower, hits hard | RAY LANCE: instant short beam that burns missiles out of the sky | 5 | LEECHMAW | SPORELING |
+| BULWARK: slow to turn, tough hull | JOLT RING: shock ring that shoves the foe and pops blobs | 5 | SPORELING | LEECHMAW |
+
+The aliens carry their own versions: SPORELING (SPORE GOBS), LEECHMAW (LEECH SEEKER), BLINKER (GLARE BEAM)
+and WAILBELL (SHRIEK RING). They follow the same counters.
+
+## Controls
+
+| Action | Phone / tablet | Keyboard (change with F1) | Gamepad |
+|---|---|---|---|
+| Turn | the two round buttons bottom left | A / D or the arrows | left stick or D-pad |
+| Thrust | arrow button bottom right | W or Up | A or right trigger |
+| Fuse shell | hold FIRE (the big button), let go to blow it up | hold Space (or J) | hold X or right bumper |
+| Special | tap the button above FIRE | E (or K) | B or left bumper |
+| Pause | the pause button top right | Esc or P | Start |
+| Menus | tap | arrows, Enter; R arena, M sound | D-pad, A, B |
+
+On a PC, F11 or Alt+Enter switches to full screen, and the window can be any size. Settings live in
+`%APPDATA%\StarshipSalamis` (Windows) or `~/.config/starship-salamis` (Linux).
+
+## On screen
+- **Top left:** your ship's name, special and clip, hull squares and energy bar. **Top right:** the alien's.
+- **Minimap:** the whole wrap-around world, centred on you; the alien is the green dot.
+- **Edge arrows:** the big green arrow points to the alien ship, with its distance. Small arrows point to
+  nearby worlds.
+- The world wraps around: fly off one edge and you come back on the other.
+
+## Tips
+- Gravity bends your shells and missiles too. Lob a shell round a planet onto a ship hiding behind it.
+- A close pass by a heavy world slingshots you to high speed. Too close and you crash.
+- The camera zooms out as you speed up, so you see more when you need it.

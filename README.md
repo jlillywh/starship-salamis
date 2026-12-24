@@ -17,7 +17,7 @@ GR_PREVIEW=1 ./gradlew testDebugUnitTest --tests '*RendererTest*'   # refresh pr
 ./gradlew assembleDebug                # app/build/outputs/apk/debug/app-debug.apk
 ```
 
-See ROADMAP.md (status), GAME_DESIGN.md (rules), art/ART_BIBLE.md (look).
+How to play: docs/HOW_TO_PLAY.md. See ROADMAP.md (status), GAME_DESIGN.md (rules), art/ART_BIBLE.md (look).
 
 ## PC (Windows and Linux)
 
