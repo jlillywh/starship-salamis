@@ -186,6 +186,16 @@ class RendererTest {
         assertTrue("marker still drawn on the right", lowest >= 0)
         assertTrue("arrow above the plate ($lowest vs $plateTop)", lowest < plateTop)
 
+        // No two edge markers overlap: here a planet's marker used to sit under the CPU's (night 2026-12-23);
+        // the CPU's is placed first and a clashing planet marker is left out
+        assertTrue("CPU marker placed", renderer.placedCount >= 1)
+        val pl = renderer.placed
+        for (i in 0 until renderer.placedCount) for (j in i + 1 until renderer.placedCount) for (q in 0..1) for (r in 0..1) {
+            val a = i * 6 + q * 3; val b = j * 6 + r * 3
+            val d = Math.hypot((pl[a] - pl[b]).toDouble(), (pl[a + 1] - pl[b + 1]).toDouble())
+            assertTrue("markers $i and $j apart", d >= pl[a + 2] + pl[b + 2])
+        }
+
         m.alien.vx = 0.0; m.alien.vy = 0.0
         m.alien.x = m.arena.planets[0].x + m.arena.planets[0].radius + 30; m.alien.y = m.arena.planets[0].y
         m.physics.prime(m.alien)

@@ -375,29 +375,87 @@ class Renderer(internal val context: Context) {
         // Markers stay in the band between the HUD/minimap at the top and the flight buttons at the bottom;
         // with no on-screen buttons (desktop keyboard / pad play) they only need to clear the HUD
         val insetY = ui / 2.0 * (if (t == null) MARKER_INSET_Y_FREE else MARKER_INSET_Y) // (UI units: HUD and buttons)
-        for (i in m.arena.planets.indices) {
+        // The CPU's marker first: it always shows; a planet marker that would sit on it, or on a nearer planet's
+        // marker, is left out (the minimap still shows every world)
+        placedCount = 0
+        val a = m.alien
+        var cpuShown = false
+        var cpuX = 0f; var cpuY = 0f; var cpuAngle = 0.0; var cpuDist = 0.0
+        if (a.alive) {
+            val dx = cam.offsetX(a.x)
+            val dy = cam.offsetY(a.y)
+            val pad = m.cfg.shipRadius * scale
+            if (edgeMarker(dx * scale, dy * scale, hw + pad, hh + pad, insetX, insetY, marker)) {
+                clear(t, lay, width / 2f + marker[0].toFloat(), height / 2f + marker[1].toFloat(), marker[2], dp(15f), dp(14f), width, height)
+                cpuX = markerAt[0]; cpuY = markerAt[1]; cpuAngle = marker[2]; cpuDist = sqrt(dx * dx + dy * dy)
+                cpuShown = true
+                place(cpuX, cpuY, cpuAngle, dp(15f), dp(14f))
+            }
+        }
+        // nearest worlds first
+        val n = m.arena.planets.size
+        for (i in 0 until n) { order[i] = i; orderKey[i] = surfaceOf(m, cam, i) }
+        for (i in 1 until n) { var j = i; while (j > 0 && orderKey[order[j - 1]] > orderKey[order[j]]) { val tmp = order[j]; order[j] = order[j - 1]; order[j - 1] = tmp; j-- } }
+        for (k in 0 until n) {
+            val i = order[k]
             val p = m.arena.planets[i]
             val dx = cam.offsetX(m.physics.planetX(i))
             val dy = cam.offsetY(m.physics.planetY(i))
-            val surface = sqrt(dx * dx + dy * dy) - p.radius
+            val surface = orderKey[i]
             val r = p.radius * scale
             if (surface > NEAR_PLANET) continue
             if (!edgeMarker(dx * scale, dy * scale, hw + r, hh + r, insetX, insetY, marker)) continue
             clear(t, lay, width / 2f + marker[0].toFloat(), height / 2f + marker[1].toFloat(), marker[2], dp(8f), dp(11f), width, height)
+            if (onPlaced(markerAt[0], markerAt[1], marker[2], dp(8f), dp(11f))) continue
+            place(markerAt[0], markerAt[1], marker[2], dp(8f), dp(11f))
             arrow(c, markerAt[0], markerAt[1], marker[2], dp(8f), colMapPlanet[p.look.ordinal])
             distance(c, surface, markerAt[0], markerAt[1], marker[2], dp(8f), dp(11f))
         }
-        val a = m.alien
-        if (!a.alive) return
-        val dx = cam.offsetX(a.x)
-        val dy = cam.offsetY(a.y)
-        val pad = m.cfg.shipRadius * scale
-        if (!edgeMarker(dx * scale, dy * scale, hw + pad, hh + pad, insetX, insetY, marker)) return
-        clear(t, lay, width / 2f + marker[0].toFloat(), height / 2f + marker[1].toFloat(), marker[2], dp(15f), dp(14f), width, height)
-        val x = markerAt[0]
-        val y = markerAt[1]
-        arrow(c, x, y, marker[2], dp(15f), colHudAlien)
-        distance(c, sqrt(dx * dx + dy * dy), x, y, marker[2], dp(15f), dp(14f))
+        if (cpuShown) {
+            arrow(c, cpuX, cpuY, cpuAngle, dp(15f), colHudAlien)
+            distance(c, cpuDist, cpuX, cpuY, cpuAngle, dp(15f), dp(14f))
+        }
+    }
+
+    private fun surfaceOf(m: Match, cam: Camera, i: Int): Double {
+        val dx = cam.offsetX(m.physics.planetX(i))
+        val dy = cam.offsetY(m.physics.planetY(i))
+        return sqrt(dx * dx + dy * dy) - m.arena.planets[i].radius
+    }
+
+    private fun discs(ax: Float, ay: Float, ar: Float, bx: Float, by: Float, br: Float): Boolean {
+        val d = ar + br + dp(2f)
+        return (ax - bx) * (ax - bx) + (ay - by) * (ay - by) < d * d
+    }
+
+    private val order = IntArray(64)
+    private val orderKey = DoubleArray(64)
+    /** Markers placed this frame: arrow x, y, radius, label x, y, radius. */
+    internal val placed = FloatArray(6 * 65)
+    internal var placedCount = 0
+
+    private fun place(x: Float, y: Float, angle: Double, size: Float, textSize: Float) {
+        if (placedCount >= 65) return
+        val o = placedCount++ * 6
+        val back = size * 2.2f
+        placed[o] = x; placed[o + 1] = y; placed[o + 2] = size
+        placed[o + 3] = x - cos(angle).toFloat() * back; placed[o + 4] = y - sin(angle).toFloat() * back; placed[o + 5] = textSize * 1.3f
+    }
+
+    /** True if a marker at (x, y) (arrow and label) would touch one already placed this frame (2 dp apart). */
+    internal fun onPlaced(x: Float, y: Float, angle: Double, size: Float, textSize: Float): Boolean {
+        val back = size * 2.2f
+        val lx = x - cos(angle).toFloat() * back
+        val ly = y - sin(angle).toFloat() * back
+        val lr = textSize * 1.3f
+        for (k in 0 until placedCount) {
+            val o = k * 6
+            for (q in 0..1) {
+                val bx = placed[o + q * 3]; val by = placed[o + q * 3 + 1]; val br = placed[o + q * 3 + 2]
+                if (discs(x, y, size, bx, by, br) || discs(lx, ly, lr, bx, by, br)) return true
+            }
+        }
+        return false
     }
 
     internal val markerAt = FloatArray(2)
