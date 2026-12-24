@@ -40,3 +40,6 @@ unchanged against a small Java2D stand-in for the drawing calls (`desktop/src/ma
   `desktop/build/dist/`; the Windows zip downloads the Temurin 17 JRE for Windows once). Launch check without
   a screen: `xvfb-run java -jar desktop/build/dist/starship-salamis-*-desktop.jar --smoke shot.png`.
 
+
+## XPS memory guard (CEO 8b84ef43, 2026-12-24)
+Run every Gradle job or Godot export through `~/.local/bin/xps-heavy <command>` (shared `flock` on `/tmp/xps-heavy-build.lock` with Sled Summit), so only one heavy build runs at a time on the 8 GB XPS. No emulator on the XPS.
