@@ -42,7 +42,8 @@ and WAILBELL (SHRIEK RING). They follow the same counters.
 | Pause | the pause button top right | Esc or P | Start |
 | Menus | tap | arrows, Enter; R arena, M sound | D-pad, A, B |
 
-On a PC, F11 or Alt+Enter switches to full screen, and the window can be any size. Settings live in
+No screen shake: on a phone or tablet, turn on the system's accessibility switch "Remove animations"; on a
+PC, tick "Reduce motion" in F1. On a PC, F11 or Alt+Enter switches to full screen, and the window can be any size. Settings live in
 `%APPDATA%\StarshipSalamis` (Windows) or `~/.config/starship-salamis` (Linux).
 
 ## On screen

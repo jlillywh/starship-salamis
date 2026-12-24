@@ -22,7 +22,7 @@ enum class Screen { TITLE, PICK, PLAYING, PAUSED }
 class Settings(
     @Volatile var level: AiLevel = AiLevel.PILOT,
     @Volatile var sound: Boolean = true,
-    /** Turns screen shake off (bible: "reduce motion"); no UI for it yet. */
+    /** Turns screen shake off (bible: "reduce motion"): the system "Remove animations" switch, F1 on a PC. */
     @Volatile var reduceMotion: Boolean = false,
     /** Index of the chosen arena. */
     @Volatile var arena: Int = 0,

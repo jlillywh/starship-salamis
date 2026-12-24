@@ -33,6 +33,8 @@ class DesktopSettings {
     /** Show the phone's on-screen buttons (for touch screens / mouse play). */
     var touchButtons = false
     var sound = true
+    /** No screen shake (accessibility; the phone follows the system "Remove animations" switch). */
+    var reduceMotion = false
     var level = AiLevel.PILOT
     var arena = 0
     var windowW = 1280
@@ -58,7 +60,7 @@ class DesktopSettings {
         for ((a, k) in keys) p["key.${a.name}"] = "${k[0]},${k[1]}"
         p["gamepad"] = gamepad.toString(); p["deadZone"] = deadZone.toString()
         p["fullScreen"] = fullScreen.toString(); p["touchButtons"] = touchButtons.toString()
-        p["sound"] = sound.toString(); p["level"] = level.name; p["arena"] = arena.toString()
+        p["sound"] = sound.toString(); p["reduceMotion"] = reduceMotion.toString(); p["level"] = level.name; p["arena"] = arena.toString()
         p["windowW"] = windowW.toString(); p["windowH"] = windowH.toString()
     }
 
@@ -97,6 +99,7 @@ class DesktopSettings {
             fullScreen = p.getProperty("fullScreen")?.toBooleanStrictOrNull() ?: fullScreen
             touchButtons = p.getProperty("touchButtons")?.toBooleanStrictOrNull() ?: touchButtons
             sound = p.getProperty("sound")?.toBooleanStrictOrNull() ?: sound
+            reduceMotion = p.getProperty("reduceMotion")?.toBooleanStrictOrNull() ?: reduceMotion
             level = AiLevel.values().firstOrNull { it.name == p.getProperty("level") } ?: level
             arena = p.getProperty("arena")?.toIntOrNull() ?: arena
             windowW = (p.getProperty("windowW")?.toIntOrNull() ?: windowW).coerceIn(640, 7680)

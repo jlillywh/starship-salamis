@@ -111,15 +111,17 @@ class MainActivity : Activity() {
         val p = getSharedPreferences(PREFS, MODE_PRIVATE)
         val level = AiLevel.values().firstOrNull { it.name == p.getString(KEY_LEVEL, null) } ?: AiLevel.PILOT
         return Settings(level = level, sound = p.getBoolean(KEY_SOUND, true),
-            reduceMotion = p.getBoolean(KEY_REDUCE_MOTION, false), arena = p.getInt(KEY_ARENA, 0))
+            reduceMotion = storedReduceMotion(p) || systemReducesMotion(contentResolver), arena = p.getInt(KEY_ARENA, 0))
     }
+
+    private fun storedReduceMotion(p: android.content.SharedPreferences) = p.getBoolean(KEY_REDUCE_MOTION, false)
 
     private fun saveSettings() {
         val s = view.session.settings
         getSharedPreferences(PREFS, MODE_PRIVATE).edit()
             .putString(KEY_LEVEL, s.level.name)
             .putBoolean(KEY_SOUND, s.sound)
-            .putBoolean(KEY_REDUCE_MOTION, s.reduceMotion)
+            .putBoolean(KEY_REDUCE_MOTION, storedReduceMotion(getSharedPreferences(PREFS, MODE_PRIVATE))) // (never the system's switch)
             .putInt(KEY_ARENA, s.arena)
             .apply()
     }
@@ -181,6 +183,13 @@ class MainActivity : Activity() {
         private const val KEY_LEVEL = "cpu_level"
         private const val KEY_SOUND = "sound"
         private const val KEY_REDUCE_MOTION = "reduce_motion"
+
+        /** The system's accessibility "Remove animations" switch (animator scale 0) turns screen shake off too. */
+        fun systemReducesMotion(cr: android.content.ContentResolver): Boolean = try {
+            android.provider.Settings.Global.getFloat(cr, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        } catch (_: Exception) {
+            false
+        }
         private const val KEY_ARENA = "arena"
     }
 }

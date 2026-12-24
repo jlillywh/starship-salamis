@@ -68,7 +68,7 @@ const val PHONE_DP_HEIGHT = 393f
 class DesktopGame(private val ds: DesktopSettings) {
     private val frame = JFrame("Starship Salamis")
     private val canvas = java.awt.Canvas()
-    val session = GameSession(Settings(level = ds.level, sound = ds.sound, arena = ds.arena), arenas = loadArenas())
+    val session = GameSession(Settings(level = ds.level, sound = ds.sound, reduceMotion = ds.reduceMotion, arena = ds.arena), arenas = loadArenas())
     private val controls = TouchControls()
     private val input = DesktopInput(ds, session, controls)
     private val pads = Gamepads()
@@ -240,6 +240,7 @@ class DesktopGame(private val ds: DesktopSettings) {
         events += { session.requestPause(); input.releaseAll() }
         ControlsDialog(frame, ds, { padConnected }) { toggleFullScreen() }.isVisible = true
         mapper.deadZone = ds.deadZone
+        session.settings.reduceMotion = ds.reduceMotion
         ds.save()
         canvas.requestFocus()
     }

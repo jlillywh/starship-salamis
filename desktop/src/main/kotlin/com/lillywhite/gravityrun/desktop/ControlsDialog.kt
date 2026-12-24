@@ -75,6 +75,10 @@ class ControlsDialog(owner: JFrame, private val ds: DesktopSettings, private val
         touch.addActionListener { ds.touchButtons = touch.isSelected }
         options.add(touch, o)
         o.gridy++
+        val calm = JCheckBox("Reduce motion (no screen shake)", ds.reduceMotion)
+        calm.addActionListener { ds.reduceMotion = calm.isSelected }
+        options.add(calm, o)
+        o.gridy++
         val fs = JCheckBox("Full screen (F11 or Alt+Enter)", ds.fullScreen)
         fs.addActionListener { toggleFullScreen() }
         options.add(fs, o)
