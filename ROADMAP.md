@@ -179,12 +179,12 @@ Single source of truth. Mode: **Build**. Owner: product manager (Mission Control
   speeding up and in when slowing, monotonic, bounded, smooth, direction-free; minimap left of centre and
   clear of the HUD; renderer pixel checks follow the zoom. Tests 156/156. Not run on a device. Release v0.9.5.
 
-- **Artist re-check of the HUD on fresh renders** (bible 1.9) (SHA_Z): old fixes 1-5 all PASS. Applied: the
+- **Artist re-check of the HUD on fresh renders** (bible 1.9) (4c9d7b1): old fixes 1-5 all PASS. Applied: the
   minimap moved right so the RECHARGING label no longer runs under it; no orange in fuse effects (side-coloured
   spark; blast = faint side-colour wash, small hot core, side ring); edge markers drawn over the hint plates;
   hint 3 s (was 4); result roster 0.545 H; no minimap behind the pause panel. New gallery renders of the fuse
   shell in flight and its blast at 0.1/0.3/0.6 of its life. Left for later: a side-specific blast shape.
-- **M5: moving moons and more arenas** (SHA_Z): `moon` line in the arena format (on-rails circle around a fixed
+- **M5: moving moons and more arenas** (4c9d7b1): `moon` line in the arena format (on-rails circle around a fixed
   planet, either direction, validated all the way round); physics, crashes, shots, CPU look-ahead, markers,
   minimap and planet art all follow the moving moon; `Config.moonsMove` freezes them. New arenas CLOCKWORK and
   TIDE RACE after the original three (unchanged; LONE STAR still the default). CPU never crashes on them in
