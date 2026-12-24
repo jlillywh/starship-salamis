@@ -61,24 +61,23 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
   and menus, sound without an audio device, Linux pad reader incl. unplug (ccad291); title duel restart and
   pause-panel sound tests (f2ea5a4); STRONG/WEAK card text 13 dp on 7 inch (4a013cf); side-specific blast rims,
   pixel- and mutation-tested (bb09cd5).
-- **Folder rename** (item 8): not safe while sessions run in `gravity-run`; still Next 11.
+- **Folder rename** (item 8): not safe while sessions run in `gravity-run`; still Next 10.
 
 ## Next
 1. App icon (CEO dc42da17 Q2): artist draws an original launcher and store icon to the bible; adaptive icon in the app.
-2. Target API 35 (CEO dc42da17 Q3): raise targetSdk, full retest, ship with the icon.
-3. On-device check of the 0.11.0 tablet and portrait layouts (any Android tablet; phone in portrait).
-4. Title backdrop: keep the attract-mode sun outside the centred menu band (artist NICE 9).
-5. On a tablet: thumb reach in portrait, HUD readability at arm's length.
-6. Gamepad on a real pad (Linux and Windows), including hot-plug.
-7. On a phone: ship size and speed-zoom feel, camera lead/lag, hint plates under thumbs, minimap
+2. On-device check of the 0.11.0 tablet and portrait layouts (any Android tablet; phone in portrait).
+3. Title backdrop: keep the attract-mode sun outside the centred menu band (artist NICE 9).
+4. On a tablet: thumb reach in portrait, HUD readability at arm's length.
+5. Gamepad on a real pad (Linux and Windows), including hot-plug.
+6. On a phone: ship size and speed-zoom feel, camera lead/lag, hint plates under thumbs, minimap
    transparency over planets, CPU marker over the sun, moon speeds; then retune ship types and CPU levels.
-8. Artist: review the side-specific blast rims built tonight (bible note "pending artist review").
-9. Speed up BalanceTest (61 s + 34 s of the 180 s suite): run the whole-battle sweep on fewer, longer threads or
+7. Artist: review the side-specific blast rims built tonight (bible note "pending artist review").
+8. Speed up BalanceTest (61 s + 34 s of the 180 s suite): run the whole-battle sweep on fewer, longer threads or
    cache bout results per pairing.
-10. Desktop: run the Windows zip on a real Windows PC (gamepad, full screen, settings folder).
-11. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call; breaks open
+9. Desktop: run the Windows zip on a real Windows PC (gamepad, full screen, settings folder).
+10. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call; breaks open
     sessions).
-12. Art leftovers: MOON FIELD's smallest rock and the lava world checked on a real phone; review of the M2
+11. Art leftovers: MOON FIELD's smallest rock and the lava world checked on a real phone; review of the M2
     gallery renders (FLY! pressed, sound off, human pop, defeat).
 
 ## Open CEO Questions
@@ -88,7 +87,9 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
 - Q1 publish v0.11.0 (APK, Windows zip, Linux tar.gz, jar) as a pre-release and push `main`: YES. Done (v0.11.0,
   leak scan re-run first: no personal email, no client names).
 - Q2 the artist draws an original app icon (launcher and store): YES. Next 1.
-- Q3 raise the Android target to API 35 and retest: YES. Next 2.
+- Q3 raise the Android target to API 35 and retest: YES. Already met: `targetSdk = 36` since M1 (49404a8), above
+  the Play requirement of 35; my question misread lint's OldTargetApi, which flags API 37 being available. No
+  change; v0.11.0 was built and fully tested at target 36 (app 190/190, desktop 30/30).
 - Q4 keep the rule: one yes/no per open question, Yes = the PM's recommendation: YES (standing).
 
 ## Release
