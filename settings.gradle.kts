@@ -22,3 +22,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "StarshipSalamis"
 include(":app")
+// Desktop build (Windows / Linux, CEO priority 2026-12-23): the same game on Java2D
+include(":desktop")

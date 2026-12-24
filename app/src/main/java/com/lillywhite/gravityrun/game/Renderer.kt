@@ -344,8 +344,9 @@ class Renderer(private val context: Context) {
         val hw = width / 2.0
         val hh = height / 2.0
         val insetX = dp(34f).toDouble()
-        // Markers stay in the band between the HUD/minimap at the top and the flight buttons at the bottom
-        val insetY = hh * MARKER_INSET_Y
+        // Markers stay in the band between the HUD/minimap at the top and the flight buttons at the bottom;
+        // with no on-screen buttons (desktop keyboard / pad play) they only need to clear the HUD
+        val insetY = hh * (if (t == null) MARKER_INSET_Y_FREE else MARKER_INSET_Y)
         for (i in m.arena.planets.indices) {
             val p = m.arena.planets[i]
             val dx = cam.offsetX(m.physics.planetX(i))
@@ -1535,5 +1536,7 @@ class Renderer(private val context: Context) {
         const val BLAST_WASH = 0.16f
         /** Edge markers are kept this fraction of the half-height away from the top and bottom edges. */
         const val MARKER_INSET_Y = 0.65
+        /** The same without on-screen buttons: just below the HUD (HUD_BOTTOM 0.2 H = 0.4 of the half height). */
+        const val MARKER_INSET_Y_FREE = 0.48
     }
 }

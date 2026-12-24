@@ -16,3 +16,25 @@ GR_PREVIEW=1 ./gradlew testDebugUnitTest --tests '*RendererTest*'   # refresh pr
 ```
 
 See ROADMAP.md (status), GAME_DESIGN.md (rules), art/ART_BIBLE.md (look).
+
+## PC (Windows and Linux)
+
+The `desktop` module builds the same game for PCs: it compiles the Android app's game code and renderer
+unchanged against a small Java2D stand-in for the drawing calls (`desktop/src/main/kotlin/android/**`).
+
+- **Play:** Windows: unzip `starship-salamis-<version>-windows-x64.zip` and double-click `Starship Salamis.bat`
+  (a Java runtime is inside). Linux: unpack `starship-salamis-<version>-linux-x64.tar.gz` and run
+  `StarshipSalamis/bin/StarshipSalamis`. Any OS with Java 17+: `java -jar starship-salamis-<version>-desktop.jar`.
+- **Keys** (change them with **F1**): A/D or arrows turn, W or Up thrusts, hold Space (or J) to fly the fuse
+  shell and let go to blow it up, E (or K) special, Esc or P pause. Menus: Enter flies / launches, left/right
+  pick the CPU skill or a ship, R changes the arena, M toggles sound. **F11** or Alt+Enter: full screen.
+  The window can be resized to any size.
+- **Gamepad** (Xbox layout; XInput on Windows, `/dev/input/js*` on Linux): left stick or D-pad turns, A or the
+  right trigger thrusts, hold X or the right bumper for the fuse shell, B or the left bumper is the special,
+  Start pauses. A confirms on menus.
+- **Mouse / touch screen:** click the menus; F1 can show the phone's on-screen buttons.
+- Settings: `%APPDATA%\StarshipSalamis` on Windows, `~/.config/starship-salamis` on Linux.
+- **Build:** `./gradlew :desktop:test :desktop:fatJar :desktop:linuxImage :desktop:windowsZip` (outputs in
+  `desktop/build/dist/`; the Windows zip downloads the Temurin 17 JRE for Windows once). Launch check without
+  a screen: `xvfb-run java -jar desktop/build/dist/starship-salamis-*-desktop.jar --smoke shot.png`.
+
