@@ -31,6 +31,11 @@ class CrashSnapshotTest {
             assertEquals(a.hull, b.hull); assertEquals(a.alive, b.alive); assertEquals(a.ammoUsed, b.ammoUsed)
             assertEquals(a.energy, b.energy, 0.0006)
         }
+        val live = m.shots.filter { it.active }
+        org.junit.Assert.assertTrue("the moment has shots in flight", live.isNotEmpty())
+        assertEquals("shots in flight restored", live.size, r.shots.count { it.active })
+        for (sh in live) assertEquals("a ${sh.kind} at its spot", 1, r.shots.count {
+            it.active && it.kind == sh.kind && it.owner == sh.owner && hypot(it.x - sh.x, it.y - sh.y) < 0.1 && kotlin.math.abs(it.life - sh.life) < 0.001 })
         // hands off, the original and the replay coast the same way through the same moving gravity
         for (sh in arrayOf(m.human, m.alien, r.human, r.alien)) sh.controls.clear()
         repeat(60) {

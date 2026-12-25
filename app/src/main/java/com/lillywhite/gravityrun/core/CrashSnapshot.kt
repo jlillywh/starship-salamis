@@ -5,10 +5,11 @@ package com.lillywhite.gravityrun.core
  * (GameSession.crashState) names the arena, the match time (so moons are where they were) and both ships'
  * type, position, velocity, heading, hull, shield, energy and special shots used; [restore] builds a [Match]
  * in that state, ready to [Match.step] with pilots.
- * Shots in flight are not in the report, so the replay starts with an empty sky.
+ * Shots in flight are listed too and fly on in the replay.
  */
 object CrashSnapshot {
     private val ARENA = Regex("""^arena: (.+) \((\d+)\)$""")
+    private val SHOT = Regex("""^shot: (\w+) (\w+) at (\S+) (\S+) v (\S+) (\S+) life (\S+) heading (\S+)$""")
     private val TIME = Regex("""match time (\S+) s""")
     private val SHIP = Regex(
         """^(human|alien) ship: (\S+) at (\S+) (\S+) v (\S+) (\S+) heading (\S+) hull (\d+) alive (\w+) shield (\S+) energy (\S+) used (\d+)$""")
@@ -39,6 +40,18 @@ object CrashSnapshot {
             s.heading = g[7].toDouble(); s.hull = g[8].toInt(); s.alive = g[9].toBoolean()
             s.shield = g[10].toDouble(); s.energy = g[11].toDouble(); s.ammoUsed = g[12].toInt()
             m.physics.prime(s)
+        }
+        var slot = 0
+        for (l in lines) {
+            val g = SHOT.find(l)?.groupValues ?: continue
+            if (slot >= m.shots.size) break
+            val kind = WeaponKind.values().firstOrNull { it.name == g[1] } ?: continue
+            val owner = Side.values().firstOrNull { it.name == g[2] } ?: continue
+            val sh = m.shots[slot++]
+            sh.active = true; sh.kind = kind; sh.owner = owner
+            sh.x = g[3].toDouble(); sh.y = g[4].toDouble(); sh.vx = g[5].toDouble(); sh.vy = g[6].toDouble()
+            sh.life = g[7].toDouble(); sh.heading = g[8].toDouble()
+            m.physics.prime(sh)
         }
         return m
     }
