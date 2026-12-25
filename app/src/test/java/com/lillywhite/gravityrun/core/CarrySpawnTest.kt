@@ -167,12 +167,10 @@ class CarrySpawnTest {
             val h = m.human; val a = m.alien
             for (s in arrayOf(h, a)) assertTrue("${arena.name}: ${s.side} spawn clear of every surface " +
                 "(${m.physics.clearance(s.x, s.y)})", m.physics.clearance(s.x, s.y) >= cfg.spawnClearance)
-            // the arena files place their ships by design (CLOCKWORK 1.8k and TIDE RACE 1.35k apart, under the
-            // 2000 u carried-start gap; see ROADMAP Open CEO Questions); they must still start beyond twice a
-            // blaster shot's reach, so neither can hit the other from where it starts
+            // the same gap as carried starts (CEO bd936afb Q2: CLOCKWORK and TIDE RACE moved from 1.8k / 1.35k)
             val d = gap(m, h.x, h.y, a.x, a.y)
             if (t == 0) println("${arena.name}: arena spawns %.0f u apart".format(d))
-            assertTrue("${arena.name}: spawns apart ($d)", d >= 2 * cfg.muzzleSpeed * cfg.shotLife)
+            assertTrue("${arena.name}: spawns apart ($d)", d >= cfg.spawnMinSeparation)
             for (k in 0 until (cfg.spawnSafeSeconds / cfg.dt).toInt()) {
                 m.step(); assertTrue("${arena.name}: both survive a hands-off start", h.alive && a.alive)
             }

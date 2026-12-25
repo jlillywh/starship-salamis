@@ -83,5 +83,27 @@ class ArenaBalanceTest {
         assertTrue("all arenas: human fleet $overall within 45-55%", overall in 0.45..0.55)
     }
 
+    /**
+     * Tuning aid (GR_SPAWN_SWEEP=1): candidate first-bout spawns for CLOCKWORK and TIDE RACE that start >= the
+     * carried-start gap apart (CEO bd936afb Q2), each measured like the test above on 256 bouts.
+     */
+    @Test
+    fun spawnSweep() {
+        if (System.getenv("GR_SPAWN_SWEEP") == null) return
+        val cfg = Config()
+        for (base in Arenas.all().filter { it.name == "CLOCKWORK" || it.name == "TIDE RACE" }) {
+            val h0 = base.human as SpawnSpec.Orbit; val a0 = base.alien as SpawnSpec.Orbit
+            for (hr in listOf(230.0, 330.0)) for (ar in listOf(230.0, 330.0)) for (ha in 0 until 360 step 45) for (aa in 0 until 360 step 45) {
+                val arena = Arena(base.name, base.planets, SpawnSpec.Orbit(h0.planet, hr, ha.toDouble()), SpawnSpec.Orbit(a0.planet, ar, aa.toDouble()))
+                val m = Match(cfg, arena); m.reset()
+                val gap = kotlin.math.hypot(m.physics.wrapDx(m.human.x, m.alien.x), m.physics.wrapDy(m.human.y, m.alien.y))
+                if (gap < cfg.spawnMinSeparation) continue
+                if (m.physics.clearance(m.human.x, m.human.y) < cfg.spawnClearance || m.physics.clearance(m.alien.x, m.alien.y) < cfg.spawnClearance) continue
+                val st = measure(cfg, arena, 8, 2026)
+                println("SWEEP ${base.name} human r$hr a$ha alien r$ar a$aa gap %.0f: human %.3f first %.3f crashes %.2f".format(gap, st.human, st.firstSpawn, st.crashesPerBout))
+            }
+        }
+    }
+
     companion object { const val LIMIT = 120.0 }
 }

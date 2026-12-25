@@ -101,12 +101,11 @@ Ready now (no device needed):
    jmods at the local JDK's exact version (one ~190 MB download), as the Linux image already does (31 MB).
 3. Split CpuPilot's shot search into `ShotSearch.kt` (bit-identical balance output) when it next grows.
 4. ROADMAP archive: move the 2026-12-24 Done sections to `docs/ROADMAP_ARCHIVE.md` after v0.11.4 is published.
-5. GAME_DESIGN.md: record the carried-start gap decision and the arena-spawn rule once Jason answers.
-6. Desktop: raise Main.kt coverage further (mouse routing and the loop timing; key routing done, KeyRouter).
-7. Gamepad reader (69%): Windows XInput path behind an interface so a fake pad drives it in tests.
-8. Android crash screen: a Robolectric test that MainActivity shows the report and its Send button on start-up.
-9. PC: a `--replay <crash file>` flag that opens the game paused at the report's moment (CrashSnapshot).
-10. PC: the same Large text checkbox reads in the F1 dialog's test (once Large text is built).
+5. Desktop: raise Main.kt coverage further (mouse routing and the loop timing; key routing done, KeyRouter).
+6. Gamepad reader (69%): Windows XInput path behind an interface so a fake pad drives it in tests.
+7. Android crash screen: a Robolectric test that MainActivity shows the report and its Send button on start-up.
+8. PC: a `--replay <crash file>` flag that opens the game paused at the report's moment (CrashSnapshot).
+9. PC: the same Large text checkbox reads in the F1 dialog's test (once Large text is built).
 
 Needs a device or the CEO:
 11. On a phone: ship size and speed-zoom feel, camera lead/lag, hint plates under thumbs, minimap over
@@ -133,7 +132,9 @@ Needs a device or the CEO:
 ## Decisions (CEO batch bd936afb, 2026-12-25)
 - Q1 publish v0.11.4 (rebuilt from current master) and push main: YES. Done: pre-release v0.11.4 (APK, Windows
   zip, Linux tar.gz, jar); 224 app + 38 desktop tests, lint 0, leak scan clean.
-- Q2 move CLOCKWORK's and TIDE RACE's first-bout starts to >= 2000 u apart: YES (in progress).
+- Q2 move CLOCKWORK's and TIDE RACE's first-bout starts to >= 2000 u apart: YES. Done: 2359 / 2130 u (every
+  arena >= 2040); all arenas human 0.497 (CLOCKWORK 0.453, TIDE RACE 0.516); fleet battles 0.485, bouts 0.516,
+  types 0.42-0.54; robot play green.
 - Q3 taller phone pick cards so the small text meets 12 dp on 2400x1080, no overlaps: YES (queued).
 - Q4 Large text toggle also on the title screen (top left), on at first start when Android font scale >= 1.3:
   YES (with the Large text build).

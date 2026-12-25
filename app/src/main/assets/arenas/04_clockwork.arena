@@ -9,5 +9,5 @@ planet ice    5600  2900  34  1.2e6
 moon rock  0  420   40   0    26  0.8e6
 moon ice   0  760  -60   120  30  1.0e6
 moon lava  0  1150  90   240  34  1.2e6
-human orbit 1 230 180
-alien orbit 2 230 0
+human orbit 1 330 135
+alien orbit 2 330 225

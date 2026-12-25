@@ -156,6 +156,9 @@ its own special (no weapon pick any more). A **match** is a series of 1-v-1 **bo
    Ships starting within 2800 u of each other get a 1.5 s spawn shield (no damage; a ring in the side's
    flame colour that flickers as it ends). Balance (BalanceTest.carrySweep, 3 seeds x 200 battles): a 300 u
    gap gave the nimbler humans 58% of battles; 2000 u gives 49% (fixed spawns: 48%). All numbers in Config.kt.
+   The arena files' own first-bout spawns follow the same 2000 u gap (CEO bd936afb Q2; CarrySpawnTest checks
+   every arena): CLOCKWORK and TIDE RACE moved from 1.8k / 1.35k to 2359 / 2130 u, picked by a 256-bout sweep
+   (ArenaBalanceTest.spawnSweep) for human 0.45 / 0.52 and first spawn 0.48 / 0.48.
 3. The side that destroys the other's **whole fleet** wins the match (both fleets gone together = draw).
    A match takes 4 to 7 bouts. Tap after the match result starts a new battle.
 
