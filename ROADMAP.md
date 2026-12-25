@@ -19,7 +19,7 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
 
 ## Active
 - Night shift 2026-12-24 (checklist items 0-10, then the fallback pool); morning report written to
-  MissionControl/handoffs/morning/gravity_run_2026-12-25.md; working the ready Next items until 06:30.
+  MissionControl/handoffs/morning/gravity_run_2026-12-25.md (final full run 224 app + 38 desktop green).
 
 ## Done 2026-12-24
 - **Carried bout starts** (CEO 4c47a2b4), v0.11.3: bouts after the first start where the ships were, with the
