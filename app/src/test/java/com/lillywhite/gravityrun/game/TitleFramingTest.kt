@@ -37,6 +37,13 @@ class TitleFramingTest {
     }
 
     @Test
+    fun sidewaysWinsOverUpOrDownWhenItCanClear() {
+        // above the ship, a short way up would clear it, but sideways can too: landscape slides sideways only
+        titleSunShift(900f, 150f, 120f, 1300f, 500f, band, 2000f, 1000f, 0, out)
+        assertEquals(1f, out[2]); assertEquals(0f, out[1])
+    }
+
+    @Test
     fun clearSunsAreLeftAloneAndTheShipStaysOnScreen() {
         titleSunShift(200f, 500f, 100f, 1000f, 500f, band, 2000f, 1000f, 1, out)
         assertEquals("already clear", 0f, out[0], 0f); assertEquals("direction forgotten", 0f, out[2])

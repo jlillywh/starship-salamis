@@ -61,6 +61,21 @@ class RendererTest {
     fun titleScreenDraws() {
         val s = session()
         play(s, 3.0) // the attract duel behind it
+        // the preview shows a frame with the sun's warm disc fully clear of the menu (artist 1.14), not one of the
+        // catching-up frames the 10% budget allows
+        val lay = s.layout!!
+        fun sunClear(): Boolean {
+            val m = s.match
+            val i = m.arena.planets.indexOfFirst { it.look == com.lillywhite.gravityrun.core.PlanetLook.SUN }
+            if (i < 0) return true
+            val x = sx(s, m.physics.planetX(i)); val y = sy(s, m.physics.planetY(i))
+            val r = m.arena.planets[i].radius * GameSession.SUN_DISC * scale(s)
+            val b = lay.titleBand
+            return x + r <= b[0] || x - r >= b[2] || y + r <= b[1] || y - r >= b[3]
+        }
+        var waited = 0.0
+        while (!sunClear() && waited < 20.0) { play(s, 0.1); waited += 0.1 }
+        assertTrue("a title frame with the sun clear of the menu within 20 s", sunClear())
         val bmp = frame(s, File(root, "previews/title.png"))
         val fly = s.layout!!.fly
         // The FLY! pill is drawn in its bright fill

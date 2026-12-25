@@ -1,7 +1,10 @@
 # Starship Salamis: art bible
 
-Version 1.13 (2026-12-24) · Owner: artist · Status: draft, pending Jason's review.
-Changelog: 1.13 (night review of v0.11.3 renders) resolves the fuse-shell blast rims (kept, with
+Version 1.14 (2026-12-24) · Owner: artist · Status: draft, pending Jason's review.
+Changelog: 1.14 (re-check of commit 2406573 renders) marks the spawn shield (octagon / lumpy ring) and the
+reworked blast rims as BUILT and verified; adds the title-framing rule that a vertical slide must never park
+the warm disc behind the title lettering. No new colours.
+1.13 (night review of v0.11.3 renders) resolves the fuse-shell blast rims (kept, with
 three small fixes and the rim numbers corrected to as-built), adds "Spawn shield" (CEO 4c47a2b4; the plain
 ring must get a side shape) and the title-framing rule (sun's warm disc clear of the menu block); tagline
 copy updated to the shipped "TWO FLEETS..." line. No new colours.
@@ -469,20 +472,21 @@ Density in the gallery renders is ~3.0 px/dp. Fractions are of screen height (H)
   fast, and an ink-edged rim in the owner's shot colour expanding out (a half-opaque flash over the whole
   reach read as a muddy planet on navy, so it was dropped). Rim strokes (world units,
   before the camera zoom): ink 16 -> 4 u, colour 9 -> 2 u over the blast life.
-- **Blast rim shape by side (artist review 1.13: KEPT).** Checked on fuse_blast_1/3/6 in colour and
+- **Blast rim shape by side (artist review 1.13: KEPT; fixes built in 2406573, verified 1.14).** Checked on fuse_blast_1/3/6 in colour and
   grayscale: the sides read apart without colour (unbroken ring + spokes vs broken, stepped arcs), each
   matches its side's shape language, and both keep the ink-backed rule.
   - Human = one clean ring + 8 short straight ticks pointing OUT (r -> 1.14 r), at 0/45/90... deg.
     Ticks use BUTT caps (hard-edged side; round caps are the alien's), and ring + ticks are drawn as one
     path or inside one alpha layer, so the fade never doubles alpha at the 8 joins.
   - Alien = 6 segments with round caps, uneven in length, gap and radius so the rim is never symmetric
-    (as of v0.11.3 the pattern repeats every 180 deg and two joins overlap by 2 deg; the 1.12 text said
-    "16 degree gaps", which was never built). Target, going round from 0 deg: sweeps 50/38/46/34/52/40 deg,
+    (v0.11.3 repeated every 180 deg; the 1.12 "16 degree gaps" text was never built). As built, going
+    round from 0 deg: sweeps 50/38/46/34/52/40 deg,
     gaps after each 24/16/22/-4/26/16 deg (the -4 is one deliberate fused seam where two radii overlap),
     radii 1.04/0.95/1.01/0.97/1.05/0.93 r. Sum = 360.
   - Never give the human rim gaps or wobble, or the alien rim ticks or straight ends.
 
-**Spawn shield (1.13; CEO 4c47a2b4, v0.11.3)**
+**Spawn shield (1.13; CEO 4c47a2b4; side shapes built in 2406573, verified on spawn_shield.png and
+spawn_shield_blink.png, bible 1.14)**
 - When a carried bout starts with the ships closer than the shield range, both get 1.5 s of no damage.
   Shown as a ring round each ship at 2.16 x hit radius (1.2 x the sprite radius), drawn over the ship,
   ink-backed, in the side's flame core: human_flame_core #FFF1B8 / alien_flame_core #FFD6F4. On for the
@@ -490,11 +494,12 @@ Density in the gallery renders is ~3.0 px/dp. Fractions are of screen height (H)
 - Side SHAPE (both flame cores are pale, so they are the same grey; colour alone fails the grayscale rule):
   - Human = a regular OCTAGON (straight sides, miter joins, circumradius = the ring radius), drawn in
     world axes with a flat side on top (it does not turn with the ship).
-  - Alien = a closed LUMPY ring, r(a) = R x (1 + 0.08 cos(5a) + 0.05 cos(3a + 1.1)), round joins; it may
-    turn with the ship. Never an octagon or straight edges.
+  - Alien = a closed LUMPY ring, r(a) = R x (1 + 0.08 cos(5a) + 0.05 cos(3a + 1.1)), round joins, also in
+    world axes (as built). Never an octagon or straight edges.
   - Not dashed (the player's fuse-shell reach ring is dashed) and no ticks (the human blast rim has them).
 - Line weight at 2400x1080, zoom 1: colour 5 px over 9 px ink (2 px of ink each side); never under 3 px colour
-  at the widest zoom. (v0.11.3 draws a plain circle, 2.5 over 5 canvas units, about 3 px: too thin.)
+  at the widest zoom. As built: 4.2 u colour over 7.5 u ink (world units). In grayscale the octagon and
+  the lumpy ring read apart at a glance; the blink frame keeps the full shape and weight.
 
 **FIRE and SPECIAL buttons (bottom right; SPECIAL smaller, above FIRE)**
 - Both: button_fill circle, button_ink outline, sink 7% when pressed, pulse on a shot.
@@ -559,7 +564,13 @@ game view size from U; menus sit in a centred band. Everything below is in U or 
   row, ARENA pill and FLY!, including offset shadows). Budget: the disc overlaps the block <= 10% of attract
   time per arena (TitleFramingTest; v0.11.3: LONE STAR 0.08, MOON FIELD 0). Camera jumps land already slid
   clear (no visible slide-in under the menu). The outer halo may pass behind the pills. Aim for >= 16 dp
-  (48 px at 2400x1080) between the block and the warm disc; previews/title.png shows ~32 px at ACE.
+  (48 px at 2400x1080) between the block and the warm disc. As built (2406573): block padded 20 dp a side,
+  the slide may go left, right, up or down; behind-menu time LONE STAR 0.082 / 0.059 / 0.067 (phone /
+  tablet / portrait), MOON FIELD 0, TIDE RACE 0.
+- **No disc behind the title lettering (1.14):** the block includes the title. A vertical slide may only be
+  chosen when the whole warm disc then clears the block + 20 dp; on landscape phones there is no room above
+  the title (top at ~0.10 H) or below FLY! (bottom at ~0.87 H), so slide sideways there. The Mission Control
+  preview (previews/title.png) must be a frame with the disc fully clear, never a budgeted overlap frame.
 - Desktop key-hint bar (tagline_text on an ink plate, bottom centre): must fit inside the window minus
   0.03 U each side; if it does not, wrap to two centred lines (never clip). Hide it when the touch buttons
   are shown (desktop_touch): it collides with the FIRE ring and turn buttons.

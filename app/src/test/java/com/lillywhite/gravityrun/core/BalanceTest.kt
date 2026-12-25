@@ -68,29 +68,34 @@ class BalanceTest {
         var score = 0.0
         var n = 0
         val arenas = Arenas.all()
+        // every bout is independent (own Match, own seeds): simulate them on a few threads, add up in order
+        val results = InOrder.map(cfg.humanFleet.size * cfg.alienFleet.size * perPair) { k ->
+            val hi = k / perPair / cfg.alienFleet.size; val ai = k / perPair % cfg.alienFleet.size; val i = k % perPair
+            val ht = cfg.humanFleet[hi]; val at = cfg.alienFleet[ai]
+            val base = arenas[k % arenas.size]
+            val arena = if (i % 2 == 0) base else swapped(base)
+            val m = Match(cfg, arena)
+            for ((s, t) in listOf(m.human to ht, m.alien to at)) { s.type = t; s.profile = t.profile; s.weapon = t.special }
+            m.reset()
+            val h = CpuPilot(LEVEL, seed = seed * 7 + 100L + k)
+            val a = CpuPilot(LEVEL, seed = seed * 7 + 500L + k)
+            var t = 0.0
+            while (t < ROUND_LIMIT && m.outcome == Outcome.PLAYING) { h.control(m, m.human); a.control(m, m.alien); m.step(); t += cfg.dt }
+            when (m.outcome) {
+                Outcome.HUMAN_WINS -> 1.0
+                Outcome.ALIEN_WINS -> 0.0
+                Outcome.DRAW -> 0.5
+                Outcome.PLAYING -> {
+                    val hf = m.human.hull.toDouble() / ht.profile.hull
+                    val af = m.alien.hull.toDouble() / at.profile.hull
+                    if (hf > af + 1e-9) 1.0 else if (af > hf + 1e-9) 0.0 else 0.5
+                }
+            }
+        }
         for ((hi, ht) in cfg.humanFleet.withIndex()) for ((ai, at) in cfg.alienFleet.withIndex()) {
             var pair = 0.0
             for (i in 0 until perPair) {
-                val k = (hi * 4 + ai) * perPair + i
-                val base = arenas[k % arenas.size]
-                val arena = if (i % 2 == 0) base else swapped(base)
-                val m = Match(cfg, arena)
-                for ((s, t) in listOf(m.human to ht, m.alien to at)) { s.type = t; s.profile = t.profile; s.weapon = t.special }
-                m.reset()
-                val h = CpuPilot(LEVEL, seed = seed * 7 + 100L + k)
-                val a = CpuPilot(LEVEL, seed = seed * 7 + 500L + k)
-                var t = 0.0
-                while (t < ROUND_LIMIT && m.outcome == Outcome.PLAYING) { h.control(m, m.human); a.control(m, m.alien); m.step(); t += cfg.dt }
-                val r = when (m.outcome) {
-                    Outcome.HUMAN_WINS -> 1.0
-                    Outcome.ALIEN_WINS -> 0.0
-                    Outcome.DRAW -> 0.5
-                    Outcome.PLAYING -> {
-                        val hf = m.human.hull.toDouble() / ht.profile.hull
-                        val af = m.alien.hull.toDouble() / at.profile.hull
-                        if (hf > af + 1e-9) 1.0 else if (af > hf + 1e-9) 0.0 else 0.5
-                    }
-                }
+                val r = results[(hi * 4 + ai) * perPair + i]
                 pair += r; score += r; n++
             }
             if (show) println("  ${ht.id} vs ${at.id}: %.2f".format(pair / perPair))

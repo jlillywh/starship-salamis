@@ -138,7 +138,7 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
         titleBand[2] = maxOf(levels[2][2], arena[2], fly[2], w / 2 + h * 0.45f) // (h 0.45: the title text's half width)
         titleBand[1] = titleY - h * 0.09f; titleBand[3] = fly[3]
         // keep 16 dp (plus the pills' 4 dp drop shadow) between the menu and the sun's warm disc (artist 1.13)
-        titleBand[0] -= dp(20f); titleBand[2] += dp(20f)
+        titleBand[0] -= dp(20f); titleBand[2] += dp(20f); titleBand[1] -= dp(20f); titleBand[3] += dp(20f)
         set(panel, w / 2, this.h / 2, maxOf(w * 0.44f, minOf(w * 0.9f, h * 0.7f)), h * 0.62f)
         panelHeaderY = panel[1] + h * 0.15f
         set(resume, w / 2, fy(0.5f), maxOf(w * 0.30f, h * 0.48f), h * 0.11f)
@@ -224,7 +224,8 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
  * slides left, right, up or down (portrait has its room above and below the menu), each capped so the followed
  * ship at ([shipX], [shipY]) stays on a [w] x [h] screen. [side] is the last direction used (0 none, 1 left,
  * 2 right, 3 up, 4 down): it is kept while it still clears the sun, so the view doesn't flick; otherwise the
- * smallest slide that clears wins (or, if none can, the smallest one sideways towards the sun's side).
+ * smallest sideways slide that clears wins, then the smallest vertical one (or, if none can, sideways towards
+ * the sun's side).
  * Writes the slide to out[0] (x, + = right), out[1] (y, + = down) and the direction to keep to out[2].
  */
 fun titleSunShift(sunX: Float, sunY: Float, sunR: Float, shipX: Float, shipY: Float, band: FloatArray, w: Float, h: Float,
@@ -248,9 +249,12 @@ fun titleSunShift(sunX: Float, sunY: Float, sunR: Float, shipX: Float, shipY: Fl
     }
     var best = 0
     if (side in 1..4 && clears(side, slide(side))) best = side
-    if (best == 0) {
+    // sideways first; up or down only when neither side can clear it (portrait), so a landscape sun never
+    // ends up under the title lettering while the camera catches up (artist 1.14)
+    for (group in arrayOf(intArrayOf(1, 2), intArrayOf(3, 4))) {
+        if (best != 0) break
         var bestMag = Float.MAX_VALUE
-        for (d in 1..4) { val v = slide(d); if (clears(d, v) && kotlin.math.abs(v) < bestMag) { bestMag = kotlin.math.abs(v); best = d } }
+        for (d in group) { val v = slide(d); if (clears(d, v) && kotlin.math.abs(v) < bestMag) { bestMag = kotlin.math.abs(v); best = d } }
     }
     if (best == 0) best = if (sunX < shipX) 1 else 2
     val v = slide(best)
