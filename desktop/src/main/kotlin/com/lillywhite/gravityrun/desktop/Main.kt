@@ -166,7 +166,7 @@ class DesktopGame(private val ds: DesktopSettings) {
     private fun runLoop() {
         try { loop() } catch (e: Throwable) {
             running = false
-            val f = CrashLog.write(e)
+            val f = CrashLog.write(e, { session.crashState() })
             SwingUtilities.invokeLater {
                 JOptionPane.showMessageDialog(frame, "Something went wrong. A crash report was saved to:\n${f.path}\nPlease send it to us.", "Starship Salamis", JOptionPane.ERROR_MESSAGE)
                 quit()
@@ -363,13 +363,14 @@ class DesktopHints {
 
 /** Crash reports for the desktop (the phone's CrashReports needs Android): a text file in the settings folder. */
 object CrashLog {
-    fun write(e: Throwable): File {
-        val dir = DesktopSettings.defaultFile().parentFile
+    /** Writes the report for [e] with the game snapshot from [state] (a failing snapshot never hides the crash). */
+    fun write(e: Throwable, state: (() -> String)? = null, dir: File = DesktopSettings.defaultFile().parentFile): File {
         dir.mkdirs()
         val f = File(dir, "crash-${System.currentTimeMillis()}.txt")
         val sw = java.io.StringWriter()
         e.printStackTrace(java.io.PrintWriter(sw))
-        f.writeText("Starship Salamis ${DesktopGame::class.java.`package`?.implementationVersion ?: "dev"} on ${System.getProperty("os.name")} ${System.getProperty("os.version")}, Java ${System.getProperty("java.version")}\n\n$sw")
+        val game = try { state?.invoke() ?: "(none)\n" } catch (t: Throwable) { "(snapshot failed: ${t.javaClass.simpleName})\n" }
+        f.writeText("Starship Salamis ${DesktopGame::class.java.`package`?.implementationVersion ?: "dev"} on ${System.getProperty("os.name")} ${System.getProperty("os.version")}, Java ${System.getProperty("java.version")}\n\n$sw\ngame:\n$game")
         return f
     }
 }

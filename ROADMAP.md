@@ -72,21 +72,25 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
 - **Split points noted** (no code change): CpuPilot.kt's shot search (closestApproach .. bestBentShot, ~185
   lines) can move to `ShotSearch.kt`; Match.kt's spawn code (placeCarried .. safeSpawn) to `Spawns.kt` and its
   weapon launches (fire .. burst, ~150 lines) to `MatchWeapons.kt`. Neither file is near 1,500 lines (643, 628).
+- **Desktop coverage** (4bdcb2f): the report already existed (`:desktop:jacocoTestReport`); least covered was
+  the F1 dialog (0%): its rebind step moved into a headless-testable KeyCapture (KeyCaptureTest).
+- **PC crash report snapshot**: the PC crash file carries the same game snapshot as the phone (CrashLogTest).
+- **Minimap on portrait phones**: already covered (ScreenSizesLayoutTest checks its place on every size).
 - **Windows smoke under Wine: blocked.** Wine is not installed and installing it needs root; moved to device items.
 
 ## Next
 Ready now (no device needed):
-1. Desktop coverage report (JaCoCo on `:desktop`), then raise the least-covered file (gamepad reader 69%).
-2. Accessibility: a HUD text-size setting (phone pause panel and PC F1 dialog), checked by the text-fit test.
-3. Windows zip size (47 MB, full Temurin JRE): cross-link a trimmed runtime with jlink from the Windows JDK's
+1. Accessibility: a HUD text-size setting (phone pause panel and PC F1 dialog), checked by the text-fit test.
+2. Windows zip size (47 MB, full Temurin JRE): cross-link a trimmed runtime with jlink from the Windows JDK's
    jmods at the local JDK's exact version (one ~190 MB download), as the Linux image already does (31 MB).
-4. Desktop crash guard: the same report file and snapshot as the phone, shown on the next PC launch.
-5. A headless replay tool: set a Match up from a crash report's game snapshot and step it.
-6. Split CpuPilot's shot search into `ShotSearch.kt` (bit-identical balance output) when it next grows.
-7. ROADMAP archive: move the 2026-12-24 Done sections to `docs/ROADMAP_ARCHIVE.md` after v0.11.4 is published.
-8. Sound check: a test that every Sfx stays under a loudness ceiling relative to the blaster (mix balance).
-9. Minimap and markers on portrait phones: a layout test that they never cover the hull/energy HUD.
-10. GAME_DESIGN.md: record the carried-start gap decision and the arena-spawn rule once Jason answers.
+3. A headless replay tool: set a Match up from a crash report's game snapshot and step it.
+4. Split CpuPilot's shot search into `ShotSearch.kt` (bit-identical balance output) when it next grows.
+5. ROADMAP archive: move the 2026-12-24 Done sections to `docs/ROADMAP_ARCHIVE.md` after v0.11.4 is published.
+6. Sound check: a test that every Sfx stays under a loudness ceiling relative to the blaster (mix balance).
+7. GAME_DESIGN.md: record the carried-start gap decision and the arena-spawn rule once Jason answers.
+8. Desktop: raise Main.kt coverage (24%): move the menu/key routing out of the window class so it tests headless.
+9. Gamepad reader (69%): Windows XInput path behind an interface so a fake pad drives it in tests.
+10. Android crash screen: a Robolectric test that MainActivity shows the report and its Send button on start-up.
 
 Needs a device or the CEO:
 11. On a phone: ship size and speed-zoom feel, camera lead/lag, hint plates under thumbs, minimap over
