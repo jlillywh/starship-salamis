@@ -71,7 +71,7 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
   p95 10.8 ms (budget 16.7 ms).
 - **Split points noted** (no code change): CpuPilot.kt's shot search (closestApproach .. bestBentShot, ~185
   lines) can move to `ShotSearch.kt`; Match.kt's spawn code (placeCarried .. safeSpawn) to `Spawns.kt` and its
-  weapon launches (fire .. burst, ~150 lines) to `MatchWeapons.kt`. Neither file is near 1,500 lines (643, 655).
+  weapon launches (fire .. burst, ~150 lines) to `MatchWeapons.kt`. Neither file is near 1,500 lines (643, 628).
 - **Windows smoke under Wine: blocked.** Wine is not installed and installing it needs root; moved to device items.
 
 ## Next
