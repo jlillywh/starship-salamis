@@ -58,11 +58,11 @@ class Camera(private val cfg: Config) {
         zoom = zoomFor(target.vx, target.vy)
     }
 
-    /** One smoothing step of [dt] s towards [target] plus its look-ahead, the short way round the torus. */
-    fun follow(target: Body, dt: Double) {
+    /** One smoothing step of [dt] s towards [target] plus its look-ahead (and a [biasX]/[biasY] offset, title backdrop), the short way round the torus. */
+    fun follow(target: Body, dt: Double, biasX: Double = 0.0, biasY: Double = 0.0) {
         leadFor(target.vx, target.vy, lead)
-        val dx = wrapDelta(target.x + lead[0] - x, cfg.width)
-        val dy = wrapDelta(target.y + lead[1] - y, cfg.height)
+        val dx = wrapDelta(target.x + lead[0] + biasX - x, cfg.width)
+        val dy = wrapDelta(target.y + lead[1] + biasY - y, cfg.height)
         val k = 1 - exp(-dt / cfg.camLag)
         x = wrap(x + dx * k, cfg.width)
         y = wrap(y + dy * k, cfg.height)

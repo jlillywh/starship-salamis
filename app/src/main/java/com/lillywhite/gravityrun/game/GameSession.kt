@@ -7,6 +7,7 @@ import com.lillywhite.gravityrun.core.CpuPilot
 import com.lillywhite.gravityrun.core.EventType
 import com.lillywhite.gravityrun.core.Match
 import com.lillywhite.gravityrun.core.Outcome
+import com.lillywhite.gravityrun.core.PlanetLook
 import com.lillywhite.gravityrun.core.Particles
 import com.lillywhite.gravityrun.core.Sfx
 import com.lillywhite.gravityrun.core.Side
@@ -14,6 +15,7 @@ import com.lillywhite.gravityrun.core.FleetBattle
 import com.lillywhite.gravityrun.core.FleetShip
 import com.lillywhite.gravityrun.core.WeaponKind
 import com.lillywhite.gravityrun.core.chooseCpuShip
+import com.lillywhite.gravityrun.core.wrapDelta
 
 /** PICK: before every bout of a fleet battle, the alien's ship is shown and the player picks theirs (M4). */
 enum class Screen { TITLE, PICK, PLAYING, PAUSED }
@@ -171,7 +173,9 @@ class GameSession(
                 }
                 attractHuman.control(match, match.human)
                 attractAlien.control(match, match.alien)
+                if (lay != null && titleFraming) frameTitle(lay)
                 advance(audible = false)
+                camBiasX = 0.0
                 // Keep the attract duel going forever
                 if (match.outcome != Outcome.PLAYING && match.overTime > 2.5) {
                     attractWeapons()
@@ -314,6 +318,9 @@ class GameSession(
     private fun dud() { if (settings.sound) sfx.play(Sfx.DUD) }
 
     companion object {
+        /** The sun's bright disc (core plus its rim) as a multiple of its radius, for the title framing. */
+        const val SUN_DISC = 1.15
+
         /** How long FLY! shows pressed before launching (art bible "Screens"). */
         const val FLY_PRESS_TIME = 0.12
         /** How long the FIRE button flashes after a dud press. */
@@ -343,11 +350,44 @@ class GameSession(
         if (amp >= shakeAmp * (shakeLeft / shakeDur)) { shakeAmp = amp; shakeDur = dur; shakeLeft = dur }
     }
 
+    /** Title backdrop: world x offset added to the camera's target this step, and the side the sun was pushed to. */
+    private var camBiasX = 0.0
+    private var sunSide = 0
+    /** Title framing on/off and its ship margin (tests and tuning). */
+    internal var titleFraming = true
+    internal var titleShipMargin = TITLE_SHIP_MARGIN
+    private val sunShift = FloatArray(2)
+    private val titleLead = DoubleArray(2)
+
+    /**
+     * Title (artist NICE 9): slides the attract camera sideways so the sun's bright disc stays clear of the menu
+     * block (the ship it follows stays on screen). Uses the camera's own target (ship + look-ahead) so the slide
+     * doesn't feed back on itself.
+     */
+    private fun frameTitle(lay: MenuLayout) {
+        val cfg = match.cfg
+        val scale = lay.ui / (cfg.viewHeight * camera.zoom)
+        val ship = match.human
+        camera.leadFor(ship.vx, ship.vy, titleLead)
+        val cx = ship.x + titleLead[0]; val cy = ship.y + titleLead[1]
+        var best = -1
+        for (i in match.arena.planets.indices) if (match.arena.planets[i].look == PlanetLook.SUN) { best = i; break }
+        if (best < 0) { sunSide = 0; return }
+        val ph = match.physics
+        val sx = (lay.width / 2.0 + wrapDelta(ph.planetX(best) - cx, cfg.width) * scale).toFloat()
+        val sy = (lay.height / 2.0 + wrapDelta(ph.planetY(best) - cy, cfg.height) * scale).toFloat()
+        val shipX = (lay.width / 2.0 + wrapDelta(ship.x - cx, cfg.width) * scale).toFloat()
+        val r = (match.arena.planets[best].radius * SUN_DISC * scale).toFloat()
+        titleSunShift(sx, sy, r, shipX, lay.titleBand, lay.width.toFloat(), sunSide, sunShift, titleShipMargin)
+        sunSide = sunShift[1].toInt()
+        camBiasX = -sunShift[0] / scale // the scene slides right when the camera moves left
+    }
+
     /** One physics step plus its effects; sound and shake only for the player's own game. */
     private fun advance(audible: Boolean) {
         val dt = match.cfg.dt
         match.step()
-        camera.follow(match.human, dt)
+        camera.follow(match.human, dt, camBiasX)
         particles.react(match)
         particles.step(dt.toFloat())
         val e = match.events

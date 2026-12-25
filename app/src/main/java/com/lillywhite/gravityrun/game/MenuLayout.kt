@@ -52,6 +52,9 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
     val cards = Array(4) { FloatArray(4) }
     val lockIn = FloatArray(4)
 
+    /** The title's menu block (title text, tagline, skill pills, arena, FLY!): the attract sun stays out of it. */
+    val titleBand = FloatArray(4)
+
     val panel = FloatArray(4)
     val resume = FloatArray(4)
     val quit = FloatArray(4)
@@ -131,6 +134,9 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
             y += 2 * ch + cgap + cgap * 2
             set(lockIn, w / 2, y + lockH / 2, maxOf(w * 0.26f, h * 0.36f), lockH)
         }
+        titleBand[0] = minOf(levels[0][0], arena[0], fly[0], w / 2 - h * 0.45f)
+        titleBand[2] = maxOf(levels[2][2], arena[2], fly[2], w / 2 + h * 0.45f) // (h 0.45: the title text's half width)
+        titleBand[1] = titleY - h * 0.09f; titleBand[3] = fly[3]
         set(panel, w / 2, this.h / 2, maxOf(w * 0.44f, minOf(w * 0.9f, h * 0.7f)), h * 0.62f)
         panelHeaderY = panel[1] + h * 0.15f
         set(resume, w / 2, fy(0.5f), maxOf(w * 0.30f, h * 0.48f), h * 0.11f)
@@ -209,3 +215,37 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
         else -> null
     }
 }
+
+/**
+ * Title backdrop (artist NICE 9): how far (screen px, + = right) to slide the attract duel so the sun's disc,
+ * centred at ([sunX], [sunY]) with radius [sunR], sits clear of the menu [band] instead of behind the title.
+ * It goes out on its own side of the ship; [side] is the side it was last pushed to (-1 left, +1 right, 0 none),
+ * kept until the sun is [TITLE_SIDE_SWITCH] radii across the ship; the slide is capped so the followed ship at [shipX] stays on screen ([w] wide).
+ * Writes the slide to out[0] and the side to keep to out[1].
+ */
+fun titleSunShift(sunX: Float, sunY: Float, sunR: Float, shipX: Float, band: FloatArray, w: Float, side: Int, out: FloatArray,
+                  shipMargin: Float = TITLE_SHIP_MARGIN) {
+    out[0] = 0f
+    val behind = sunY + sunR > band[1] && sunY - sunR < band[3] && sunX + sunR > band[0] && sunX - sunR < band[2]
+    if (!behind) { out[1] = 0f; return }
+    // push it out on its own side of the ship (the ship stays on the other side, on screen); keep the last side
+    // until the sun is clearly across, so it doesn't flick back and forth as the ship orbits under it
+    val rel = sunX - shipX
+    val sd = when {
+        side < 0 && rel < sunR * TITLE_SIDE_SWITCH -> -1
+        side > 0 && rel > -sunR * TITLE_SIDE_SWITCH -> 1
+        else -> if (rel < 0) -1 else 1
+    }
+    val clear = sunR * (1 + TITLE_SUN_PAD) // (a pad, so the camera's lag doesn't leave the rim behind the menu)
+    val want = if (sd < 0) band[0] - clear - sunX else band[2] + clear - sunX
+    val margin = w * shipMargin
+    out[0] = want.coerceIn(margin - shipX, w - margin - shipX).let { if (sd < 0) minOf(it, 0f) else maxOf(it, 0f) }
+    out[1] = sd.toFloat()
+}
+
+/** On the title the followed ship stays at least this fraction of the screen width from either edge. */
+const val TITLE_SHIP_MARGIN = 0.08f
+/** Extra gap, in sun radii, between the slid-out sun's disc and the menu block. */
+const val TITLE_SUN_PAD = 1f
+/** The sun keeps its side until it is this many of its radii across the ship. */
+const val TITLE_SIDE_SWITCH = 2f
