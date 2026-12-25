@@ -51,6 +51,8 @@ class TabletRenderTest {
         input.tap((lay.fly[0] + lay.fly[2]) / 2, (lay.fly[1] + lay.fly[3]) / 2); repeat(30) { s.tick(input) }
         assertEquals(Screen.PICK, s.screen)
         frame("pick")
+        // the cards' small text (role, special, STRONG/WEAK) keeps the bible's 12 dp label floor (CEO bd936afb Q3)
+        assertTrue("$name: card text ${renderer.cardSmallText / dm.density} dp", renderer.cardSmallText / dm.density >= 12f - 1e-3f)
         input.tap((lay.lockIn[0] + lay.lockIn[2]) / 2, (lay.lockIn[1] + lay.lockIn[3]) / 2); s.tick(input)
         assertEquals(Screen.PLAYING, s.screen)
         repeat(120) { s.tick(input) }
@@ -98,7 +100,7 @@ class TabletRenderTest {
     @Test @Config(sdk = [34], qualifiers = "w393dp-h873dp-port-xxhdpi")
     fun phonePortrait() = shoot("phone_portrait", preview = false)
 
-    /** The main target: a landscape phone (2400x1080 at 2.75); its card text is ~8.6 dp (ROADMAP Open CEO Questions). */
+    /** The main target: a landscape phone (2400x1080 at 2.75); its cards are compact, with 12 dp small text (CEO bd936afb Q3). */
     @Test @Config(sdk = [34], qualifiers = "w873dp-h393dp-land-xxhdpi")
     fun phoneLandscape() = shoot("phone_landscape", preview = false)
 }

@@ -50,6 +50,9 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
     val alienCard = FloatArray(4)
     val pickLabelY: Float
     val cards = Array(4) { FloatArray(4) }
+    /** Taller pick cards with 12 dp small text (landscape phones; see the pick layout). */
+    var compactCards = false
+        private set
     val lockIn = FloatArray(4)
 
     /** The title's menu block (title text, tagline, skill pills, arena, FLY!): the attract sun stays out of it. */
@@ -92,15 +95,21 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
         set(fly, w / 2, fy(0.80f), maxOf(w * 0.26f, h * 0.36f), h * 0.14f)
         if (w >= this.h) {
             pickHeaderY = fy(0.085f)
-            pickLabelY = fy(0.375f)
+            // Landscape phones: the cards' small text (0.056 of the card) would fall under the bible's 12 dp
+            // floor, so the cards grow and the text is floored at 12 dp (CEO bd936afb Q3); tablets stay as they are
+            compactCards = frameH * (0.80f - 0.41f) * 0.056f < dp(12f)
+            // (compact: the label rises a little so the COUNTER! ribbon on the taller cards keeps 6 dp under it)
+            pickLabelY = if (compactCards) fy(0.36f) else fy(0.375f)
             // (at least 0.8 of the band's height wide, so its role line fits on squarer 4:3 screens)
             set(alienCard, w / 2, fy(0.215f), minOf(maxOf(w * 0.46f, h * 0.8f), h * 1.1f, w * 0.92f), h * 0.19f)
             val cw = w * 0.205f
             val cgap = w * 0.022f
             val cleft = (w - 4 * cw - 3 * cgap) / 2
+            val top = if (compactCards) fy(0.40f) else fy(0.41f)
+            val bottom = if (compactCards) fy(0.82f) else fy(0.80f)
             for (i in 0 until 4) {
                 val l = cleft + i * (cw + cgap)
-                cards[i][0] = l; cards[i][1] = fy(0.41f); cards[i][2] = l + cw; cards[i][3] = fy(0.80f)
+                cards[i][0] = l; cards[i][1] = top; cards[i][2] = l + cw; cards[i][3] = bottom
             }
             set(lockIn, w / 2, fy(0.895f), w * 0.26f, h * 0.12f)
         } else {

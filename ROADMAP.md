@@ -122,7 +122,8 @@ Needs a device or the CEO:
 14. Gamepad on a real pad (Linux and Windows), including hot-plug; the Windows zip on a real Windows PC (Wine
     needs root on the XPS, so there is no headless Windows check).
 15. On a phone: the launcher icon at real size and in Android 13+ themed-icon mode (nose-cone cut).
-16. Art leftovers: MOON FIELD's smallest rock and the lava world on a real phone; M2 gallery renders review.
+16. Art leftovers: MOON FIELD's smallest rock and the lava world on a real phone; M2 gallery renders review;
+    the compact phone pick cards (12 dp text sits close to the special line and the card's bottom edge).
 17. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call).
 
 ## Open CEO Questions
@@ -135,7 +136,9 @@ Needs a device or the CEO:
 - Q2 move CLOCKWORK's and TIDE RACE's first-bout starts to >= 2000 u apart: YES. Done: 2359 / 2130 u (every
   arena >= 2040); all arenas human 0.497 (CLOCKWORK 0.453, TIDE RACE 0.516); fleet battles 0.485, bouts 0.516,
   types 0.42-0.54; robot play green.
-- Q3 taller phone pick cards so the small text meets 12 dp on 2400x1080, no overlaps: YES (queued).
+- Q3 taller phone pick cards so the small text meets 12 dp on 2400x1080, no overlaps: YES. Done: compact cards
+  on landscape phones (0.40-0.82 of the height, smaller sprite, label raised), small text floored at 12 dp;
+  TabletRenderTest checks 12 dp and text fit on all 8 sizes; tablets unchanged; previews/pick*.png refreshed.
 - Q4 Large text toggle also on the title screen (top left), on at first start when Android font scale >= 1.3:
   YES (with the Large text build).
 - Q5 weapon differentiation (f3fff019): the LANCER keeps the press-and-hold charged missile; the BLINKER is the

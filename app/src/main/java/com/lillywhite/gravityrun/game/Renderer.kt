@@ -221,6 +221,8 @@ class Renderer(internal val context: Context) {
     /** Hint plates drawn this frame (left, top, right, bottom); edge markers slide clear of them. */
     internal val plates = Array(2) { FloatArray(4) }
     internal var plateCount = 0
+    /** The pick cards' small text size last drawn (px), see [cardSmall]. */
+    internal var cardSmallText = 0f
 
     /** Lowers the text size until [s] fits [maxW] (never below 12 dp, the bible's floor; [fit] reports the rest). */
     internal fun shrinkToFit(s: String, maxW: Float) {

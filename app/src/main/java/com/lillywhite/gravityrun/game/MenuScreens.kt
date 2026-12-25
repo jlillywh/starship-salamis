@@ -100,7 +100,8 @@ internal fun Renderer.drawPick(c: Canvas, s: GameSession, lay: MenuLayout) {
         val dim = if (usable) 255 else if (f.alive) 150 else 90
         val art = menuArtOf[key]!!
         art.alpha = dim
-        shipIcon(c, art, cx, r[1] + cardH * 0.20f, cardH * 0.36f, faceLeft = false)
+        // (compact cards: a smaller sprite and the name a touch higher make room for the 12 dp lines)
+        shipIcon(c, art, cx, r[1] + cardH * (if (lay.compactCards) 0.18f else 0.20f), cardH * (if (lay.compactCards) 0.32f else 0.36f), faceLeft = false)
         art.alpha = 255
         text.typeface = black; text.textSkewX = -0.12f; text.textAlign = Paint.Align.CENTER
         text.textSize = cardH * 0.085f
@@ -109,9 +110,9 @@ internal fun Renderer.drawPick(c: Canvas, s: GameSession, lay: MenuLayout) {
         val inL = r[0] + dp(6f)
         val inR = r[2] - dp(6f)
         fit(nameOf[key]!!, cx, inL, inR)
-        c.drawText(nameOf[key]!!, cx, r[1] + cardH * 0.45f, text)
+        c.drawText(nameOf[key]!!, cx, r[1] + cardH * (if (lay.compactCards) 0.43f else 0.45f), text)
         text.typeface = condensed; text.textSkewX = 0f
-        text.textSize = cardH * 0.056f; text.color = colHudText; text.alpha = dim
+        text.textSize = cardSmall(cardH); text.color = colHudText; text.alpha = dim
         var y = r[1] + cardH * 0.525f
         val roleLines = wrap(roleOf[key]!!, cw * 0.9f)
         // two role lines are reserved, so every card's special line sits at the same height (bible 1.10)
@@ -121,7 +122,7 @@ internal fun Renderer.drawPick(c: Canvas, s: GameSession, lay: MenuLayout) {
             overflows.add("${roleOf[key]} runs into the special line")
         val wi = pickable.indexOf(f.type.special)
         val isz = (cardH * 0.075f).toInt()
-        text.textSize = cardH * 0.056f; text.color = colHudHuman
+        text.textSize = cardSmall(cardH); text.color = colHudHuman
         val special = nameHuman[wi] + " ×" + (s.match.cfg.ammoOf(f.type.special) - f.ammoUsed)
         val sw = text.measureText(special)
         val il = (cx - (sw + isz * 1.2f) / 2).toInt()
@@ -137,7 +138,7 @@ internal fun Renderer.drawPick(c: Canvas, s: GameSession, lay: MenuLayout) {
         val pw = f.type.profile.hull * ph * 0.8f - ph * 0.2f
         if (f.alive) pips(c, f.hull, f.type.profile.hull, cx - pw / 2, r[1] + cardH * CARD_PIPS_Y, ph, colHudHuman, rightToLeft = false)
         else pips(c, 0, f.type.profile.hull, cx - pw / 2, r[1] + cardH * CARD_PIPS_Y, ph, colHudHuman, rightToLeft = false)
-        text.typeface = condensed; text.textSize = cardH * 0.056f // (as the role lines: 13 dp on a 7 inch tablet; artist, bible 1.10)
+        text.typeface = condensed; text.textSize = cardSmall(cardH) // (as the role lines: 13 dp on a 7 inch tablet; artist, bible 1.10)
         if (foe != null) {
             strongWeak(f.type.special)?.let { (strong, weak) ->
                 fit(strong, cx, inL, inR); fit(weak, cx, inL, inR)
@@ -454,3 +455,9 @@ internal fun Renderer.drawPausePanel(c: Canvas, s: GameSession, lay: MenuLayout)
     pill(c, lay.quit, pauseQuit, selected = false, big = false)
     soundToggle(c, lay.panelSoundX, lay.panelSoundY, lay.soundR, s.settings.sound)
 }
+
+/**
+ * Pick cards' small text (role lines, special, STRONG/WEAK): 0.056 of the card, never under the bible's 12 dp
+ * label floor (CEO bd936afb Q3: a landscape phone's cards gave ~8.6 dp). Recorded for the tests.
+ */
+internal fun Renderer.cardSmall(cardH: Float): Float = maxOf(cardH * 0.056f, dp(12f)).also { cardSmallText = it }
