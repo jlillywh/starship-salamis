@@ -59,22 +59,34 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
 - **`fleetBattles` speed-up: not possible exactly.** Each battle's picks share one random stream and its pilot
   seeds follow the running bout count, so battle n depends on every earlier bout; splitting it changes the
   sample. The exact engine speed-ups above are what it gets.
+- **Title re-check** (artist, 2026-12-25): PASS on phone, tablet and portrait; NICE applied: the title
+  gallery frame waits for the sun to clear (1763f8a); bible records LONE STAR 0.059 / 0.065 / 0.045 (limit 0.10).
+- **Arena spawn safety** (1763f8a): every arena's fixed spawns clear every surface, survive a hands-off start
+  and sit beyond twice a blaster shot's reach (CarrySpawnTest 6 green).
+- **Manual** (1763f8a): HOW_TO_PLAY ship tables for both fleets (hull, special, shots, counters); ManualTest
+  checks them against Config. `docs/RELEASING.md`: the release routine on one page.
+- **Crash snapshot** (95244de): crash reports carry screen, arena, CPU skill, bout, match time, both fleets and
+  both ships' numbers; a failing snapshot never hides the crash (CrashSmokeTest 6 green).
+- **Draw-time guard** (fc5bb82): DrawCostTest, every arena at 2400x1080 and 2560x1600, software canvas worst
+  p95 10.8 ms (budget 16.7 ms).
+- **Split points noted** (no code change): CpuPilot.kt's shot search (closestApproach .. bestBentShot, ~185
+  lines) can move to `ShotSearch.kt`; Match.kt's spawn code (placeCarried .. safeSpawn) to `Spawns.kt` and its
+  weapon launches (fire .. burst, ~150 lines) to `MatchWeapons.kt`. Neither file is near 1,500 lines (643, 655).
 - **Windows smoke under Wine: blocked.** Wine is not installed and installing it needs root; moved to device items.
 
 ## Next
 Ready now (no device needed):
-1. Artist re-check of the title backdrop after the sideways-first change (e534871), on phone, tablet and portrait.
-2. Desktop coverage report (JaCoCo on `:desktop`), then raise the least-covered file (gamepad reader 69%).
-3. Crash reports carry the game state (arena, bout, both ships' type, hull, position) so a report from a phone
-   can be replayed headless.
-4. Draw-time benchmark: ms per rendered frame (Robolectric canvas and Java2D) at phone and tablet sizes, with a
-   budget, alongside TickCostTest.
-5. HOW_TO_PLAY: one short entry per ship type (8 ships: role, special, what it counters, what counters it).
-6. A test that every arena's fixed spawns pass the same safe-spawn check as carried starts.
-7. Desktop package size: trim the bundled runtime to the Java modules the game uses (zip and tar.gz smaller).
-8. BUILD.md: toolchain, xps-heavy, coverage, packaging and the release and leak-scan steps in one page.
-9. CpuPilot.kt (643 lines) and Match.kt (628): note the natural split points before either nears 1,500.
-10. Accessibility: a HUD text-size setting (phone pause panel and PC F1 dialog), checked by the text-fit test.
+1. Desktop coverage report (JaCoCo on `:desktop`), then raise the least-covered file (gamepad reader 69%).
+2. Accessibility: a HUD text-size setting (phone pause panel and PC F1 dialog), checked by the text-fit test.
+3. Windows zip size (47 MB, full Temurin JRE): cross-link a trimmed runtime with jlink from the Windows JDK's
+   jmods at the local JDK's exact version (one ~190 MB download), as the Linux image already does (31 MB).
+4. Desktop crash guard: the same report file and snapshot as the phone, shown on the next PC launch.
+5. A headless replay tool: set a Match up from a crash report's game snapshot and step it.
+6. Split CpuPilot's shot search into `ShotSearch.kt` (bit-identical balance output) when it next grows.
+7. ROADMAP archive: move the 2026-12-24 Done sections to `docs/ROADMAP_ARCHIVE.md` after v0.11.4 is published.
+8. Sound check: a test that every Sfx stays under a loudness ceiling relative to the blaster (mix balance).
+9. Minimap and markers on portrait phones: a layout test that they never cover the hull/energy HUD.
+10. GAME_DESIGN.md: record the carried-start gap decision and the arena-spawn rule once Jason answers.
 
 Needs a device or the CEO:
 11. On a phone: ship size and speed-zoom feel, camera lead/lag, hint plates under thumbs, minimap over
@@ -90,6 +102,9 @@ Needs a device or the CEO:
 - Publish v0.11.4 (APK, Windows zip, Linux tar.gz, jar; lint clean, Hud split, faster tests) as a GitHub
   pre-release and push `main`? Yes is my recommendation. Details: built and leak-scanned tonight; the night
   rules forbid pushing.
+- Move CLOCKWORK's and TIDE RACE's starting spots so every arena's first bout starts at least 2000 u apart,
+  like carried starts? Yes is my recommendation. Details: they start 1.8k and 1.35k apart (others 2.0-2.6k),
+  out of blaster reach but on screen sooner; moving them needs a per-arena balance re-run (ArenaBalanceTest).
 - (Rule, CEO batch dc42da17: each open question is a single yes/no where Yes = the PM's recommendation.)
 
 ## Decisions (CEO batch f8f29531, 2026-12-24)
