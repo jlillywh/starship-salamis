@@ -1,6 +1,7 @@
 # Starship Salamis
 
-2D space gravity duel: human rockets vs weird alien ships. Android phones and tablets, plus Windows and Linux PCs.
+2D space gravity battle: a fleet of human rockets against a fleet of weird alien ships, bout by bout, around
+planets whose gravity bends ships and shots. Android phones and tablets, plus Windows and Linux PCs.
 
 ## Download
 Latest Android test build (debug APK): **[Releases](https://github.com/jlillywh/starship-salamis/releases)**.
@@ -11,11 +12,16 @@ From 0.11.0 each release also carries the PC builds: `starship-salamis-<version>
 ## Build
 Needs JDK 17 (`JAVA_HOME=/home/jason/jdk-17`) and the Android SDK (`local.properties`).
 
+On the XPS put `~/.local/bin/xps-heavy` in front of every Gradle command and add `--no-daemon` (see the
+memory guard below).
+
 ```
-./gradlew testDebugUnitTest            # all JVM tests (physics, match, AI, controls, render)
-GR_PREVIEW=1 ./gradlew testDebugUnitTest --tests '*RendererTest*'   # refresh previews/latest.png
+./gradlew testDebugUnitTest            # all JVM tests (physics, match, AI, controls, render, balance)
+GR_PREVIEW=1 ./gradlew testDebugUnitTest --tests '*RendererTest*'   # refresh previews/*.png
 ./gradlew assembleDebug                # app/build/outputs/apk/debug/app-debug.apk
+./gradlew createDebugUnitTestCoverageReport -Pcoverage   # app/build/reports/coverage/test/debug/
 ```
+The balance tests simulate on 2 threads (`GR_TEST_THREADS=1` for one); results are identical either way.
 
 How to play: docs/HOW_TO_PLAY.md. See ROADMAP.md (status), GAME_DESIGN.md (rules), art/ART_BIBLE.md (look).
 
@@ -30,7 +36,7 @@ unchanged against a small Java2D stand-in for the drawing calls (`desktop/src/ma
 - **Keys** (change them with **F1**): A/D or arrows turn, W or Up thrusts, hold Space (or J) to fly the fuse
   shell and let go to blow it up, E (or K) special, Esc or P pause. Menus: Enter flies / launches, left/right
   pick the CPU skill or a ship, R changes the arena, M toggles sound. **F11** or Alt+Enter: full screen.
-  The window can be resized to any size.
+  The window can be resized to any size; it shows the game's own icon in the title bar and taskbar.
 - **Gamepad** (Xbox layout; XInput on Windows, `/dev/input/js*` on Linux): left stick or D-pad turns, A or the
   right trigger thrusts, hold X or the right bumper for the fuse shell, B or the left bumper is the special,
   Start pauses. A confirms on menus.

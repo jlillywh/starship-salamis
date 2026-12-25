@@ -12,7 +12,8 @@ Touching any world's surface destroys your ship.
 4. The winner **carries over** to the next bout with the hull and special shots it has left. The loser's ship
    is gone for the rest of the battle. The next bout starts from where the last one ended: the winner stays
    where it is, and the new enemy ship arrives near where the old one went down, safely away from planets and
-   just off screen (follow the arrow). Ships that start fairly close get a short shield ring.
+   just off screen (follow the arrow). Ships that start fairly close get a 1.5 s shield (an octagon round a
+   human rocket, a lumpy ring round an alien) that blinks as it runs out; shielded ships take no damage.
 5. The side that destroys the other side's whole fleet wins.
 
 ## Weapons
