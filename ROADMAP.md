@@ -81,11 +81,16 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
   ships) headless; CrashSnapshotTest checks the round trip and that the replay coasts like the original.
 - **Android crash screen** (ee30da2): CrashScreenTest drives MainActivity: report offered on start, Send shares
   it and clears it, Close clears it, no report no dialog.
+- **PC `--replay`** (b02ebc9): replays a crash report's moment headless from the PC build (ReplayTest).
+- **Large text spec** (art bible 1.15, artist): one step x1.25, what scales and what doesn't, gaps, the toggle.
+- **Phone landscape fit test**: TabletRenderTest now also renders a 2400x1080 phone (title, pick, play, pause,
+  result) with the text-fit check (8 sizes green).
 - **Windows smoke under Wine: blocked.** Wine is not installed and installing it needs root; moved to device items.
 
 ## Next
 Ready now (no device needed):
-1. Accessibility: a HUD text-size setting (phone pause panel and PC F1 dialog), checked by the text-fit test.
+1. Accessibility: Large text (bible 1.15 spec: one step x1.25, toggle in the pause panel and PC F1 dialog),
+   checked by the text-fit test at every size; after the card re-layout question below.
 2. Windows zip size (47 MB, full Temurin JRE): cross-link a trimmed runtime with jlink from the Windows JDK's
    jmods at the local JDK's exact version (one ~190 MB download), as the Linux image already does (31 MB).
 3. Split CpuPilot's shot search into `ShotSearch.kt` (bit-identical balance output) when it next grows.
@@ -115,6 +120,13 @@ Needs a device or the CEO:
 - Move CLOCKWORK's and TIDE RACE's starting spots so every arena's first bout starts at least 2000 u apart,
   like carried starts? Yes is my recommendation. Details: they start 1.8k and 1.35k apart (others 2.0-2.6k),
   out of blaster reach but on screen sooner; moving them needs a per-arena balance re-run (ArenaBalanceTest).
+- Re-lay out the phone pick cards (taller cards) so their small text meets the bible's 12 dp minimum? Yes is
+  my recommendation. Details: on a 2400x1080 phone the role, special and STRONG/WEAK lines are ~8.6 dp (artist
+  re-check 2026-12-25); a plain 12 dp floor makes the role lines run into the special line on all four cards
+  (tried and reverted), so the cards need more height.
+- Show the Large text toggle on the title screen too (top left), and turn it on at first start when Android's
+  font size is 1.3 or more? Yes is my recommendation (artist; the game draws its own text, so it ignores that
+  setting today).
 - (Rule, CEO batch dc42da17: each open question is a single yes/no where Yes = the PM's recommendation.)
 
 ## Decisions (CEO batch f8f29531, 2026-12-24)

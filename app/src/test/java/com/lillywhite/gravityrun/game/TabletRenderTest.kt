@@ -97,4 +97,8 @@ class TabletRenderTest {
 
     @Test @Config(sdk = [34], qualifiers = "w393dp-h873dp-port-xxhdpi")
     fun phonePortrait() = shoot("phone_portrait", preview = false)
+
+    /** The main target: a landscape phone (2400x1080 at 2.75); its card text is ~8.6 dp (ROADMAP Open CEO Questions). */
+    @Test @Config(sdk = [34], qualifiers = "w873dp-h393dp-land-xxhdpi")
+    fun phoneLandscape() = shoot("phone_landscape", preview = false)
 }
