@@ -25,7 +25,7 @@ class ControlsDialog(owner: JFrame, private val ds: DesktopSettings, private val
     JDialog(owner, "Starship Salamis - Controls", true) {
 
     private val keyButtons = HashMap<Pair<Action, Int>, JButton>()
-    private var waiting: Pair<Action, Int>? = null
+    private val capture = KeyCapture(ds)
 
     init {
         val grid = JPanel(GridBagLayout())
@@ -41,16 +41,10 @@ class ControlsDialog(owner: JFrame, private val ds: DesktopSettings, private val
             c.gridx = 0; grid.add(JLabel(a.label), c)
             for (slot in 0..1) {
                 val b = JButton(name(ds.keys[a]?.get(slot) ?: 0))
-                b.addActionListener { waiting = a to slot; b.text = "press a key..."; b.requestFocusInWindow() }
+                b.addActionListener { capture.start(a, slot); b.text = "press a key..."; b.requestFocusInWindow() }
                 b.addKeyListener(object : KeyAdapter() {
                     override fun keyPressed(e: KeyEvent) {
-                        val w = waiting ?: return
-                        val code = if (e.keyCode == KeyEvent.VK_BACK_SPACE) 0 else e.keyCode
-                        if (code == KeyEvent.VK_F1 || code == KeyEvent.VK_F11) return
-                        ds.bind(w.first, w.second, code)
-                        waiting = null
-                        refresh()
-                        e.consume()
+                        if (capture.press(e.keyCode)) { refresh(); e.consume() }
                     }
                 })
                 keyButtons[a to slot] = b
@@ -109,5 +103,26 @@ class ControlsDialog(owner: JFrame, private val ds: DesktopSettings, private val
             Action.THRUST to "A / right trigger", Action.FIRE to "X / right bumper (hold)",
             Action.SPECIAL to "B / left bumper / left trigger", Action.PAUSE to "Start", Action.CONFIRM to "A (menus)",
         )
+    }
+}
+
+/**
+ * The rebind step of the controls dialog, kept apart from Swing so it can be tested headless: after [start]
+ * the next key press becomes that action's key in that slot; Backspace clears the slot; F1 and F11 (the
+ * dialog's and full screen's own keys) are ignored and the capture keeps waiting.
+ */
+class KeyCapture(private val ds: DesktopSettings) {
+    var waiting: Pair<Action, Int>? = null
+        private set
+
+    fun start(a: Action, slot: Int) { waiting = a to slot }
+
+    /** Handles a key press; true if it was taken as a binding. */
+    fun press(keyCode: Int): Boolean {
+        val w = waiting ?: return false
+        if (keyCode == KeyEvent.VK_F1 || keyCode == KeyEvent.VK_F11) return false
+        ds.bind(w.first, w.second, if (keyCode == KeyEvent.VK_BACK_SPACE) 0 else keyCode)
+        waiting = null
+        return true
     }
 }
