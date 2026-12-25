@@ -30,6 +30,8 @@ class CrashSnapshotTest {
             assertEquals(a.heading, b.heading, 0.00006)
             assertEquals(a.hull, b.hull); assertEquals(a.alive, b.alive); assertEquals(a.ammoUsed, b.ammoUsed)
             assertEquals(a.energy, b.energy, 0.0006)
+            assertEquals(a.fireWasDown, b.fireWasDown); assertEquals(a.fuseArmed, b.fuseArmed); assertEquals(a.overheated, b.overheated)
+            assertEquals(a.cooldown, b.cooldown, 0.0006); assertEquals(a.specialCooldown, b.specialCooldown, 0.0006)
         }
         val live = m.shots.filter { it.active }
         org.junit.Assert.assertTrue("the moment has shots in flight", live.isNotEmpty())

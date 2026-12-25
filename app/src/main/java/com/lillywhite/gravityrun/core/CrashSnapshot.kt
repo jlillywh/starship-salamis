@@ -3,13 +3,14 @@ package com.lillywhite.gravityrun.core
 /**
  * Sets a crash report's moment up again headless (ROADMAP Next: replay tool). The report's `game:` section
  * (GameSession.crashState) names the arena, the match time (so moons are where they were) and both ships'
- * type, position, velocity, heading, hull, shield, energy and special shots used; [restore] builds a [Match]
- * in that state, ready to [Match.step] with pilots.
- * Shots in flight are listed too and fly on in the replay.
+ * type, position, velocity, heading, hull, shield, energy, special shots used and fire state (held FIRE,
+ * armed fuse, lockout, cooldowns); shots in flight are listed too. [restore] builds a [Match] in that state,
+ * ready to [Match.step] with pilots.
  */
 object CrashSnapshot {
     private val ARENA = Regex("""^arena: (.+) \((\d+)\)$""")
     private val SHOT = Regex("""^shot: (\w+) (\w+) at (\S+) (\S+) v (\S+) (\S+) life (\S+) heading (\S+)$""")
+    private val FIRE = Regex("""^(human|alien) fire: down (\w+) armed (\w+) overheated (\w+) cooldown (\S+) special (\S+)$""")
     private val TIME = Regex("""match time (\S+) s""")
     private val SHIP = Regex(
         """^(human|alien) ship: (\S+) at (\S+) (\S+) v (\S+) (\S+) heading (\S+) hull (\d+) alive (\w+) shield (\S+) energy (\S+) used (\d+)$""")
@@ -40,6 +41,12 @@ object CrashSnapshot {
             s.heading = g[7].toDouble(); s.hull = g[8].toInt(); s.alive = g[9].toBoolean()
             s.shield = g[10].toDouble(); s.energy = g[11].toDouble(); s.ammoUsed = g[12].toInt()
             m.physics.prime(s)
+        }
+        for (l in lines) {
+            val g = FIRE.find(l)?.groupValues ?: continue
+            val s = if (g[1] == "human") m.human else m.alien
+            s.fireWasDown = g[2].toBoolean(); s.fuseArmed = g[3].toBoolean(); s.overheated = g[4].toBoolean()
+            s.cooldown = g[5].toDouble(); s.specialCooldown = g[6].toDouble()
         }
         var slot = 0
         for (l in lines) {

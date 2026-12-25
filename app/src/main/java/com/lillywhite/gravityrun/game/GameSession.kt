@@ -258,6 +258,8 @@ class GameSession(
                 java.util.Locale.US, sh.x, sh.y, sh.vx, sh.vy, sh.heading, sh.hull, sh.alive, sh.shield, sh.energy, sh.ammoUsed))
             append('\n')
         }
+        for (sh in arrayOf(m.human, m.alien)) append("%s fire: down %b armed %b overheated %b cooldown %.3f special %.3f\n".format(
+            java.util.Locale.US, sh.side.name.lowercase(), sh.fireWasDown, sh.fuseArmed, sh.overheated, sh.cooldown, sh.specialCooldown))
         append("shots active: ").append(m.shots.count { it.active }).append('\n')
         for (sh in m.shots) if (sh.active) append("shot: %s %s at %.1f %.1f v %.2f %.2f life %.3f heading %.4f\n".format(
             java.util.Locale.US, sh.kind, sh.owner, sh.x, sh.y, sh.vx, sh.vy, sh.life, sh.heading))
