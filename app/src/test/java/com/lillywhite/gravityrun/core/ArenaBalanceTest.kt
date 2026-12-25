@@ -64,8 +64,10 @@ class ArenaBalanceTest {
     @Test
     fun everyArenaIsFairToBothFleetsAndBothSpawns() {
         val cfg = Config()
+        var all = 0.0; var count = 0
         for (arena in Arenas.all()) {
             val s = measure(cfg, arena, perOrientation = 2, seed = 2026)
+            all += s.human; count++
             println("${arena.name}: human %.3f, first spawn %.3f, crashes/bout %.2f, timeouts %.2f, mean %.0f s"
                 .format(s.human, s.firstSpawn, s.crashesPerBout, s.timeouts, s.meanLen))
             // 64 bouts per arena: one standard error is about 0.06, so 0.30-0.70 is a clear unfairness, not luck
@@ -75,6 +77,10 @@ class ArenaBalanceTest {
             assertTrue("${arena.name}: crashes ${s.crashesPerBout}", s.crashesPerBout <= 0.25)
             assertTrue("${arena.name}: timeouts ${s.timeouts}", s.timeouts <= 0.25)
         }
+        // night 2026-12-24 item 8: over every arena together (320 bouts) the fleets stay within 45-55%
+        val overall = all / count
+        println("all arenas: human %.3f".format(overall))
+        assertTrue("all arenas: human fleet $overall within 45-55%", overall in 0.45..0.55)
     }
 
     companion object { const val LIMIT = 120.0 }

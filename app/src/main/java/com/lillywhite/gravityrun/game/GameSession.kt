@@ -62,6 +62,8 @@ class GameSession(
     val camera = Camera(match.cfg).also { it.snap(match.human) }
     var cpu = CpuPilot(settings.level, seed)
         private set
+    /** Robot play (tests and demos): when set, this pilot flies the player's ship instead of the touch input. */
+    internal var autopilot: CpuPilot? = null
     private val attractHuman = CpuPilot(AiLevel.ACE, seed + 1)
     private val attractAlien = CpuPilot(AiLevel.PILOT, seed + 2)
 
@@ -199,6 +201,7 @@ class GameSession(
                 // Only a tap made while the result screen is showing restarts
                 if (tapped && resultShowing()) { if (battle.outcome == Outcome.PLAYING) openPick() else startGame(); return }
                 input.read(match.human.controls)
+                autopilot?.control(match, match.human)
                 // A fresh press that can't fire (recharging, or every shot already out) gets a dud click and
                 // a flash on the button, so a silent button never looks broken (playtest 0.7.1)
                 val h = match.human
@@ -291,6 +294,7 @@ class GameSession(
         if (battle.needsPick(Side.HUMAN) && !battle.choose(Side.HUMAN, humanChoice)) return false
         if (!battle.startBout(match)) return false
         cpu.reset()
+        autopilot?.reset()
         particles.clear()
         clearShake()
         camera.snap(match.human)
