@@ -56,6 +56,22 @@ fun loadArenas(): List<Arena> {
 }
 
 /** dp-to-pixel factor for a window [h] px tall: the HUD keeps the proportions it has on a landscape phone. */
+/** The app icon (the artist's 512 px store icon) at the sizes window managers and taskbars ask for. */
+val ICON_SIZES = intArrayOf(16, 24, 32, 48, 64, 128, 256, 512)
+
+fun appIcons(): List<java.awt.image.BufferedImage> {
+    val src = DesktopGame::class.java.getResourceAsStream("/icon/icon_512.png")?.use { javax.imageio.ImageIO.read(it) } ?: return emptyList()
+    return ICON_SIZES.map { n ->
+        if (n == src.width) src else java.awt.image.BufferedImage(n, n, java.awt.image.BufferedImage.TYPE_INT_ARGB).also { img ->
+            val g = img.createGraphics()
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
+            g.drawImage(src, 0, 0, n, n, null)
+            g.dispose()
+        }
+    }
+}
+
 fun densityFor(w: Int, h: Int): Float = (minOf(w, h) / PHONE_DP_HEIGHT).coerceIn(0.75f, 8f)
 
 /** A landscape phone is about this many dp tall (1080 px at density 2.75). */
@@ -91,6 +107,15 @@ class DesktopGame(private val ds: DesktopSettings) {
     init {
         session.sfx = sfx
         frame.defaultCloseOperation = JFrame.DO_NOTHING_ON_CLOSE
+        // Window and taskbar icon (Windows and Linux use the window's icon list; Taskbar where the desktop has one)
+        val icons = appIcons()
+        if (icons.isNotEmpty()) {
+            frame.iconImages = icons
+            runCatching {
+                if (java.awt.Taskbar.isTaskbarSupported() && java.awt.Taskbar.getTaskbar().isSupported(java.awt.Taskbar.Feature.ICON_IMAGE))
+                    java.awt.Taskbar.getTaskbar().iconImage = icons.last()
+            }
+        }
         frame.layout = BorderLayout()
         canvas.preferredSize = Dimension(ds.windowW, ds.windowH)
         canvas.minimumSize = Dimension(640, 360)

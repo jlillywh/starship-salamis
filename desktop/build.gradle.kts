@@ -105,6 +105,8 @@ sourceSets {
 val syncRes by tasks.registering(Sync::class) {
     from(app.resolve("res/drawable")) { into("res/drawable") }
     from(app.resolve("assets")) { into("assets") }
+    // The window and taskbar icon: the artist's store icon (art/store/icon_512.png)
+    from(file("../art/store/icon_512.png")) { into("icon") }
     into(layout.buildDirectory.dir("generated/res"))
     // The classpath can't be listed, so the arena files get an index (name order, as on the phone)
     doLast {
@@ -171,7 +173,7 @@ val linuxImage by tasks.registering(Exec::class) {
     val jpackage = File(System.getProperty("java.home"), "bin/jpackage").path
     commandLine(jpackage, "--type", "app-image", "--name", "StarshipSalamis", "--app-version", appVersion.substringBefore('-'),
         "--input", stage.path, "--main-jar", "starship-salamis.jar", "--main-class", mainClassName,
-        "--dest", image.path, "--add-modules", RUNTIME_MODULES)
+        "--dest", image.path, "--add-modules", RUNTIME_MODULES, "--icon", file("../art/store/icon_512.png").path)
     doLast {
         exec { commandLine("tar", "-czf", dist.resolve("starship-salamis-$appVersion-linux-x64.tar.gz").path, "-C", image.path, "StarshipSalamis") }
     }
