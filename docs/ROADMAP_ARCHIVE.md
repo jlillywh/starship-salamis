@@ -246,3 +246,46 @@ SHAs are the public ones.
 - v0.9.5 (pre-release): bigger ships, roomier HUD, speed zoom, side minimap; versionCode 18.
 - v0.10.0 (pre-release): M5 moving moons, CLOCKWORK and TIDE RACE, artist HUD re-check; versionCode 19.
 - v0.11.0 (pre-release): + PC build (Windows, Linux, jar), tablet and portrait layouts, artist large-screen pass, arena balance, reduce motion; versionCode 20.
+
+## Night shift 2026-12-23 (published in v0.11.0, 2026-12-24)
+- **PC build** (db2e79f): `:desktop` module compiles the game code and renderer unchanged against a Java2D
+  stand-in; keyboard/mouse, gamepad (XInput on Windows, /dev/input/js on Linux), resizable window, F11 full
+  screen, F1 controls dialog (rebinding, dead zone, touch buttons), settings file; packages: jar, Linux app image
+  tar.gz, Windows zip with its own Java runtime. 25 desktop tests; jar and Linux image smoke-run under Xvfb
+  (349 frames, pick -> playing). The Windows zip is not run on Windows (no Windows PC here).
+- **Roadmap rule 9** (c631007): Vision, Milestones, 12 Next items; history in `docs/ROADMAP_ARCHIVE.md`.
+- **Tablet and portrait layouts** (54d6e90): one size unit (short side, capped at 500 dp) for HUD, buttons and
+  view, so landscape phones are unchanged; menus in a centred band; 2 x 2 pick grid in portrait; 48 dp menu tap
+  targets. `ScreenSizesLayoutTest` (12 sizes), `TabletRenderTest` (7 and 10 inch both ways, phone portrait);
+  previews `tablet_landscape.png`, `tablet_portrait.png`. Version 0.11.0 (versionCode 20). Tests 181/181 + 25/25.
+- **Touch mapping tests** (a74f9d0): every button answers its centre and inner edge on all 12 sizes; three
+  thumbs at once.
+- **M5 arena balance** (1004b4d): Ace vs Ace, 64 bouts per arena. Human fleet 0.43-0.56, first spawn
+  0.44-0.63 (TIDE RACE highest), crashes at most 0.02 per bout, no timeouts. No tuning needed.
+- **Artist pass on large screens** (bible 1.10) (7b1f698, 556ab49): all 7 MUST fixes applied. Narrow screens put
+  the minimap under the player's block; edge markers slide clear of hint plates and the minimap; COUNTER! ribbon
+  inside its card and clear of the header; two role lines reserved on pick cards; outlined clip counts; desktop
+  key bar fits narrow windows and hides behind touch buttons; alien card wider on 4:3; portrait cards up to 15%
+  taller on tall phones. New text-fit checks with the real fonts in the tablet and desktop render tests (found
+  one more overflow at 800x600, fixed). Not done: NICE 9 (title backdrop sun behind the menu band), NICE 10.
+- **TIDE RACE spawns** (38224bd): the first spawn orbited the giant and won 0.60-0.63 of Ace bouts over three
+  seeds; it now orbits the small rock world opposite the lava one: 0.46-0.53. Fleet battles 0.488, every type
+  0.43-0.57.
+- **Renderer.kt split** (8bc117c): menu screens moved to `MenuScreens.kt` (Renderer 1,261 lines); renders
+  byte-identical. Tests 186/186 app + 26/26 desktop.
+- **Packages rebuilt at 8bc117c**: `review/apk/starship-salamis-0.11.0-debug.apk`, `desktop/build/dist/`
+  `starship-salamis-0.11.0-{desktop.jar,linux-x64.tar.gz,windows-x64.zip}`; jar and Linux image smoke-run (pick ->
+  playing). Leak scan: no private address or client folder names; the Windows zip's only mail-domain hits are inside
+  the bundled Temurin runtime (public-suffix list, upstream licence notices).
+- **Edge markers never overlap** (64105aa): CPU marker placed first, planets nearest first, clashes left out.
+- **Player manual** (9e3ed41, 8c37d50): `docs/HOW_TO_PLAY.md`, linked from README.
+- **Reduce motion** (c7bcaf9): no screen shake when Android's "Remove animations" is on or "Reduce motion" is
+  ticked in F1 on a PC. Final run: tests 187/187 app + 26/26 desktop; packages rebuilt and smoke-run.
+- **Second half of the night** (all local, final run 190/190 app + 30/30 desktop, packages rebuilt at the end):
+  result screens checked at tablet and portrait sizes, fleet row fits narrow phones (87dae31); **tablets may
+  turn to portrait** (smallest width 600 dp+), phones stay landscape; the manifest had locked every device to
+  landscape (64c0108); Android lint 46 -> 4 issues (same commit); desktop coverage with JaCoCo: mouse on buttons
+  and menus, sound without an audio device, Linux pad reader incl. unplug (ccad291); title duel restart and
+  pause-panel sound tests (f2ea5a4); STRONG/WEAK card text 13 dp on 7 inch (4a013cf); side-specific blast rims,
+  pixel- and mutation-tested (bb09cd5).
+- **Folder rename** (item 8): not safe while sessions run in `gravity-run`; still Next 9.
