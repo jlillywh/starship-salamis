@@ -29,6 +29,8 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            // Coverage report on request: ./gradlew createDebugUnitTestCoverageReport -Pcoverage
+            enableUnitTestCoverage = project.hasProperty("coverage")
         }
         release {
             isMinifyEnabled = true
@@ -57,4 +59,14 @@ dependencies {
 // Profiling aid: GR_TEST_JVMARGS="-XX:StartFlightRecording=..." passes JVM flags to the unit-test JVM
 tasks.withType<Test>().configureEach {
     System.getenv("GR_TEST_JVMARGS")?.let { jvmArgs(it.split(' ')) }
+}
+
+// Robolectric loads app classes through its own class loader; without this JaCoCo reports them as 0% covered
+afterEvaluate {
+    tasks.withType<Test>().configureEach {
+        extensions.findByType<JacocoTaskExtension>()?.apply {
+            isIncludeNoLocationClasses = true
+            excludes = listOf("jdk.internal.*")
+        }
+    }
 }

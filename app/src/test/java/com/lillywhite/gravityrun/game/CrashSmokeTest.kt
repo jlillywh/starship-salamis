@@ -161,4 +161,29 @@ class CrashSmokeTest {
         CrashReports.clear(ctx)
         assertNull(CrashReports.pending(ctx))
     }
+
+    @Test
+    fun theInstalledGuardSavesTheReportThenPassesTheCrashOn() {
+        // v0.8.1 crash guard, the path a real crash takes: the default handler is wrapped once, writes the
+        // report, then hands the crash to the system's handler (so the app still closes as Android expects)
+        val before = Thread.getDefaultUncaughtExceptionHandler()
+        var passedOn: Throwable? = null
+        try {
+            Thread.setDefaultUncaughtExceptionHandler { _, e -> passedOn = e }
+            CrashReports.clear(ctx)
+            CrashReports.install(ctx)
+            val guard = Thread.getDefaultUncaughtExceptionHandler()!!
+            CrashReports.install(ctx)
+            assertTrue("installing twice doesn't wrap twice", Thread.getDefaultUncaughtExceptionHandler() === guard)
+            val boom = IllegalStateException("guard test")
+            guard.uncaughtException(Thread.currentThread(), boom)
+            assertTrue("the system handler still gets the crash", passedOn === boom)
+            val report = CrashReports.pending(ctx)!!
+            assertTrue("report names the app and the error", report.contains(ctx.packageName) && report.contains("guard test"))
+            CrashReports.clear(ctx)
+            assertNull(CrashReports.pending(ctx))
+        } finally {
+            Thread.setDefaultUncaughtExceptionHandler(before)
+        }
+    }
 }
