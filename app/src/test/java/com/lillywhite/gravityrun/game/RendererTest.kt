@@ -430,35 +430,50 @@ class RendererTest {
     }
 
     @Test
-    fun theSpawnShieldRingDrawsAndFlickersOut() {
-        // CEO 4c47a2b4: ships that start a bout close together are shielded; the ring must show (and the gallery
-        // gets a frame for the artist)
+    fun theSpawnShieldsDrawPerSideAndBlinkOut() {
+        // CEO 4c47a2b4: ships that start a bout close together are shielded. Artist 1.13: human = flat-topped
+        // octagon, alien = lumpy ring, both world-fixed, so the sides read apart without colour
         val g = session()
         g.startRound()
         val m = g.match
-        m.human.x = 1000.0; m.human.y = 2600.0; m.human.vx = 0.0; m.human.vy = 0.0; m.human.heading = 0.0
-        m.alien.x = 1450.0; m.alien.y = 2600.0; m.alien.vx = 0.0; m.alien.vy = 0.0; m.alien.heading = Math.PI
+        m.human.x = 1000.0; m.human.y = 2600.0; m.human.vx = 0.0; m.human.vy = 0.0; m.human.heading = 0.7
+        m.alien.x = 1450.0; m.alien.y = 2600.0; m.alien.vx = 0.0; m.alien.vy = 0.0; m.alien.heading = 2.0
         m.physics.prime(m.human); m.physics.prime(m.alien)
         g.camera.snap(m.human)
-        val rr = (m.cfg.shipRadius * Renderer.SPRITE_SCALE * 1.2 * scale(g))
-        fun ringLit(bmp: Bitmap, x: Double, y: Double): Int {
-            var lit = 0
-            for (d in 0 until 36) {
-                val a = d * 10.0 * Math.PI / 180
-                val px = (sx(g, x) + Math.cos(a) * rr).toInt(); val py = (sy(g, y) + Math.sin(a) * rr).toInt()
-                if (px in 0 until w && py in 0 until h && bmp.getPixel(px, py) != spaceBg) lit++
+        val rr = m.cfg.shipRadius * Renderer.SPRITE_SCALE * 1.2 * scale(g)
+        val bareBmp = frame(g, null)
+        /** Outermost pixel changed from the shield-less frame along each of 72 rays, out to 1.25 x the shield radius. */
+        fun profile(bmp: Bitmap, x: Double, y: Double): DoubleArray = DoubleArray(72) { d ->
+            val a = d * 5.0 * Math.PI / 180
+            var out = 0.0
+            var r = rr * 0.8
+            while (r <= rr * 1.25) {
+                val px = (sx(g, x) + Math.cos(a) * r).toInt(); val py = (sy(g, y) + Math.sin(a) * r).toInt()
+                if (px in 0 until w && py in 0 until h && bmp.getPixel(px, py) != bareBmp.getPixel(px, py)) out = r
+                r += 0.5
             }
-            return lit
+            out
         }
-        val bare = frame(g, null)
-        val bareLit = ringLit(bare, m.human.x, m.human.y)
         m.human.shield = m.cfg.spawnShieldSeconds; m.alien.shield = m.cfg.spawnShieldSeconds
         val on = frame(g, File(app, "build/gallery/spawn_shield.png"))
-        assertTrue("human ring drawn (${ringLit(on, m.human.x, m.human.y)} vs $bareLit of 36)", ringLit(on, m.human.x, m.human.y) >= 30)
-        assertTrue("alien ring drawn", ringLit(on, m.alien.x, m.alien.y) >= 30)
-        // in its last half-second it flickers: an "off" beat shows no ring
+        val hp = profile(on, m.human.x, m.human.y); val ap = profile(on, m.alien.x, m.alien.y)
+        assertTrue("human shield drawn all round", hp.all { it > 0 })
+        assertTrue("alien shield drawn all round", ap.all { it > 0 })
+        // the octagon repeats every 45 degrees; the lumpy ring doesn't
+        fun mismatch(p: DoubleArray) = (0 until 72).maxOf { kotlin.math.abs(p[it] - p[(it + 9) % 72]) }
+        assertTrue("human shield is a regular octagon (${mismatch(hp)} px)", mismatch(hp) <= 3.0)
+        assertTrue("alien shield is lumpy, not regular (${mismatch(ap)} px)", mismatch(ap) >= 8.0)
+        // world-fixed: turning the ship doesn't turn the octagon
+        m.human.heading = 2.4
+        val turned = profile(frame(g, null), m.human.x, m.human.y)
+        // (the turned sprite changes pixels inside the shield, so only its outer edge is compared)
+        assertTrue("octagon fixed to the world", (0 until 72).all { kotlin.math.abs(turned[it] - hp[it]) <= 3.0 })
+        // in its last half-second it blinks: an "on" beat (0.25 s left) shows it, an "off" beat doesn't
+        m.human.heading = 0.7
+        m.human.shield = 0.25; m.alien.shield = 0.25 // (0.25 x 16 = 4, even: on)
+        assertTrue("blink on", profile(frame(g, File(app, "build/gallery/spawn_shield_blink.png")), m.human.x, m.human.y).all { it > 0 })
         m.human.shield = 0.49; m.alien.shield = 0.49 // (0.49 x 16 = 7, odd: off)
-        val off = frame(g, null)
-        assertTrue("off beat: no ring", ringLit(off, m.human.x, m.human.y) <= bareLit + 2)
+        val off = profile(frame(g, null), m.human.x, m.human.y)
+        assertTrue("blink off: no shield", off.all { it == 0.0 })
     }
 }

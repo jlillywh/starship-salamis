@@ -72,6 +72,8 @@ class Renderer(internal val context: Context) {
         style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
     }
     internal val starPaint = Paint().apply { strokeCap = Paint.Cap.ROUND }
+    private val rimPath = Path()
+    private val shieldPath = Path()
     internal val condensed = Typeface.create("sans-serif-condensed", Typeface.BOLD)
     /** Display lettering: the bundled OFL "Bangers" (licence in assets/fonts/OFL-Bangers.txt; CEO OK 2026-12-22). */
     internal val black: Typeface = try {
@@ -647,26 +649,33 @@ class Renderer(internal val context: Context) {
             // The rim tells the sides apart even in greyscale (artist, Next 8): human = a clean ring with eight
             // short ticks pointing out; alien = a lumpy ring of six uneven segments with gaps
             val col = if (human) colHumanShot else colAlienShot
+            // One path per rim, so ring and ticks (or fused segments) don't double up their alpha as it fades
+            // (artist 1.13); human ticks get butt caps, round caps belong to the alien side
+            rimPath.reset()
+            if (human) {
+                rimPath.addCircle(x, y, r, Path.Direction.CW)
+                for (k in 0 until BLAST_TICKS) {
+                    val ang = (k * 2 * PI / BLAST_TICKS).toFloat()
+                    val cx = cos(ang); val cy = sin(ang)
+                    rimPath.moveTo(x + cx * r, y + cy * r); rimPath.lineTo(x + cx * r * 1.14f, y + cy * r * 1.14f)
+                }
+            } else {
+                var start = -90f
+                for (k in 0 until BLAST_LUMPS) {
+                    val rr = r * LUMP_RADII[k]
+                    rect.set(x - rr, y - rr, x + rr, y + rr)
+                    rimPath.arcTo(rect, start, LUMP_SWEEPS[k], true)
+                    start += LUMP_SWEEPS[k] + LUMP_GAPS[k]
+                }
+            }
+            if (human) stroke.strokeCap = Paint.Cap.BUTT
             for (pass in 0..1) {
                 stroke.color = if (pass == 0) ink else col
                 stroke.strokeWidth = if (pass == 0) 12f * (1f - f) + 4f else 7f * (1f - f) + 2f
                 stroke.alpha = a
-                if (human) {
-                    c.drawCircle(x, y, r, stroke)
-                    for (k in 0 until BLAST_TICKS) {
-                        val ang = (k * 2 * PI / BLAST_TICKS).toFloat()
-                        val cx = cos(ang); val cy = sin(ang)
-                        c.drawLine(x + cx * r, y + cy * r, x + cx * r * 1.14f, y + cy * r * 1.14f, stroke)
-                    }
-                } else {
-                    for (k in 0 until BLAST_LUMPS) {
-                        val rr = r * (if (k % 2 == 0) 1.04f else 0.95f)
-                        rect.set(x - rr, y - rr, x + rr, y + rr)
-                        val start = k * 360f / BLAST_LUMPS + 9f * (k % 3)
-                        c.drawArc(rect, start, 360f / BLAST_LUMPS - 16f, false, stroke)
-                    }
-                }
+                c.drawPath(rimPath, stroke)
             }
+            stroke.strokeCap = Paint.Cap.ROUND
             stroke.alpha = 255
         }
     }
@@ -911,12 +920,37 @@ class Renderer(internal val context: Context) {
             }
         }
         if (s.shield > 0) {
-            // Spawn shield (CEO 4c47a2b4): an ink-backed ring in the side's flame colour, flickering in its last half-second
+            // Spawn shield (CEO 4c47a2b4; artist 1.13): human = a flat-topped octagon with mitred corners, alien =
+            // a closed lumpy ring with round joins, both fixed to the world (not turning with the ship), so the
+            // sides read apart without colour; ink-backed, in the side's flame-core colour; it blinks in its last
+            // half-second. Never dashed (the fuse reach ring is) and no ticks (the human blast rim has them).
             val on = s.shield > 0.5 || (s.shield * 16).toInt() % 2 == 0
             if (on) {
+                c.save()
+                c.rotate(-Math.toDegrees(s.heading).toFloat())
                 val sr = (rad * SPRITE_SCALE * 1.2).toFloat()
-                stroke.color = ink; stroke.strokeWidth = 5f; c.drawCircle(0f, 0f, sr, stroke)
-                stroke.color = colFlameCore[s.side.ordinal]; stroke.strokeWidth = 2.5f; c.drawCircle(0f, 0f, sr, stroke)
+                shieldPath.reset()
+                if (s.side == Side.HUMAN) {
+                    for (k in 0 until 8) {
+                        val a = (PI / 8 + k * PI / 4).toFloat() - (PI / 2).toFloat()
+                        if (k == 0) shieldPath.moveTo(cos(a) * sr, sin(a) * sr) else shieldPath.lineTo(cos(a) * sr, sin(a) * sr)
+                    }
+                    shieldPath.close()
+                    stroke.strokeJoin = Paint.Join.MITER
+                } else {
+                    for (k in 0 until 72) {
+                        val a = (k * 2 * PI / 72)
+                        val rr = sr * (1 + 0.08 * cos(5 * a) + 0.05 * cos(3 * a + 1.1)).toFloat()
+                        val px = cos(a).toFloat() * rr; val py = sin(a).toFloat() * rr
+                        if (k == 0) shieldPath.moveTo(px, py) else shieldPath.lineTo(px, py)
+                    }
+                    shieldPath.close()
+                }
+                // widths in world units: 9 px ink, 5 px colour at 2400x1080, zoom 1 (1.2 px per unit)
+                stroke.color = ink; stroke.strokeWidth = SHIELD_INK; c.drawPath(shieldPath, stroke)
+                stroke.color = colFlameCore[s.side.ordinal]; stroke.strokeWidth = SHIELD_LINE; c.drawPath(shieldPath, stroke)
+                stroke.strokeJoin = Paint.Join.ROUND
+                c.restore()
             }
         }
         c.restore()
@@ -1314,6 +1348,13 @@ class Renderer(internal val context: Context) {
 
         /** Ships are drawn this much larger than their hit circle (a forgiving hitbox, and readable on a phone). */
         const val SPRITE_SCALE = 1.8
+        /** Spawn-shield strokes in world units (9 px and 5 px at 1.2 px per unit). */
+        const val SHIELD_INK = 7.5f
+        const val SHIELD_LINE = 4.2f
+        /** Alien blast rim (artist 1.13): truly uneven segments, sweeps and gaps in degrees (one fused seam). */
+        val LUMP_SWEEPS = floatArrayOf(50f, 38f, 46f, 34f, 52f, 40f)
+        val LUMP_GAPS = floatArrayOf(24f, 16f, 22f, -4f, 26f, 16f)
+        val LUMP_RADII = floatArrayOf(1.04f, 0.95f, 1.01f, 0.97f, 1.05f, 0.93f)
         /** Minimap panel and rim opacity (0-255). */
         const val MINIMAP_PANEL_ALPHA = 105
         const val MINIMAP_EDGE_ALPHA = 150

@@ -1,7 +1,11 @@
 # Starship Salamis: art bible
 
-Version 1.12 (2026-12-24) · Owner: artist · Status: draft, pending Jason's review.
-Changelog: 1.12 (CEO f8f29531, both approved) adds the dedicated line-art themed (monochrome) icon layer
+Version 1.13 (2026-12-24) · Owner: artist · Status: draft, pending Jason's review.
+Changelog: 1.13 (night review of v0.11.3 renders) resolves the fuse-shell blast rims (kept, with
+three small fixes and the rim numbers corrected to as-built), adds "Spawn shield" (CEO 4c47a2b4; the plain
+ring must get a side shape) and the title-framing rule (sun's warm disc clear of the menu block); tagline
+copy updated to the shipped "TWO FLEETS..." line. No new colours.
+1.12 (CEO f8f29531, both approved) adds the dedicated line-art themed (monochrome) icon layer
 and records "planet without a ring, the slingshot swoosh replaces it (icon only)" as a CEO decision. No new colours.
 1.11 adds "App icon" (launcher adaptive icon, legacy mipmaps, Play Store 512 icon; CEO-approved
 original icon). No new colours. 1.10 (large-screen pass on 0.11.0 tablet, portrait and desktop renders) adds "Large screens":
@@ -241,8 +245,8 @@ are un-inked) except the big explosion "pop" disc. Fade = alpha 255 -> 0 over th
   - "STARSHIP SALAMIS" centred at 18-24% of height, text size ~11% of screen height (two lines
     allowed on narrow screens). Draw order: shadow copy in title_shadow offset (+6 dp, +6 dp), then
     the text stroked 6 dp in ink (round join), then filled title_text on top.
-  - Tagline under it, 4% of height, tagline_text: "TWO SHIPS. MANY WORLDS. NO MERCY." (working copy; arenas
-    now have several planets, so the old "ONE STAR" line is out).
+  - Tagline under it, 4% of height, tagline_text: "TWO FLEETS. MANY WORLDS. NO MERCY." (as shipped since
+    FLEET BATTLES; the old "ONE STAR" and "TWO SHIPS" lines are out).
   - Skill picker row at ~55% height: label "CPU SKILL" (tagline style), then three pill buttons
     CADET / PILOT / ACE side by side, each ~18% screen width x 11% height, corner radius = half height.
     Unselected: menu_button fill, 3 dp tagline_text outline, menu_button_text label.
@@ -460,14 +464,37 @@ Density in the gallery renders is ~3.0 px/dp. Fractions are of screen height (H)
   (human_shot, alpha ~90). The CPU's shell shows no ring.
 - Spark and blast follow the weapon colour rule (no orange in weapon effects): human spark cream/tagline
   blinking with human_shot, human blast flash cream; alien spark alien_shot_core blinking with alien_shot,
-  alien flash pale acid. Blast rim shape by side (PM, night 2026-12-23, pending artist review): human = clean
-  ink-edged ring with eight short outward ticks; alien = six uneven segments (radii alternating 1.04/0.95,
-  16 degree gaps), so the sides read apart in greyscale. Blast (as built, v0.10.0) = a faint wash of the owner's shot colour over the reach
-  (alpha 0.16), a small hot core (explosion_human_1 / alien_shot, 42% of the reach) shrinking fast, and an
-  ink-edged ring in the owner's shot colour (a half-opaque flash over the whole reach read as a muddy
-  planet on navy, so it was dropped); the ring
-  expanding out; the alien ring should be lumpy (fused segments), the human ring clean with short straight
-  ticks, so the two survive grayscale (side shapes not built yet: ROADMAP Next #2).
+  alien flash pale acid. Blast (as built, v0.10.0) = a faint wash of the owner's shot colour
+  over the reach (alpha 0.16), a small hot core (explosion_human_1 / alien_shot, 42% of the reach) shrinking
+  fast, and an ink-edged rim in the owner's shot colour expanding out (a half-opaque flash over the whole
+  reach read as a muddy planet on navy, so it was dropped). Rim strokes (world units,
+  before the camera zoom): ink 16 -> 4 u, colour 9 -> 2 u over the blast life.
+- **Blast rim shape by side (artist review 1.13: KEPT).** Checked on fuse_blast_1/3/6 in colour and
+  grayscale: the sides read apart without colour (unbroken ring + spokes vs broken, stepped arcs), each
+  matches its side's shape language, and both keep the ink-backed rule.
+  - Human = one clean ring + 8 short straight ticks pointing OUT (r -> 1.14 r), at 0/45/90... deg.
+    Ticks use BUTT caps (hard-edged side; round caps are the alien's), and ring + ticks are drawn as one
+    path or inside one alpha layer, so the fade never doubles alpha at the 8 joins.
+  - Alien = 6 segments with round caps, uneven in length, gap and radius so the rim is never symmetric
+    (as of v0.11.3 the pattern repeats every 180 deg and two joins overlap by 2 deg; the 1.12 text said
+    "16 degree gaps", which was never built). Target, going round from 0 deg: sweeps 50/38/46/34/52/40 deg,
+    gaps after each 24/16/22/-4/26/16 deg (the -4 is one deliberate fused seam where two radii overlap),
+    radii 1.04/0.95/1.01/0.97/1.05/0.93 r. Sum = 360.
+  - Never give the human rim gaps or wobble, or the alien rim ticks or straight ends.
+
+**Spawn shield (1.13; CEO 4c47a2b4, v0.11.3)**
+- When a carried bout starts with the ships closer than the shield range, both get 1.5 s of no damage.
+  Shown as a ring round each ship at 2.16 x hit radius (1.2 x the sprite radius), drawn over the ship,
+  ink-backed, in the side's flame core: human_flame_core #FFF1B8 / alien_flame_core #FFD6F4. On for the
+  first 1.0 s, then blinks on/off every 1/16 s for the last 0.5 s (the "about to end" cue). No new colours.
+- Side SHAPE (both flame cores are pale, so they are the same grey; colour alone fails the grayscale rule):
+  - Human = a regular OCTAGON (straight sides, miter joins, circumradius = the ring radius), drawn in
+    world axes with a flat side on top (it does not turn with the ship).
+  - Alien = a closed LUMPY ring, r(a) = R x (1 + 0.08 cos(5a) + 0.05 cos(3a + 1.1)), round joins; it may
+    turn with the ship. Never an octagon or straight edges.
+  - Not dashed (the player's fuse-shell reach ring is dashed) and no ticks (the human blast rim has them).
+- Line weight at 2400x1080, zoom 1: colour 5 px over 9 px ink (2 px of ink each side); never under 3 px colour
+  at the widest zoom. (v0.11.3 draws a plain circle, 2.5 over 5 canvas units, about 3 px: too thin.)
 
 **FIRE and SPECIAL buttons (bottom right; SPECIAL smaller, above FIRE)**
 - Both: button_fill circle, button_ink outline, sink 7% when pressed, pulse on a shot.
@@ -526,6 +553,13 @@ game view size from U; menus sit in a centred band. Everything below is in U or 
   empty space above the header and below LAUNCH! / FLY!).
 - Title decor planet sits outside the centred menu band (or fully behind the title text), never behind the
   CPU SKILL buttons or the tagline.
+- **Title framing (1.13, artist NICE 9, built v0.11.3):** the attract camera slides sideways so the star's
+  WARM DISC (radius 1.7 x the core/kill radius = core + mid + glow rings; the translucent outer halo and the
+  dashed gravity ring do not count) stays outside the menu block (bounding box of title, tagline, CPU SKILL
+  row, ARENA pill and FLY!, including offset shadows). Budget: the disc overlaps the block <= 10% of attract
+  time per arena (TitleFramingTest; v0.11.3: LONE STAR 0.08, MOON FIELD 0). Camera jumps land already slid
+  clear (no visible slide-in under the menu). The outer halo may pass behind the pills. Aim for >= 16 dp
+  (48 px at 2400x1080) between the block and the warm disc; previews/title.png shows ~32 px at ACE.
 - Desktop key-hint bar (tagline_text on an ink plate, bottom centre): must fit inside the window minus
   0.03 U each side; if it does not, wrap to two centred lines (never clip). Hide it when the touch buttons
   are shown (desktop_touch): it collides with the FIRE ring and turn buttons.

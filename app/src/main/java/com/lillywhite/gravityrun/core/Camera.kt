@@ -51,10 +51,10 @@ class Camera(private val cfg: Config) {
     }
 
     /** Jump straight to [target] (new round, new arena): no glide. */
-    fun snap(target: Body, biasX: Double = 0.0) {
+    fun snap(target: Body, biasX: Double = 0.0, biasY: Double = 0.0) {
         leadFor(target.vx, target.vy, lead)
         x = wrap(target.x + lead[0] + biasX, cfg.width)
-        y = wrap(target.y + lead[1], cfg.height)
+        y = wrap(target.y + lead[1] + biasY, cfg.height)
         zoom = zoomFor(target.vx, target.vy)
     }
 

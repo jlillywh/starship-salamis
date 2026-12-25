@@ -8,35 +8,44 @@ import org.junit.Test
 
 /** Title backdrop (artist NICE 9): the attract duel's sun stays out from behind the centred menu block. */
 class TitleFramingTest {
+    // a landscape menu block on a 2000 x 1000 screen, and a portrait one on 1000 x 2000
     private val band = floatArrayOf(400f, 100f, 1600f, 900f)
-    private val out = FloatArray(2)
+    private val tall = floatArrayOf(60f, 600f, 940f, 1400f)
+    private val out = FloatArray(3)
+    private val clear = 120f * (1 + TITLE_SUN_PAD)
 
     @Test
-    fun aSunBehindTheMenuIsSlidOutAndKeepsItsSide() {
-        // sun left of the ship, behind the band: pushed left until its disc is a radius clear of the band's left edge
-        titleSunShift(900f, 500f, 120f, 1000f, band, 2000f, 0, out)
-        assertEquals(400f - 240f - 900f, out[0], 1e-3f); assertEquals(-1f, out[1])
-        // a little right of the ship but not yet 2 radii across: it keeps its side (no flicker)
-        titleSunShift(1100f, 500f, 120f, 1000f, band, 2000f, -1, out)
-        assertEquals(-1f, out[1])
-        // clearly across the ship: it goes out on the right
-        titleSunShift(1300f, 500f, 120f, 1000f, band, 2000f, -1, out)
-        assertEquals(1600f + 240f - 1300f, out[0], 1e-3f); assertEquals(1f, out[1])
+    fun aSunBehindTheMenuSlidesOutTheShortestWayAndKeepsIt() {
+        // sun left of the ship: left is the short way, until the disc is a pad clear of the band's left edge
+        titleSunShift(900f, 500f, 120f, 1300f, 500f, band, 2000f, 1000f, 0, out)
+        assertEquals(400f - clear - 900f, out[0], 1e-3f); assertEquals(0f, out[1]); assertEquals(1f, out[2])
+        // drifting a little right of the ship: left still clears (capped by the ship's margin, 160 - 1000 px, which
+        // leaves the disc at 330 < 400), so it keeps left (no flick)
+        titleSunShift(1050f, 500f, 120f, 1000f, 500f, band, 2000f, 1000f, 1, out)
+        assertEquals(1f, out[2]); assertEquals(2000f * TITLE_SHIP_MARGIN - 1000f, out[0], 1e-3f)
         // a fresh sun right of the ship goes right
-        titleSunShift(1100f, 500f, 120f, 1000f, band, 2000f, 0, out)
-        assertEquals(1600f + 240f - 1100f, out[0], 1e-3f); assertEquals(1f, out[1])
+        titleSunShift(1100f, 500f, 120f, 1000f, 500f, band, 2000f, 1000f, 0, out)
+        assertEquals(2f, out[2]); assertEquals(1600f + clear - 1100f, out[0], 1e-3f)
+    }
+
+    @Test
+    fun portraitSlidesItAboveOrBelowTheMenu() {
+        // the band spans nearly the whole width: sideways can't clear it with the ship kept on screen, so the
+        // sun goes up (it is above the ship)
+        titleSunShift(500f, 800f, 120f, 500f, 1100f, tall, 1000f, 2000f, 0, out)
+        assertEquals(0f, out[0]); assertEquals(600f - clear - 800f, out[1], 1e-3f); assertEquals(3f, out[2])
     }
 
     @Test
     fun clearSunsAreLeftAloneAndTheShipStaysOnScreen() {
-        titleSunShift(200f, 500f, 100f, 1000f, band, 2000f, -1, out)
-        assertEquals("already clear", 0f, out[0], 0f); assertEquals("side forgotten", 0f, out[1])
-        titleSunShift(1000f, 1100f, 100f, 1000f, band, 2000f, 0, out)
-        assertEquals("below the band", 0f, out[0], 0f)
-        // the followed ship may only slide to the 8% margin (1840 px here), even if the sun stays partly behind
-        // (sun just left of the ship, still kept on the right side: wants 840 px, gets 740)
-        titleSunShift(1000f, 500f, 120f, 1100f, band, 2000f, 1, out)
-        assertEquals(2000f * (1 - TITLE_SHIP_MARGIN) - 1100f, out[0], 1e-3f)
+        titleSunShift(200f, 500f, 100f, 1000f, 500f, band, 2000f, 1000f, 1, out)
+        assertEquals("already clear", 0f, out[0], 0f); assertEquals("direction forgotten", 0f, out[2])
+        titleSunShift(1000f, 1100f, 100f, 1000f, 500f, band, 2000f, 1000f, 0, out)
+        assertEquals("below the band", 0f, out[1], 0f)
+        // nothing clears (ship pinned near the sun, screen too small): the slide still stops at the ship margin
+        val small = floatArrayOf(100f, 0f, 1900f, 1000f)
+        titleSunShift(900f, 500f, 120f, 1000f, 500f, small, 2000f, 1000f, 0, out)
+        assertEquals(1f, out[2]); assertEquals(2000f * TITLE_SHIP_MARGIN - 1000f, out[0], 1e-3f)
     }
 
     /** Fraction of title frames (60 s of the attract duel per arena) with the sun's disc behind the menu block. */
@@ -85,10 +94,10 @@ class TitleFramingTest {
 
     companion object {
         /**
-         * Measured 2026-12-24 (seed 11, 60 s per arena, the sun's warm disc of 1.7 radii): without the framing the
-         * sun sat behind the menu 0.497 of the time on LONE STAR and 0.271 on MOON FIELD; with it 0.076-0.134 and
-         * 0 on phone, tablet and portrait. What is left is the camera catching up when the ship whips round the sun.
+         * Bible 1.13: at most 10% of attract time per arena. Measured 2026-12-24 (seed 11, 60 s per arena, the sun's
+         * warm disc of 1.7 radii, menu block plus 20 dp): without the framing the sun sat behind the menu 0.497 of
+         * the time on LONE STAR and 0.271 on MOON FIELD.
          */
-        const val MAX_BEHIND = 0.2
+        const val MAX_BEHIND = 0.10
     }
 }

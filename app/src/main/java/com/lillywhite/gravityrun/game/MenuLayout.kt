@@ -137,6 +137,8 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
         titleBand[0] = minOf(levels[0][0], arena[0], fly[0], w / 2 - h * 0.45f)
         titleBand[2] = maxOf(levels[2][2], arena[2], fly[2], w / 2 + h * 0.45f) // (h 0.45: the title text's half width)
         titleBand[1] = titleY - h * 0.09f; titleBand[3] = fly[3]
+        // keep 16 dp (plus the pills' 4 dp drop shadow) between the menu and the sun's warm disc (artist 1.13)
+        titleBand[0] -= dp(20f); titleBand[2] += dp(20f)
         set(panel, w / 2, this.h / 2, maxOf(w * 0.44f, minOf(w * 0.9f, h * 0.7f)), h * 0.62f)
         panelHeaderY = panel[1] + h * 0.15f
         set(resume, w / 2, fy(0.5f), maxOf(w * 0.30f, h * 0.48f), h * 0.11f)
@@ -217,35 +219,46 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
 }
 
 /**
- * Title backdrop (artist NICE 9): how far (screen px, + = right) to slide the attract duel so the sun's disc,
- * centred at ([sunX], [sunY]) with radius [sunR], sits clear of the menu [band] instead of behind the title.
- * It goes out on its own side of the ship; [side] is the side it was last pushed to (-1 left, +1 right, 0 none),
- * kept until the sun is [TITLE_SIDE_SWITCH] radii across the ship; the slide is capped so the followed ship at [shipX] stays on screen ([w] wide).
- * Writes the slide to out[0] and the side to keep to out[1].
+ * Title backdrop (artist NICE 9, bible 1.13): how far (screen px) to slide the attract duel so the sun's warm
+ * disc, centred at ([sunX], [sunY]) with radius [sunR], sits clear of the menu [band] instead of behind it. It
+ * slides left, right, up or down (portrait has its room above and below the menu), each capped so the followed
+ * ship at ([shipX], [shipY]) stays on a [w] x [h] screen. [side] is the last direction used (0 none, 1 left,
+ * 2 right, 3 up, 4 down): it is kept while it still clears the sun, so the view doesn't flick; otherwise the
+ * smallest slide that clears wins (or, if none can, the smallest one sideways towards the sun's side).
+ * Writes the slide to out[0] (x, + = right), out[1] (y, + = down) and the direction to keep to out[2].
  */
-fun titleSunShift(sunX: Float, sunY: Float, sunR: Float, shipX: Float, band: FloatArray, w: Float, side: Int, out: FloatArray,
-                  shipMargin: Float = TITLE_SHIP_MARGIN) {
-    out[0] = 0f
+fun titleSunShift(sunX: Float, sunY: Float, sunR: Float, shipX: Float, shipY: Float, band: FloatArray, w: Float, h: Float,
+                  side: Int, out: FloatArray, shipMargin: Float = TITLE_SHIP_MARGIN) {
+    out[0] = 0f; out[1] = 0f; out[2] = 0f
     val behind = sunY + sunR > band[1] && sunY - sunR < band[3] && sunX + sunR > band[0] && sunX - sunR < band[2]
-    if (!behind) { out[1] = 0f; return }
-    // push it out on its own side of the ship (the ship stays on the other side, on screen); keep the last side
-    // until the sun is clearly across, so it doesn't flick back and forth as the ship orbits under it
-    val rel = sunX - shipX
-    val sd = when {
-        side < 0 && rel < sunR * TITLE_SIDE_SWITCH -> -1
-        side > 0 && rel > -sunR * TITLE_SIDE_SWITCH -> 1
-        else -> if (rel < 0) -1 else 1
-    }
+    if (!behind) return
     val clear = sunR * (1 + TITLE_SUN_PAD) // (a pad, so the camera's lag doesn't leave the rim behind the menu)
-    val want = if (sd < 0) band[0] - clear - sunX else band[2] + clear - sunX
-    val margin = w * shipMargin
-    out[0] = want.coerceIn(margin - shipX, w - margin - shipX).let { if (sd < 0) minOf(it, 0f) else maxOf(it, 0f) }
-    out[1] = sd.toFloat()
+    val mx = w * shipMargin; val my = h * shipMargin
+    fun slide(d: Int): Float = when (d) {
+        1 -> (band[0] - clear - sunX).coerceAtLeast(mx - shipX).coerceAtMost(0f)
+        2 -> (band[2] + clear - sunX).coerceAtMost(w - mx - shipX).coerceAtLeast(0f)
+        3 -> (band[1] - clear - sunY).coerceAtLeast(my - shipY).coerceAtMost(0f)
+        else -> (band[3] + clear - sunY).coerceAtMost(h - my - shipY).coerceAtLeast(0f)
+    }
+    fun clears(d: Int, v: Float): Boolean = when (d) {
+        1 -> sunX + v + sunR <= band[0]
+        2 -> sunX + v - sunR >= band[2]
+        3 -> sunY + v + sunR <= band[1]
+        else -> sunY + v - sunR >= band[3]
+    }
+    var best = 0
+    if (side in 1..4 && clears(side, slide(side))) best = side
+    if (best == 0) {
+        var bestMag = Float.MAX_VALUE
+        for (d in 1..4) { val v = slide(d); if (clears(d, v) && kotlin.math.abs(v) < bestMag) { bestMag = kotlin.math.abs(v); best = d } }
+    }
+    if (best == 0) best = if (sunX < shipX) 1 else 2
+    val v = slide(best)
+    if (best <= 2) out[0] = v else out[1] = v
+    out[2] = best.toFloat()
 }
 
-/** On the title the followed ship stays at least this fraction of the screen width from either edge. */
+/** On the title the followed ship stays at least this fraction of the screen width (height) from the edges. */
 const val TITLE_SHIP_MARGIN = 0.08f
 /** Extra gap, in sun radii, between the slid-out sun's disc and the menu block. */
-const val TITLE_SUN_PAD = 1f
-/** The sun keeps its side until it is this many of its radii across the ship. */
-const val TITLE_SIDE_SWITCH = 2f
+const val TITLE_SUN_PAD = 1.6f

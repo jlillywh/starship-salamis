@@ -73,6 +73,12 @@ class Path {
     fun addCircle(x: Float, y: Float, r: Float, dir: Direction) {
         p.append(Ellipse2D.Float(x - r, y - r, 2 * r, 2 * r), false); open = false
     }
+    /** Android's arcTo: an arc of [oval] from [start] deg sweeping [sweep] deg (clockwise on screen); a new
+     *  sub-path when [forceMoveTo], else joined to the current point by a line. */
+    fun arcTo(oval: RectF, start: Float, sweep: Float, forceMoveTo: Boolean) {
+        val a = Arc2D.Float(oval.left, oval.top, oval.width(), oval.height(), -start, -sweep, Arc2D.OPEN)
+        p.append(a, !forceMoveTo && open); open = true
+    }
     fun addOval(o: RectF, dir: Direction) { p.append(Ellipse2D.Float(o.left, o.top, o.width(), o.height()), false); open = false }
     fun addRect(l: Float, t: Float, r: Float, b: Float, dir: Direction) { p.append(Rectangle2D.Float(l, t, r - l, b - t), false); open = false }
     fun addPath(other: Path) { p.append(other.p, false) }

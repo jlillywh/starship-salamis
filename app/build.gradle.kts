@@ -53,3 +53,8 @@ dependencies {
     // Renders real game frames to PNG on the JVM (PreviewRenderTest -> previews/latest.png)
     testImplementation("org.robolectric:robolectric:4.18.1")
 }
+
+// Profiling aid: GR_TEST_JVMARGS="-XX:StartFlightRecording=..." passes JVM flags to the unit-test JVM
+tasks.withType<Test>().configureEach {
+    System.getenv("GR_TEST_JVMARGS")?.let { jvmArgs(it.split(' ')) }
+}

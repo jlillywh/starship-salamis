@@ -63,18 +63,34 @@ class Physics(val cfg: Config, val arena: Arena = Arena.classic(cfg)) {
     private val pgm = DoubleArray(n) { arena.planets[it].gm }
     private val eps2 = DoubleArray(n) { val e = cfg.softening * pr[it]; e * e }
 
-    /** Summed gravity on a point at (x, y): writes (ax, ay) into [out]. */
+    private val halfW = cfg.width / 2
+    private val halfH = cfg.height / 2
+    private val maxG = cfg.maxGravity
+
+    /**
+     * Summed gravity on a point at (x, y): writes (ax, ay) into [out]. The hottest loop in the game (the Ace's
+     * bent-shot search calls it thousands of times a frame), so it inlines the wrap and only takes the second
+     * square root when the pull could be over the cap; results are bit-for-bit those of the plain version
+     * (|d| <= sqrt(d^2 + eps^2), so a pull under the cap at the softened distance is under it at |d| too).
+     */
     fun gravityAt(x: Double, y: Double, out: DoubleArray) {
         var ax = 0.0
         var ay = 0.0
+        val w = cfg.width; val h = cfg.height
         for (i in 0 until n) {
-            val dx = wrapDx(px[i], x)
-            val dy = wrapDy(py[i], y)
-            val r2 = dx * dx + dy * dy + eps2[i]
-            var inv = pgm[i] / (r2 * sqrt(r2))
+            var dx = x - px[i]
+            if (dx > halfW) dx -= w else if (dx < -halfW) dx += w
+            var dy = y - py[i]
+            if (dy > halfH) dy -= h else if (dy < -halfH) dy += h
+            val d2 = dx * dx + dy * dy
+            val r2 = d2 + eps2[i]
+            val s = sqrt(r2)
+            var inv = pgm[i] / (r2 * s)
             // Cap this planet's pull: |a| = inv * |d|
-            val d = sqrt(dx * dx + dy * dy)
-            if (inv * d > cfg.maxGravity) inv = cfg.maxGravity / d
+            if (inv * s > maxG) {
+                val d = sqrt(d2)
+                if (inv * d > maxG) inv = maxG / d
+            }
             ax -= dx * inv
             ay -= dy * inv
         }
@@ -137,7 +153,13 @@ class Physics(val cfg: Config, val arena: Arena = Arena.classic(cfg)) {
 
     /** The planet whose surface is within [margin] of (x, y), or -1. */
     fun planetAt(x: Double, y: Double, margin: Double = 0.0): Int {
-        for (i in 0 until n) if (distTo(i, x, y) < pr[i] + margin) return i
+        for (i in 0 until n) {
+            val lim = pr[i] + margin
+            // quick exact reject: the distance is at least the larger axis offset
+            val dx = wrapDx(px[i], x); if (dx >= lim || -dx >= lim) continue
+            val dy = wrapDy(py[i], y); if (dy >= lim || -dy >= lim) continue
+            if (sqrt(dx * dx + dy * dy) < lim) return i
+        }
         return -1
     }
 

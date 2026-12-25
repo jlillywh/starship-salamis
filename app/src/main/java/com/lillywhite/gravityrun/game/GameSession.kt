@@ -175,7 +175,7 @@ class GameSession(
                 attractAlien.control(match, match.alien)
                 if (lay != null && titleFraming) frameTitle(lay)
                 advance(audible = false)
-                camBiasX = 0.0
+                camBiasX = 0.0; camBiasY = 0.0
                 // Keep the attract duel going forever
                 if (match.outcome != Outcome.PLAYING && match.overTime > 2.5) {
                     attractWeapons()
@@ -352,11 +352,12 @@ class GameSession(
 
     /** Title backdrop: world x offset added to the camera's target this step, and the side the sun was pushed to. */
     private var camBiasX = 0.0
+    private var camBiasY = 0.0
     private var sunSide = 0
     /** Title framing on/off and its ship margin (tests and tuning). */
     internal var titleFraming = true
     internal var titleShipMargin = TITLE_SHIP_MARGIN
-    private val sunShift = FloatArray(2)
+    private val sunShift = FloatArray(3)
     private val titleLead = DoubleArray(2)
 
     /**
@@ -377,10 +378,12 @@ class GameSession(
         val sx = (lay.width / 2.0 + wrapDelta(ph.planetX(best) - cx, cfg.width) * scale).toFloat()
         val sy = (lay.height / 2.0 + wrapDelta(ph.planetY(best) - cy, cfg.height) * scale).toFloat()
         val shipX = (lay.width / 2.0 + wrapDelta(ship.x - cx, cfg.width) * scale).toFloat()
+        val shipY = (lay.height / 2.0 + wrapDelta(ship.y - cy, cfg.height) * scale).toFloat()
         val r = (match.arena.planets[best].radius * SUN_DISC * scale).toFloat()
-        titleSunShift(sx, sy, r, shipX, lay.titleBand, lay.width.toFloat(), sunSide, sunShift, titleShipMargin)
-        sunSide = sunShift[1].toInt()
+        titleSunShift(sx, sy, r, shipX, shipY, lay.titleBand, lay.width.toFloat(), lay.height.toFloat(), sunSide, sunShift, titleShipMargin)
+        sunSide = sunShift[2].toInt()
         camBiasX = -sunShift[0] / scale // the scene slides right when the camera moves left
+        camBiasY = -sunShift[1] / scale
     }
 
     /** A title camera jump (new attract duel, arena change) lands already slid clear of the menu. */
@@ -390,15 +393,15 @@ class GameSession(
         val lay = layout ?: return
         if (!titleFraming) return
         frameTitle(lay)
-        camera.snap(match.human, camBiasX)
-        camBiasX = 0.0
+        camera.snap(match.human, camBiasX, camBiasY)
+        camBiasX = 0.0; camBiasY = 0.0
     }
 
     /** One physics step plus its effects; sound and shake only for the player's own game. */
     private fun advance(audible: Boolean) {
         val dt = match.cfg.dt
         match.step()
-        camera.follow(match.human, dt, camBiasX)
+        camera.follow(match.human, dt, camBiasX, camBiasY)
         particles.react(match)
         particles.step(dt.toFloat())
         val e = match.events
