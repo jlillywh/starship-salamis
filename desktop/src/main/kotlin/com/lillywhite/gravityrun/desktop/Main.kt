@@ -131,17 +131,16 @@ class DesktopGame(private val ds: DesktopSettings) {
         frame.minimumSize = Dimension(640, 360)
         frame.iconImage = Icons.window()
         canvas.addKeyListener(object : KeyAdapter() {
-            private val down = HashSet<Int>()
+            private val router = KeyRouter()
             override fun keyPressed(e: KeyEvent) {
                 val code = e.keyCode
-                when {
-                    code == KeyEvent.VK_F11 || (code == KeyEvent.VK_ENTER && e.isAltDown) -> { toggleFullScreen(); return }
-                    code == KeyEvent.VK_F1 -> { openControls(); return }
+                when (val r = router.pressed(code, e.isAltDown)) {
+                    KeyRouter.Route.FULL_SCREEN -> toggleFullScreen()
+                    KeyRouter.Route.CONTROLS -> openControls()
+                    KeyRouter.Route.GAME, KeyRouter.Route.GAME_REPEAT -> { val rep = r == KeyRouter.Route.GAME_REPEAT; events += { input.key(code, true, rep) } }
                 }
-                val repeat = !down.add(code)
-                events += { input.key(code, true, repeat) }
             }
-            override fun keyReleased(e: KeyEvent) { val code = e.keyCode; down.remove(code); events += { input.key(code, false) } }
+            override fun keyReleased(e: KeyEvent) { val code = e.keyCode; router.released(code); events += { input.key(code, false) } }
         })
         val mouse = object : MouseAdapter() {
             override fun mousePressed(e: MouseEvent) { val x = e.x.toFloat(); val y = e.y.toFloat(); events += { controls.onTouch(android.view.MotionEvent(android.view.MotionEvent.ACTION_DOWN, floatArrayOf(x), floatArrayOf(y))) } }
@@ -365,6 +364,25 @@ class DesktopHints {
     }
 
     companion object { const val HINT_TIME = 4.0; const val MIN_SIZE = 11 }
+}
+
+/**
+ * Where a key press goes (kept apart from Swing so it tests headless): F11 or Alt+Enter toggle full screen,
+ * F1 opens the controls dialog, anything else goes to the game, marked as a repeat while the key stays held
+ * (the OS auto-repeats held keys; the game must not read each repeat as a new press).
+ */
+class KeyRouter {
+    enum class Route { FULL_SCREEN, CONTROLS, GAME, GAME_REPEAT }
+    private val down = HashSet<Int>()
+
+    fun pressed(code: Int, altDown: Boolean): Route = when {
+        code == KeyEvent.VK_F11 || (code == KeyEvent.VK_ENTER && altDown) -> Route.FULL_SCREEN
+        code == KeyEvent.VK_F1 -> Route.CONTROLS
+        down.add(code) -> Route.GAME
+        else -> Route.GAME_REPEAT
+    }
+
+    fun released(code: Int) { down.remove(code) }
 }
 
 /** Crash reports for the desktop (the phone's CrashReports needs Android): a text file in the settings folder. */

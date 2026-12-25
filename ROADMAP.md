@@ -86,6 +86,8 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
 - **Large text spec** (art bible 1.15, artist): one step x1.25, what scales and what doesn't, gaps, the toggle.
 - **Phone landscape fit test**: TabletRenderTest now also renders a 2400x1080 phone (title, pick, play, pause,
   result) with the text-fit check (8 sizes green).
+- **PC key routing** (KeyRouter): window keys (F11, Alt+Enter, F1) vs game keys and held-key auto-repeat,
+  headless-tested; jar smoke run PICK -> PLAYING, 307 frames.
 - **Windows smoke under Wine: blocked.** Wine is not installed and installing it needs root; moved to device items.
 
 ## Next
@@ -98,7 +100,7 @@ Ready now (no device needed):
 4. ROADMAP archive: move the 2026-12-24 Done sections to `docs/ROADMAP_ARCHIVE.md` after v0.11.4 is published.
 5. Sound check: a test that every Sfx stays under a loudness ceiling relative to the blaster (mix balance).
 6. GAME_DESIGN.md: record the carried-start gap decision and the arena-spawn rule once Jason answers.
-7. Desktop: raise Main.kt coverage (24%): move the menu/key routing out of the window class so it tests headless.
+7. Desktop: raise Main.kt coverage further (mouse routing and the loop timing; key routing done, KeyRouter).
 8. Gamepad reader (69%): Windows XInput path behind an interface so a fake pad drives it in tests.
 9. Android crash screen: a Robolectric test that MainActivity shows the report and its Send button on start-up.
 10. PC: a `--replay <crash file>` flag that opens the game paused at the report's moment (CrashSnapshot).
