@@ -113,11 +113,18 @@ Needs a device or the CEO:
     planets, CPU marker over the sun, moon speeds, carried starts and the shield; then retune with Jason.
     Sound: first time heard on a phone; JOLT RING's burst peaks ~4% above the explosion (SynthTest log).
 12. On a tablet: the 0.11.x tablet and portrait layouts, thumb reach in portrait, HUD at arm's length.
-13. Gamepad on a real pad (Linux and Windows), including hot-plug; the Windows zip on a real Windows PC (Wine
+13. **Weapon differentiation** (CEO f3fff019; after item 12): each ship type gets its own main ammunition
+    fitting its role: its own projectile look, speed, fire rate, damage and range (today every ship's FIRE is the
+    same fuse shell). The long ship (LANCER, pending the question below) keeps the press-and-hold charged missile
+    that detonates on release (CEO 5574395a). Artist: a distinct look per ammo type within each side's theme
+    (bible first, shape tells apart without colour). Done when: per-type numbers in Config.kt; tests for each
+    ammo's speed, rate, damage and range; BalanceTest whole fleet battles CPU vs CPU stay 45-55% and every
+    ship type 35-65%; robot play on every arena; art bible and ASSETS.md updated; HOW_TO_PLAY tables (ManualTest).
+14. Gamepad on a real pad (Linux and Windows), including hot-plug; the Windows zip on a real Windows PC (Wine
     needs root on the XPS, so there is no headless Windows check).
-14. On a phone: the launcher icon at real size and in Android 13+ themed-icon mode (nose-cone cut).
-15. Art leftovers: MOON FIELD's smallest rock and the lava world on a real phone; M2 gallery renders review.
-16. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call).
+15. On a phone: the launcher icon at real size and in Android 13+ themed-icon mode (nose-cone cut).
+16. Art leftovers: MOON FIELD's smallest rock and the lava world on a real phone; M2 gallery renders review.
+17. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call).
 
 ## Open CEO Questions
 - Publish v0.11.4 (APK, Windows zip, Linux tar.gz, jar; lint clean, Hud split, faster tests) as a GitHub
@@ -133,6 +140,10 @@ Needs a device or the CEO:
 - Show the Large text toggle on the title screen too (top left), and turn it on at first start when Android's
   font size is 1.3 or more? Yes is my recommendation (artist; the game draws its own text, so it ignores that
   setting today).
+- For weapon differentiation (CEO f3fff019), is "the long ship" that keeps the press-and-hold charged missile
+  the LANCER? Yes is my recommendation. Details: the LANCER is the longest human ship (27.8 u, cigar hull with a
+  spike past the nose); the DART is a slimmer needle but the smallest; the aliens' counterpart would be the
+  BLINKER (same role).
 - (Rule, CEO batch dc42da17: each open question is a single yes/no where Yes = the PM's recommendation.)
 
 ## Decisions (CEO batch f8f29531, 2026-12-24)
