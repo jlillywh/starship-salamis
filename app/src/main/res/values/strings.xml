@@ -22,7 +22,7 @@
     <string name="hud_recharging">RECHARGING</string>
     <string name="hud_empty">EMPTY</string>
     <string name="crash_title">Something went wrong</string>
-    <string name="crash_message">Starship Salamis hit an error. Please send the report so it can be fixed. It holds only the error details, the app and Android versions and the phone model.</string>
+    <string name="crash_message">Starship Salamis hit an error. Please send the report so it can be fixed. It holds only the error details, the app and Android versions, the phone model and the game\'s own numbers at that moment (arena, ships, shots).</string>
     <string name="crash_send">Send report</string>
     <string name="crash_close">Close</string>
     <string name="crash_subject">Starship Salamis crash report</string>

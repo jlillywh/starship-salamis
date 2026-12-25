@@ -47,6 +47,9 @@ class CrashScreenTest {
         assertNotNull("the crash dialog shows on start", dialog)
         assertTrue(dialog!!.isShowing)
         assertEquals(ctx.getString(R.string.crash_title), shadowOf(dialog).title.toString())
+        // the player is told everything the report holds, the game snapshot included (2026-12-25)
+        val told = shadowOf(dialog).message.toString()
+        for (part in listOf("error", "Android", "phone model", "game's own numbers")) assertTrue("message names '$part'", part in told)
         dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
         shadowOf(Looper.getMainLooper()).idle()
         val chooser = shadowOf(activity).nextStartedActivity

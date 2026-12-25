@@ -67,3 +67,11 @@ PC, tick "Reduce motion" in F1. On a PC, F11 or Alt+Enter switches to full scree
 - Gravity bends your shells and missiles too. Lob a shell round a planet onto a ship hiding behind it.
 - A close pass by a heavy world slingshots you to high speed. Too close and you crash.
 - The camera zooms out as you speed up, so you see more when you need it.
+
+## If the game crashes
+- **Phone:** the next start shows "Something went wrong". **Send report** opens Android's share menu (mail,
+  chat, notes); nothing leaves the phone unless you share it. **Close** throws the report away.
+- **PC:** a message names the crash file, saved in `%APPDATA%\StarshipSalamis` on Windows or
+  `~/.config/starship-salamis` on Linux. Send that file.
+- A report holds the error, the app and system versions, the device model and the game's own numbers at that
+  moment (arena, ships, shots), so the moment can be replayed. Nothing about you.
