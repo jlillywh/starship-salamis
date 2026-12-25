@@ -100,7 +100,20 @@ class ArenaBalanceTest {
                 if (gap < cfg.spawnMinSeparation) continue
                 if (m.physics.clearance(m.human.x, m.human.y) < cfg.spawnClearance || m.physics.clearance(m.alien.x, m.alien.y) < cfg.spawnClearance) continue
                 val st = measure(cfg, arena, 8, 2026)
-                println("SWEEP ${base.name} human r$hr a$ha alien r$ar a$aa gap %.0f: human %.3f first %.3f crashes %.2f".format(gap, st.human, st.firstSpawn, st.crashesPerBout))
+                // and MoonsTest's rule: each CPU level, alone against a passive player, survives 60 s from this start
+                // (the first TIDE RACE pick passed the balance and failed this for CADET)
+                var lost = 0
+                for (level in AiLevel.values()) for (seed in 1L..3L) {
+                    val mm = Match(cfg, arena)
+                    val ai = CpuPilot(level, seed = seed)
+                    var t = 0.0
+                    while (t < 60.0 && mm.alien.alive) {
+                        mm.human.hull = cfg.humanShip.hull; mm.human.alive = true
+                        ai.control(mm, mm.alien); mm.step(); t += cfg.dt
+                    }
+                    if (!mm.alien.alive) lost++
+                }
+                println("SWEEP ${base.name} human r$hr a$ha alien r$ar a$aa gap %.0f: human %.3f first %.3f crashes %.2f cpuLost %d".format(gap, st.human, st.firstSpawn, st.crashesPerBout, lost))
             }
         }
     }

@@ -157,8 +157,10 @@ its own special (no weapon pick any more). A **match** is a series of 1-v-1 **bo
    flame colour that flickers as it ends). Balance (BalanceTest.carrySweep, 3 seeds x 200 battles): a 300 u
    gap gave the nimbler humans 58% of battles; 2000 u gives 49% (fixed spawns: 48%). All numbers in Config.kt.
    The arena files' own first-bout spawns follow the same 2000 u gap (CEO bd936afb Q2; CarrySpawnTest checks
-   every arena): CLOCKWORK and TIDE RACE moved from 1.8k / 1.35k to 2359 / 2130 u, picked by a 256-bout sweep
-   (ArenaBalanceTest.spawnSweep) for human 0.45 / 0.52 and first spawn 0.48 / 0.48.
+   every arena): CLOCKWORK and TIDE RACE moved from 1.8k / 1.35k to 2359 / 2066 u, picked by a 256-bout sweep
+   (ArenaBalanceTest.spawnSweep) for human 0.45 / 0.45 and first spawn 0.48 / 0.45. TIDE RACE's first pick
+   (2130 u) let the Cadet CPU crash on TIDE RACE (MoonsTest) and the next two failed the Easy hit-rate or the
+   whole-battle band, so the sweep now also reports `cpuLost` (MoonsTest's rule) per candidate.
 3. The side that destroys the other's **whole fleet** wins the match (both fleets gone together = draw).
    A match takes 4 to 7 bouts. Tap after the match result starts a new battle.
 

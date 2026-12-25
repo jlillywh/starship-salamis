@@ -124,9 +124,8 @@ class BalanceTest {
      * score (draws half) and fills [won]/[flown] with bouts won and flown per type.
      */
     private fun fleetBattles(cfg: Config, battles: Int, seed: Long, picker: AiLevel,
-                             won: MutableMap<String, Int>, flown: MutableMap<String, Int>): Double {
+                             won: MutableMap<String, Int>, flown: MutableMap<String, Int>, arenas: List<Arena> = Arenas.all()): Double {
         val rng = java.util.Random(seed)
-        val arenas = Arenas.all()
         var score = 0.0
         var k = 0
         for (n in 0 until battles) {
