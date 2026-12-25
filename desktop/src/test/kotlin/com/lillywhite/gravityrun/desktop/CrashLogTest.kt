@@ -23,6 +23,8 @@ class CrashLogTest {
             val broken = CrashLog.write(IllegalStateException("boom"), { error("no") }, dir).readText()
             assertTrue("crash still reported", "IllegalStateException: boom" in broken)
             assertTrue("failure noted", "(snapshot failed: IllegalStateException)" in broken)
+            val told = CrashLog.message(java.io.File(dir, "crash-1.txt"))
+            for (part in listOf("crash-1.txt", "error", "versions", "game's own numbers")) assertTrue("message names '$part'", part in told)
         } finally {
             dir.deleteRecursively()
         }

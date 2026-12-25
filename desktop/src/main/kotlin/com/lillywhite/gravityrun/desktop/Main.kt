@@ -173,7 +173,7 @@ class DesktopGame(private val ds: DesktopSettings) {
             running = false
             val f = CrashLog.write(e, { session.crashState() })
             SwingUtilities.invokeLater {
-                JOptionPane.showMessageDialog(frame, "Something went wrong. A crash report was saved to:\n${f.path}\nPlease send it to us.", "Starship Salamis", JOptionPane.ERROR_MESSAGE)
+                JOptionPane.showMessageDialog(frame, CrashLog.message(f), "Starship Salamis", JOptionPane.ERROR_MESSAGE)
                 quit()
             }
         }
@@ -387,6 +387,11 @@ class KeyRouter {
 
 /** Crash reports for the desktop (the phone's CrashReports needs Android): a text file in the settings folder. */
 object CrashLog {
+    /** What the player is told after a crash: where the file is and everything it holds. */
+    fun message(f: File) = "Something went wrong. A crash report was saved to:\n${f.path}\nPlease send it to us. " +
+        "It holds only the error, the game, system and Java versions and the game's own numbers at that moment " +
+        "(arena, ships, shots)."
+
     /** Writes the report for [e] with the game snapshot from [state] (a failing snapshot never hides the crash). */
     fun write(e: Throwable, state: (() -> String)? = null, dir: File = DesktopSettings.defaultFile().parentFile): File {
         dir.mkdirs()

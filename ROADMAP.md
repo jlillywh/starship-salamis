@@ -89,7 +89,7 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
 - **PC key routing** (KeyRouter): window keys (F11, Alt+Enter, F1) vs game keys and held-key auto-repeat,
   headless-tested; jar smoke run PICK -> PLAYING, 307 frames.
 - **Crash dialog wording**: it now tells the player the report includes the game's own numbers (it said
-  "only" error, versions and model); CrashScreenTest checks it; HOW_TO_PLAY "If the game crashes" section.
+  "only" error, versions and model); CrashScreenTest checks it; the PC message too (CrashLogTest); HOW_TO_PLAY "If the game crashes" section.
 - **Windows smoke under Wine: blocked.** Wine is not installed and installing it needs root; moved to device items.
 
 ## Next
@@ -106,7 +106,6 @@ Ready now (no device needed):
 8. Gamepad reader (69%): Windows XInput path behind an interface so a fake pad drives it in tests.
 9. Android crash screen: a Robolectric test that MainActivity shows the report and its Send button on start-up.
 10. PC: a `--replay <crash file>` flag that opens the game paused at the report's moment (CrashSnapshot).
-11. PC crash message: name what the file holds, as the phone dialog does.
 
 Needs a device or the CEO:
 11. On a phone: ship size and speed-zoom feel, camera lead/lag, hint plates under thumbs, minimap over
