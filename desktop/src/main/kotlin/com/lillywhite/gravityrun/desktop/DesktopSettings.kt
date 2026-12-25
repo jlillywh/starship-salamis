@@ -35,6 +35,8 @@ class DesktopSettings {
     var sound = true
     /** No screen shake (accessibility; the phone follows the system "Remove animations" switch). */
     var reduceMotion = false
+    /** Large text (bible 1.15): bigger HUD, card and menu labels. */
+    var largeText = false
     var level = AiLevel.PILOT
     var arena = 0
     var windowW = 1280
@@ -60,7 +62,7 @@ class DesktopSettings {
         for ((a, k) in keys) p["key.${a.name}"] = "${k[0]},${k[1]}"
         p["gamepad"] = gamepad.toString(); p["deadZone"] = deadZone.toString()
         p["fullScreen"] = fullScreen.toString(); p["touchButtons"] = touchButtons.toString()
-        p["sound"] = sound.toString(); p["reduceMotion"] = reduceMotion.toString(); p["level"] = level.name; p["arena"] = arena.toString()
+        p["sound"] = sound.toString(); p["reduceMotion"] = reduceMotion.toString(); p["largeText"] = largeText.toString(); p["level"] = level.name; p["arena"] = arena.toString()
         p["windowW"] = windowW.toString(); p["windowH"] = windowH.toString()
     }
 
@@ -100,6 +102,7 @@ class DesktopSettings {
             touchButtons = p.getProperty("touchButtons")?.toBooleanStrictOrNull() ?: touchButtons
             sound = p.getProperty("sound")?.toBooleanStrictOrNull() ?: sound
             reduceMotion = p.getProperty("reduceMotion")?.toBooleanStrictOrNull() ?: reduceMotion
+            largeText = p.getProperty("largeText")?.toBooleanStrictOrNull() ?: largeText
             level = AiLevel.values().firstOrNull { it.name == p.getProperty("level") } ?: level
             arena = p.getProperty("arena")?.toIntOrNull() ?: arena
             windowW = (p.getProperty("windowW")?.toIntOrNull() ?: windowW).coerceIn(640, 7680)

@@ -183,7 +183,15 @@ fainter than the dimmest starfield dot cluster and never compete with shots.
 - **Titles / win-lose:** "Bangers" (SIL OFL, Google Fonts) for the pulp comic headline; fall back to
   `sans-serif-condensed` bold italic if the font is not bundled. Headline gets a 3 dp ink outline.
 - **Buttons:** circles, 3 dp outline, simple glyphs (rotate arrows, flame, starburst), no text.
-- **Large text (1.15, accessibility option; spec, not built).** One setting, OFF by default, saved with
+- **Large text (1.15, accessibility option; BUILT 2026-12-25 by the PM, pending the artist's check).**
+  As built: the toggle also sits on the title screen, top-left (CEO bd936afb Q4), caption below FLY!;
+  it is ON at first start when Android's font scale is >= 1.3. Pick cards at Large
+  stack their rows from the bottom by the text's own size (sprite gives way, 44 dp floor, never above its
+  Normal size); landscape cards widen into their gaps (0.205 -> 0.224 of the width) so "STRONG vs
+  SPORELING" fits; compact phone cards also get a slimmer alien banner (0.19 -> 0.17 H) and LAUNCH! sits
+  0.01 H lower; portrait cards may grow to 1.4 x their shape height. The text-fit test passes at 1.25 on all eight sizes, so the portrait-HUD 1.15 fallback is not
+  built. Normal frames are unchanged.
+  Spec: One setting, OFF by default, saved with
   SOUND (phone) / in DesktopSettings (PC); applies at once, no restart. NO new colours, fonts or art.
   - **One step: L = 1.25** (Normal = 1.0). Why one: every text size is a fraction of its own box, so each
     step means bigger boxes and a full text-fit matrix; 1.25 is what the tight layouts can take without a

@@ -1,6 +1,6 @@
 # Starship Salamis roadmap
 
-Single source of truth. Mode: **Build** (night shift 2026-12-24 to 06:30: local commits only). Owner: product manager
+Single source of truth. Mode: **Build** (daytime 2026-12-25: local commits only; publishing needs CEO approval). Owner: product manager
 (Mission Control). CEO: Jason. Done items, CEO decisions and release history: `docs/ROADMAP_ARCHIVE.md`.
 
 ## Vision
@@ -18,8 +18,25 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
 5. **M9 Release prep** (CEO-gated): store name, icon, store listing, signing, performance pass.
 
 ## Active
-- Night shift 2026-12-24 (checklist items 0-10, then the fallback pool); morning report written to
-  MissionControl/handoffs/morning/gravity_run_2026-12-25.md (final full run 224 app + 38 desktop green).
+- Daytime 2026-12-25 (Chief): CEO bd936afb Q5 weapon differentiation next (artist bible first), then Next in order.
+
+## Done 2026-12-25 (local commits, not pushed)
+- **Large text** (CEO bd936afb Q4, bible 1.15): one setting, x1.25 on the HUD corner blocks, edge-marker labels,
+  hint plates, pick header/banner/card text and COUNTER!, result tally and TAP prompt, CPU SKILL, PC key bar;
+  buttons, minimap, title and display type unchanged. "A A" toggle top-left on the title screen and the pause
+  panel (OFF = SOUND style, ON = selected-pill style), caption 1.5 s; PC F1 checkbox; ON at first start when
+  Android's font scale >= 1.3. Pick cards at Large stack their rows by text size (sprite >= 44 dp); landscape
+  cards widen, compact phone cards and portrait cards grow. Tests: LargeTextTest (first-start rule, both
+  toggles, relayout, resize), TabletRenderTest at Large on all 8 sizes (15 dp card text, text-fit), PC key bar
+  1.25x, DesktopSettings round trip.
+- **TIDE RACE first-bout start re-picked** (fix to 6cebefc): the 2130 u start failed MoonsTest (Cadet crashed
+  2/3 seeds); now 2066 u; spawn sweep reports CPU survival. Balance: arenas 0.484 (TIDE RACE 0.453), fleet
+  battles 0.543, Ace bouts 0.514, types 0.40-0.59; Easy hit rate 0.22.
+- **Pick cards in small PC windows** (fix to 5041741): the 12 dp card floor ran text out of 800x600 and
+  1080x1350 windows; the size is now capped so every line fits the card's width and Normal's fixed rows
+  (phones keep 12 dp, TabletRenderTest). Caught by DesktopRenderTest. Known limit: on 360 dp-tall phones
+  (2400x1080 at density 3.0, the RendererTest preview) 12 dp role lines ran into the special line (5041741
+  missed it: its fit check ran on a 393 dp phone only), so text there is now 11.1 dp; 393 dp phones keep 12 dp.
 
 ## Done 2026-12-24
 - **Carried bout starts** (CEO 4c47a2b4), v0.11.3: bouts after the first start where the ships were, with the
@@ -95,17 +112,17 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
 
 ## Next
 Ready now (no device needed):
-1. Accessibility: Large text (bible 1.15 spec: one step x1.25, toggle in the pause panel and PC F1 dialog),
-   checked by the text-fit test at every size; after the card re-layout question below.
+1. Artist check of the Large text build (gallery `app/build/gallery/tablet_*_large_*.png`, GR_PREVIEW=1), and
+   a choice for 360 dp-tall phones: keep 11.1 dp card text, or 12 dp with the sprite under its 44 dp floor (37 dp).
 2. Windows zip size (47 MB, full Temurin JRE): cross-link a trimmed runtime with jlink from the Windows JDK's
    jmods at the local JDK's exact version (one ~190 MB download), as the Linux image already does (31 MB).
 3. Split CpuPilot's shot search into `ShotSearch.kt` (bit-identical balance output) when it next grows.
-4. ROADMAP archive: move the 2026-12-24 Done sections to `docs/ROADMAP_ARCHIVE.md` after v0.11.4 is published.
+4. ROADMAP archive: move the 2026-12-24 Done sections to `docs/ROADMAP_ARCHIVE.md` (v0.11.4 is published).
 5. Desktop: raise Main.kt coverage further (mouse routing and the loop timing; key routing done, KeyRouter).
 6. Gamepad reader (69%): Windows XInput path behind an interface so a fake pad drives it in tests.
-7. Android crash screen: a Robolectric test that MainActivity shows the report and its Send button on start-up.
-8. PC: a `--replay <crash file>` flag that opens the game paused at the report's moment (CrashSnapshot).
-9. PC: the same Large text checkbox reads in the F1 dialog's test (once Large text is built).
+7. Publish v0.11.5 (Large text, TIDE RACE start, PC card fit) once the CEO approves (see Open CEO Questions).
+8. Process: run `:desktop:test` with `--continue` in every full run (an app failure hid two PC failures today).
+9. Weapon differentiation (item 13) as soon as the artist's ammo bible section exists.
 
 Needs a device or the CEO:
 11. On a phone: ship size and speed-zoom feel, camera lead/lag, hint plates under thumbs, minimap over
@@ -127,8 +144,11 @@ Needs a device or the CEO:
 17. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call).
 
 ## Open CEO Questions
-- None open. (Rule, CEO batch dc42da17, kept by bd936afb: each open question is a single yes/no where Yes =
-  the PM's recommendation.)
+(Rule, CEO batch dc42da17, kept by bd936afb: each open question is a single yes/no where Yes = the PM's
+recommendation.)
+- Publish v0.11.5 (Large text with its title toggle, the TIDE RACE start fix, the PC card-fit fix) as a GitHub
+  pre-release and push main, after a rebuild and the leak scan? Yes recommended.
+  Details: everything since v0.11.4 is local only (arena starts, compact phone cards, Large text).
 
 ## Decisions (CEO batch bd936afb, 2026-12-25)
 - Q1 publish v0.11.4 (rebuilt from current master) and push main: YES. Done: pre-release v0.11.4 (APK, Windows
@@ -140,7 +160,7 @@ Needs a device or the CEO:
   on landscape phones (0.40-0.82 of the height, smaller sprite, label raised), small text floored at 12 dp;
   TabletRenderTest checks 12 dp and text fit on all 8 sizes; tablets unchanged; previews/pick*.png refreshed.
 - Q4 Large text toggle also on the title screen (top left), on at first start when Android font scale >= 1.3:
-  YES (with the Large text build).
+  YES. Done (2026-12-25): built with Large text; see Done 2026-12-25.
 - Q5 weapon differentiation (f3fff019): the LANCER keeps the press-and-hold charged missile; the BLINKER is the
   alien counterpart: YES (Next 13).
 - Q6 keep the one-yes/no rule: YES.

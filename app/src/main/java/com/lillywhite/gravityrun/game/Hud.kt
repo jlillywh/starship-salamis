@@ -69,10 +69,10 @@ internal fun Renderer.drawMarkers(c: Canvas, m: Match, cam: Camera, width: Int, 
         val dy = cam.offsetY(a.y)
         val pad = m.cfg.shipRadius * scale
         if (edgeMarker(dx * scale, dy * scale, hw + pad, hh + pad, insetX, insetY, marker)) {
-            clear(t, lay, width / 2f + marker[0].toFloat(), height / 2f + marker[1].toFloat(), marker[2], dp(15f), dp(14f), width, height)
+            clear(t, lay, width / 2f + marker[0].toFloat(), height / 2f + marker[1].toFloat(), marker[2], dp(15f), dp(14f) * L, width, height)
             cpuX = markerAt[0]; cpuY = markerAt[1]; cpuAngle = marker[2]; cpuDist = sqrt(dx * dx + dy * dy)
             cpuShown = true
-            place(cpuX, cpuY, cpuAngle, dp(15f), dp(14f))
+            place(cpuX, cpuY, cpuAngle, dp(15f), dp(14f) * L)
         }
     }
     // nearest worlds first
@@ -88,15 +88,15 @@ internal fun Renderer.drawMarkers(c: Canvas, m: Match, cam: Camera, width: Int, 
         val r = p.radius * scale
         if (surface > NEAR_PLANET) continue
         if (!edgeMarker(dx * scale, dy * scale, hw + r, hh + r, insetX, insetY, marker)) continue
-        clear(t, lay, width / 2f + marker[0].toFloat(), height / 2f + marker[1].toFloat(), marker[2], dp(8f), dp(11f), width, height)
-        if (onPlaced(markerAt[0], markerAt[1], marker[2], dp(8f), dp(11f))) continue
-        place(markerAt[0], markerAt[1], marker[2], dp(8f), dp(11f))
+        clear(t, lay, width / 2f + marker[0].toFloat(), height / 2f + marker[1].toFloat(), marker[2], dp(8f), dp(11f) * L, width, height)
+        if (onPlaced(markerAt[0], markerAt[1], marker[2], dp(8f), dp(11f) * L)) continue
+        place(markerAt[0], markerAt[1], marker[2], dp(8f), dp(11f) * L)
         arrow(c, markerAt[0], markerAt[1], marker[2], dp(8f), colMapPlanet[p.look.ordinal])
-        distance(c, surface, markerAt[0], markerAt[1], marker[2], dp(8f), dp(11f))
+        distance(c, surface, markerAt[0], markerAt[1], marker[2], dp(8f), dp(11f) * L)
     }
     if (cpuShown) {
         arrow(c, cpuX, cpuY, cpuAngle, dp(15f), colHudAlien)
-        distance(c, cpuDist, cpuX, cpuY, cpuAngle, dp(15f), dp(14f))
+        distance(c, cpuDist, cpuX, cpuY, cpuAngle, dp(15f), dp(14f) * L)
     }
 }
 
@@ -265,7 +265,7 @@ internal fun Renderer.drawMinimap(c: Canvas, m: Match, cam: Camera, lay: MenuLay
 }
 
 internal fun Renderer.drawHud(c: Canvas, m: Match, width: Int) {
-    val h = 0.042f * ui
+    val h = 0.042f * ui * L
     val pad = ui * MenuLayout.HUD_PAD
     text.typeface = condensed; text.textSkewX = 0f
     text.textSize = h
@@ -384,7 +384,7 @@ internal fun Renderer.energyBar(c: Canvas, m: Match, s: Ship, r: FloatArray, rea
     if (big && s.overheated && s.alive) {
         text.typeface = condensed; text.textSkewX = 0f
         text.textAlign = Paint.Align.LEFT
-        text.textSize = bh * 0.95f
+        text.textSize = bh * 0.95f * L
         text.color = colOverheat
         c.drawText(hudRecharging, r[2] + bh * 0.6f, r[3] - bh * 0.12f, text)
     }
@@ -564,7 +564,7 @@ internal fun Renderer.actionButton(c: Canvas, t: TouchControls, s: GameSession, 
         } else if (cfg.primary == WeaponKind.FUSE) fuseHint else fireHint
         val a = (255 * (1 - ((m.time - (FIRE_HINT_TIME - 1)).coerceAtLeast(0.0)))).toInt().coerceIn(0, 255)
         text.typeface = condensed; text.textSkewX = 0f; text.textAlign = Paint.Align.RIGHT
-        text.textSize = t.radius * 0.3f
+        text.textSize = t.radius * 0.3f * L
         // FIRE's label goes above THRUST (FIRE has THRUST beside it); SPECIAL's to its left
         val tx = if (special) t.cx[b.ordinal] - ringR - t.radius * 0.25f else t.cx[TouchControls.Button.THRUST.ordinal] + t.radius
         val ty = if (special) y + text.textSize * 0.35f else t.cy[TouchControls.Button.THRUST.ordinal] - t.radius * 1.45f

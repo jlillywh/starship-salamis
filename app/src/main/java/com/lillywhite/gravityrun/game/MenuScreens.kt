@@ -19,6 +19,7 @@ import com.lillywhite.gravityrun.core.Ship
 import com.lillywhite.gravityrun.core.shotAlpha
 import com.lillywhite.gravityrun.core.Side
 import com.lillywhite.gravityrun.core.Counters
+import com.lillywhite.gravityrun.core.FleetBattle
 import com.lillywhite.gravityrun.core.FleetShip
 import com.lillywhite.gravityrun.core.ShipType
 import com.lillywhite.gravityrun.core.Shot
@@ -49,7 +50,7 @@ internal fun Renderer.drawPick(c: Canvas, s: GameSession, lay: MenuLayout) {
     val w = lay.width.toFloat()
     val b = s.battle
     val foe = b.alienShip
-    label(c, context.getString(R.string.pick_alien_sends, b.bout + 1), w / 2, lay.pickHeaderY, h * 0.04f, colTagline)
+    label(c, context.getString(R.string.pick_alien_sends, b.bout + 1), w / 2, lay.pickHeaderY, h * 0.04f * L, colTagline)
     val ac = lay.alienCard
     card(c, ac, colHudAlien, selected = false)
     val ch = ac[3] - ac[1]
@@ -61,13 +62,13 @@ internal fun Renderer.drawPick(c: Canvas, s: GameSession, lay: MenuLayout) {
         shipIcon(c, menuArtOf[key]!!, icx, icy, isz, faceLeft = true)
         val tx = ac[0] + ch * 0.24f + isz
         text.typeface = black; text.textSkewX = -0.12f; text.textAlign = Paint.Align.LEFT
-        text.textSize = ch * 0.27f; text.color = colHudAlien
+        text.textSize = ch * 0.27f * L; text.color = colHudAlien
         val acRight = ac[2] - dp(6f)
         shrinkToFit(nameOf[key]!!, acRight - tx)
         fit(nameOf[key]!!, tx, tx, acRight)
         c.drawText(nameOf[key]!!, tx, ac[1] + ch * 0.34f, text)
         text.typeface = condensed; text.textSkewX = 0f
-        text.textSize = ch * 0.15f; text.color = colHudText
+        text.textSize = ch * 0.15f * L; text.color = colHudText
         shrinkToFit(roleOf[key]!!, acRight - tx)
         fit(roleOf[key]!!, tx, tx, acRight)
         c.drawText(roleOf[key]!!, tx, ac[1] + ch * 0.55f, text)
@@ -80,12 +81,13 @@ internal fun Renderer.drawPick(c: Canvas, s: GameSession, lay: MenuLayout) {
         pips(c, foe.hull, foe.type.profile.hull, ac[2] - ch * 0.12f, ac[1] + ch * 0.8f, ch * 0.12f, colHudAlien, rightToLeft = true)
     }
     text.typeface = condensed; text.textSkewX = 0f; text.textAlign = Paint.Align.RIGHT
-    text.textSize = ch * 0.13f; text.color = colHudAlien
+    text.textSize = ch * 0.13f * L; text.color = colHudAlien
     c.drawText(context.getString(R.string.pick_fleet_left, b.alien.remaining().size, b.alien.ships.size), ac[2] - ch * 0.12f, ac[1] + ch * 0.25f, text)
 
+    measureCardTextCap(b, lay)
     val carried = b.humanShip
     val header = if (carried != null) context.getString(R.string.pick_fights_on, nameOf[carried.type.side.name + carried.type.id]) else pickYourShip
-    label(c, header, w / 2, lay.pickLabelY, h * 0.04f, colTagline)
+    label(c, header, w / 2, lay.pickLabelY, h * 0.04f * L, colTagline)
     for (i in 0 until minOf(4, b.human.ships.size)) {
         val f = b.human.ships[i]
         val key = f.type.side.name + f.type.id
@@ -100,25 +102,26 @@ internal fun Renderer.drawPick(c: Canvas, s: GameSession, lay: MenuLayout) {
         val dim = if (usable) 255 else if (f.alive) 150 else 90
         val art = menuArtOf[key]!!
         art.alpha = dim
+        val row = cardRows(cardH, lay.compactCards)
         // (compact cards: a smaller sprite and the name a touch higher make room for the 12 dp lines)
-        shipIcon(c, art, cx, r[1] + cardH * (if (lay.compactCards) 0.18f else 0.20f), cardH * (if (lay.compactCards) 0.32f else 0.36f), faceLeft = false)
+        shipIcon(c, art, cx, r[1] + row[ROW_SPRITE_Y], row[ROW_SPRITE], faceLeft = false)
         art.alpha = 255
         text.typeface = black; text.textSkewX = -0.12f; text.textAlign = Paint.Align.CENTER
-        text.textSize = cardH * 0.085f
+        text.textSize = cardH * 0.085f * L
         text.color = if (sel) colMenuSelected else colHudHuman
         text.alpha = dim
         val inL = r[0] + dp(6f)
         val inR = r[2] - dp(6f)
         fit(nameOf[key]!!, cx, inL, inR)
-        c.drawText(nameOf[key]!!, cx, r[1] + cardH * (if (lay.compactCards) 0.43f else 0.45f), text)
+        c.drawText(nameOf[key]!!, cx, r[1] + row[ROW_NAME], text)
         text.typeface = condensed; text.textSkewX = 0f
         text.textSize = cardSmall(cardH); text.color = colHudText; text.alpha = dim
-        var y = r[1] + cardH * 0.525f
+        var y = r[1] + row[ROW_ROLE]
         val roleLines = wrap(roleOf[key]!!, cw * 0.9f)
         // two role lines are reserved, so every card's special line sits at the same height (bible 1.10)
         if (checkFit && roleLines.size > 2) overflows.add("${roleOf[key]} wraps to ${roleLines.size} lines")
         for (line in roleLines) { fit(line, cx, inL, inR); c.drawText(line, cx, y, text); y += text.textSize * 1.12f }
-        if (checkFit && y - text.textSize * 1.12f + text.textSize * 0.25f > r[1] + cardH * CARD_SPECIAL_Y - text.textSize * 0.8f)
+        if (checkFit && y - text.textSize * 1.12f + text.textSize * 0.25f > r[1] + row[ROW_SPECIAL] - text.textSize * 0.8f)
             overflows.add("${roleOf[key]} runs into the special line")
         val wi = pickable.indexOf(f.type.special)
         val isz = (cardH * 0.075f).toInt()
@@ -126,29 +129,28 @@ internal fun Renderer.drawPick(c: Canvas, s: GameSession, lay: MenuLayout) {
         val special = nameHuman[wi] + " ×" + (s.match.cfg.ammoOf(f.type.special) - f.ammoUsed)
         val sw = text.measureText(special)
         val il = (cx - (sw + isz * 1.2f) / 2).toInt()
-        val iy = (r[1] + cardH * CARD_SPECIAL_Y - isz * 0.8f).toInt()
+        val iy = (r[1] + row[ROW_SPECIAL] - isz * 0.8f).toInt()
         iconHuman[wi].alpha = dim
         iconHuman[wi].setBounds(il, iy, il + isz, iy + isz); iconHuman[wi].draw(c)
         iconHuman[wi].alpha = 255
         text.textAlign = Paint.Align.LEFT; text.alpha = dim
         if (checkFit && (il < inL || il + isz * 1.2f + sw > inR)) overflows.add("$special (card ${f.type.id})")
-        c.drawText(special, il + isz * 1.2f, r[1] + cardH * CARD_SPECIAL_Y, text)
+        c.drawText(special, il + isz * 1.2f, r[1] + row[ROW_SPECIAL], text)
         text.textAlign = Paint.Align.CENTER
         val ph = cardH * 0.055f
         val pw = f.type.profile.hull * ph * 0.8f - ph * 0.2f
-        if (f.alive) pips(c, f.hull, f.type.profile.hull, cx - pw / 2, r[1] + cardH * CARD_PIPS_Y, ph, colHudHuman, rightToLeft = false)
-        else pips(c, 0, f.type.profile.hull, cx - pw / 2, r[1] + cardH * CARD_PIPS_Y, ph, colHudHuman, rightToLeft = false)
+        pips(c, if (f.alive) f.hull else 0, f.type.profile.hull, cx - pw / 2, r[1] + row[ROW_PIPS], ph, colHudHuman, rightToLeft = false)
         text.typeface = condensed; text.textSize = cardSmall(cardH) // (as the role lines: 13 dp on a 7 inch tablet; artist, bible 1.10)
         if (foe != null) {
             strongWeak(f.type.special)?.let { (strong, weak) ->
                 fit(strong, cx, inL, inR); fit(weak, cx, inL, inR)
-                text.color = colWin; text.alpha = dim; c.drawText(strong, cx, r[1] + cardH * 0.86f, text)
-                text.color = colLose; text.alpha = dim; c.drawText(weak, cx, r[1] + cardH * 0.94f, text)
+                text.color = colWin; text.alpha = dim; c.drawText(strong, cx, r[1] + row[ROW_STRONG], text)
+                text.color = colLose; text.alpha = dim; c.drawText(weak, cx, r[1] + row[ROW_WEAK], text)
             }
             text.alpha = 255
             if (usable && Counters.strongVs(f.type.special) == foe.type.special) {
                 // Anchored inside its card: right edge 6 dp in, poking 0.4 of its height above (bible 1.10)
-                val bs = cardH * 0.08f
+                val bs = cardH * 0.08f * L
                 text.typeface = black; text.textSize = bs
                 val half = text.measureText(pickCounter) / 2 + bs * 0.5f
                 text.typeface = condensed
@@ -159,6 +161,54 @@ internal fun Renderer.drawPick(c: Canvas, s: GameSession, lay: MenuLayout) {
         if (!f.alive) stamp(c, pickLost, cx, r[1] + cardH * 0.25f, cardH * 0.12f)
     }
     pill(c, lay.lockIn, pickLaunch, selected = true, big = true)
+}
+
+private const val ROW_SPRITE_Y = 0
+private const val ROW_SPRITE = 1
+private const val ROW_NAME = 2
+private const val ROW_ROLE = 3
+private const val ROW_SPECIAL = 4
+private const val ROW_PIPS = 5
+private const val ROW_STRONG = 6
+private const val ROW_WEAK = 7
+private val cardRow = FloatArray(8)
+
+/**
+ * A pick card's rows, from its top: sprite centre and size, then the baselines of the name, first role line,
+ * special line, pips top, STRONG and WEAK. Normal text: fixed fractions of the card. Large text (bible 1.15):
+ * stacked from the bottom by the text's own size, the sprite giving way (never below 44 dp, never above its
+ * Normal size); a sprite squeezed under 44 dp is reported as a fit failure.
+ */
+internal fun Renderer.cardRows(cardH: Float, compact: Boolean): FloatArray {
+    val r = cardRow
+    if (L <= 1f) {
+        r[ROW_SPRITE_Y] = cardH * (if (compact) 0.18f else 0.20f); r[ROW_SPRITE] = cardH * (if (compact) 0.32f else 0.36f)
+        r[ROW_NAME] = cardH * (if (compact) 0.43f else 0.45f); r[ROW_ROLE] = cardH * 0.525f
+        r[ROW_SPECIAL] = cardH * CARD_SPECIAL_Y; r[ROW_PIPS] = cardH * CARD_PIPS_Y
+        r[ROW_STRONG] = cardH * 0.86f; r[ROW_WEAK] = cardH * 0.94f
+        return r
+    }
+    val ts = cardSmall(cardH)
+    val ns = cardH * 0.085f * L
+    val cap = 0.71f // cap height of the condensed bold, per em
+    val desc = 0.21f
+    r[ROW_WEAK] = cardH - dp(10f) - ts * desc
+    r[ROW_STRONG] = r[ROW_WEAK] - ts * 1.15f
+    val ph = cardH * 0.055f
+    r[ROW_PIPS] = r[ROW_STRONG] - ts * cap - dp(4f) - ph
+    r[ROW_SPECIAL] = r[ROW_PIPS] - dp(4f) - cardH * 0.075f * 0.2f
+    // two role lines reserved, the second clear of the special line (the fit check above)
+    val role2 = r[ROW_SPECIAL] - ts * (0.8f + 0.25f) - dp(1f)
+    r[ROW_ROLE] = role2 - ts * 1.12f
+    r[ROW_NAME] = r[ROW_ROLE] - ts * cap - dp(3f)
+    val spriteTop = dp(10f)
+    val spriteBottom = r[ROW_NAME] - ns * cap - dp(3f)
+    val normal = cardH * (if (compact) 0.32f else 0.36f)
+    val size = minOf(normal, spriteBottom - spriteTop)
+    if (checkFit && size < dp(44f) - 0.5f) overflows.add("card sprite ${size / density} dp (floor 44)")
+    r[ROW_SPRITE] = size
+    r[ROW_SPRITE_Y] = (spriteTop + spriteBottom) / 2
+    return r
 }
 
 /** "STRONG vs <alien ship>" / "WEAK vs <alien ship>" for a human special, by the alien ship carrying the matching special. */
@@ -287,13 +337,13 @@ internal fun Renderer.drawResult(c: Canvas, s: GameSession, width: Int, height: 
                 }
             }
         }
-        text.textSize = fh * 0.045f
+        text.textSize = fh * 0.045f * L
         text.color = colTagline
         val fleets = context.getString(R.string.bout_fleets, b.human.remaining().size, b.alien.remaining().size)
         fit(fleets, width / 2f, 0f, width.toFloat())
         c.drawText(fleets, width / 2f, top + fh * 0.635f, text)
     }
-    text.textSize = fh * 0.055f
+    text.textSize = fh * 0.055f * L
     text.color = colHudText
     val next = if (b.bout > 0 && !over) boutNext else resultRestart
     fit(next, width / 2f, 0f, width.toFloat())
@@ -407,7 +457,7 @@ internal fun Renderer.drawTitle(c: Canvas, s: GameSession, lay: MenuLayout) {
     val w = lay.width.toFloat()
     titleText(c, titleGame, w / 2, lay.titleY, h * 0.11f, colTitle)
     label(c, titleTagline, w / 2, lay.taglineY, h * 0.04f, colTagline)
-    label(c, titleSkill, w / 2, lay.skillLabelY, h * 0.04f, colTagline)
+    label(c, titleSkill, w / 2, lay.skillLabelY, h * 0.04f * L, colTagline)
     for (i in 0 until 3) pill(c, lay.levels[i], levelNames[i], s.settings.level == AiLevel.values()[i], big = false)
     // Formatted only when the arena changes (no per-frame string building)
     if (arenaLabelFor !== s.match.arena) { arenaLabel = s.match.arena.name; arenaLabelFor = s.match.arena }
@@ -425,6 +475,55 @@ internal fun Renderer.drawTitle(c: Canvas, s: GameSession, lay: MenuLayout) {
     }
     pill(c, lay.fly, buttonFly, selected = true, big = true, pressed = s.flyPress > 0)
     soundToggle(c, lay.titleSoundX, lay.titleSoundY, lay.soundR, s.settings.sound)
+    largeTextToggle(c, lay.titleLargeX, lay.titleLargeY, lay.soundR, s.settings.largeText)
+    // (below FLY!: between the tagline and CPU SKILL it covered the label)
+    largeTextCaption(c, s, w / 2, lay.fly[3] + h * 0.075f)
+}
+
+/**
+ * The Large text toggle (bible 1.15): a 48 dp circle with a small and a big A. OFF = SOUND's style; ON = the
+ * selected-pill rule (yellow fill, 4 dp ink outline, ink offset shadow), so the state reads without colour.
+ */
+internal fun Renderer.largeTextToggle(c: Canvas, x: Float, y: Float, r: Float, on: Boolean) {
+    if (on) {
+        fill.color = ink
+        c.drawCircle(x + dp(4f), y + dp(4f), r, fill)
+    }
+    fill.color = if (on) colMenuSelected else colButton
+    c.drawCircle(x, y, r, fill)
+    stroke.color = if (on) ink else colButtonInk; stroke.strokeWidth = dp(if (on) 4f else 3f)
+    c.drawCircle(x, y, r, stroke)
+    text.typeface = condensed; text.textSkewX = 0f; text.textAlign = Paint.Align.LEFT
+    text.color = if (on) ink else colButtonInk
+    text.textSize = r * 0.5f
+    val small = text.measureText("A")
+    text.textSize = r * 0.85f
+    val big = text.measureText("A")
+    val gap = r * 0.06f
+    val x0 = x - (small + gap + big) / 2
+    val base = y + r * 0.3f
+    c.drawText("A", x0 + small + gap, base, text)
+    text.textSize = r * 0.5f
+    c.drawText("A", x0, base, text)
+}
+
+/** "LARGE TEXT: ON/OFF" on an ink plate for 1.5 s after a tap, fading over its last 0.3 s, no motion (bible 1.15). */
+internal fun Renderer.largeTextCaption(c: Canvas, s: GameSession, x: Float, y: Float) {
+    val t = s.largeTextCaption
+    if (t <= 0) return
+    val a = (255 * minOf(1.0, t / 0.3)).toInt().coerceIn(0, 255)
+    val word = if (s.settings.largeText) largeTextOn else largeTextOff
+    text.typeface = condensed; text.textSkewX = 0f; text.textAlign = Paint.Align.CENTER
+    text.textSize = (hudLayout?.frameH ?: frameW) * 0.04f * L
+    val tw = text.measureText(word)
+    val pad = text.textSize * 0.4f
+    rect.set(x - tw / 2 - pad, y - text.textSize * 0.95f, x + tw / 2 + pad, y + text.textSize * 0.4f)
+    fill.color = ink; fill.alpha = a * 220 / 255
+    c.drawRoundRect(rect, pad, pad, fill); fill.alpha = 255
+    text.color = colTagline; text.alpha = a
+    fit(word, x, 0f, frameW)
+    c.drawText(word, x, y, text)
+    text.alpha = 255
 }
 
 internal fun Renderer.drawPauseButton(c: Canvas, lay: MenuLayout) {
@@ -454,10 +553,40 @@ internal fun Renderer.drawPausePanel(c: Canvas, s: GameSession, lay: MenuLayout)
     pill(c, lay.resume, pauseResume, selected = true, big = false)
     pill(c, lay.quit, pauseQuit, selected = false, big = false)
     soundToggle(c, lay.panelSoundX, lay.panelSoundY, lay.soundR, s.settings.sound)
+    largeTextToggle(c, lay.panelLargeX, lay.panelLargeY, lay.soundR, s.settings.largeText)
+    // Centred between the PAUSED baseline and RESUME's top
+    largeTextCaption(c, s, (p[0] + p[2]) / 2, (lay.panelHeaderY + lay.resume[1]) / 2 + lay.frameH * 0.02f)
 }
 
 /**
  * Pick cards' small text (role lines, special, STRONG/WEAK): 0.056 of the card, never under the bible's 12 dp
  * label floor (CEO bd936afb Q3: a landscape phone's cards gave ~8.6 dp). Recorded for the tests.
  */
-internal fun Renderer.cardSmall(cardH: Float): Float = maxOf(cardH * 0.056f, dp(12f)).also { cardSmallText = it }
+internal fun Renderer.cardSmall(cardH: Float): Float =
+    // never wider than the card allows (a small PC window's cards are too narrow for 12 dp; phones never hit the cap)
+    // and, with Normal's fixed rows, two role lines must fit between the role and special rows (2.17 lines)
+    minOf(maxOf(cardH * 0.056f, dp(12f)) * L, cardTextCap, if (L <= 1f) cardH * (CARD_SPECIAL_Y - 0.525f) / 2.17f else Float.MAX_VALUE)
+        .also { cardSmallText = it }
+
+/**
+ * [cardTextCap] for this pick frame: the small-text size at which every card's special line (with its icon),
+ * STRONG / WEAK line and two-line role still fit inside the card (6 dp in from each side).
+ */
+internal fun Renderer.measureCardTextCap(b: FleetBattle, lay: MenuLayout) {
+    val r = lay.cards[0]
+    val inner = r[2] - r[0] - dp(12f)
+    val cardH = r[3] - r[1]
+    text.typeface = condensed; text.textSkewX = 0f; text.textSize = 100f
+    var cap = Float.MAX_VALUE
+    for (i in 0 until minOf(4, b.human.ships.size)) {
+        val f = b.human.ships[i]
+        val key = f.type.side.name + f.type.id
+        val wi = pickable.indexOf(f.type.special)
+        val special = text.measureText(nameHuman[wi] + " ×" + (cfg0.ammoOf(f.type.special) - f.ammoUsed))
+        cap = minOf(cap, (inner - cardH * 0.075f * 1.2f) * 100f / special)
+        strongWeak(f.type.special)?.let { (s, w) -> cap = minOf(cap, inner * 100f / text.measureText(s), inner * 100f / text.measureText(w)) }
+        // two role lines at 0.9 of the card's width, with room for the word break
+        cap = minOf(cap, 2 * (r[2] - r[0]) * 0.9f * 0.85f * 100f / text.measureText(roleOf[key]!!))
+    }
+    cardTextCap = cap * 0.98f // (the icon and its left edge round to whole pixels)
+}

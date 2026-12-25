@@ -26,6 +26,8 @@ class Settings(
     @Volatile var sound: Boolean = true,
     /** Turns screen shake off (bible: "reduce motion"): the system "Remove animations" switch, F1 on a PC. */
     @Volatile var reduceMotion: Boolean = false,
+    /** Large text (art bible 1.15, CEO bd936afb Q4): HUD, card and menu labels x [LARGE_TEXT_SCALE]. */
+    @Volatile var largeText: Boolean = false,
     /** Index of the chosen arena. */
     @Volatile var arena: Int = 0,
 )
@@ -74,7 +76,16 @@ class GameSession(
         private set
 
     /** Set on the UI thread when the surface size changes, read by the game thread. */
+    /** Screen layout; set from the view's size, it always carries the current text size (Large text). */
     @Volatile var layout: MenuLayout? = null
+        set(v) { field = if (v != null && v.textScale != textScale()) v.withTextScale(textScale()) else v }
+
+    /** The text scale for the current setting. */
+    fun textScale() = if (settings.largeText) LARGE_TEXT_SCALE else 1f
+
+    /** Seconds left of the "LARGE TEXT: ON/OFF" caption after a tap on its toggle. */
+    var largeTextCaption = 0.0
+        private set
     var sfx: SfxSink = SfxSink.None
 
     /** Screen-shake offset of the world layer, in world units. */
@@ -136,6 +147,7 @@ class GameSession(
         val tx = input.tapX
         val ty = input.tapY
         val lay = layout
+        if (largeTextCaption > 0) largeTextCaption = maxOf(0.0, largeTextCaption - match.cfg.dt)
 
         if (pauseRequested) {
             pauseRequested = false
@@ -171,6 +183,7 @@ class GameSession(
                     MenuHit.ARENA -> { selectArena(settings.arena + 1); click() }
                     MenuHit.FLY -> { click(); flyPress = FLY_PRESS_TIME }
                     MenuHit.SOUND -> toggleSound()
+                    MenuHit.LARGE_TEXT -> toggleLargeText()
                     else -> {}
                 }
                 attractHuman.control(match, match.human)
@@ -228,6 +241,7 @@ class GameSession(
                     MenuHit.RESUME -> { click(); screen = Screen.PLAYING }
                     MenuHit.QUIT -> { click(); toTitle() }
                     MenuHit.SOUND -> toggleSound()
+                    MenuHit.LARGE_TEXT -> toggleLargeText()
                     else -> {}
                 }
             }
@@ -359,6 +373,10 @@ class GameSession(
         const val FLY_PRESS_TIME = 0.12
         /** How long the FIRE button flashes after a dud press. */
         const val DUD_FLASH = 0.35
+        /** Large text: one step (art bible 1.15). */
+        const val LARGE_TEXT_SCALE = 1.25f
+        /** The toggle's caption, fading over its last 0.3 s (bible 1.15). */
+        const val LARGE_CAPTION_TIME = 1.5
     }
 
     fun toTitle() {
@@ -367,6 +385,14 @@ class GameSession(
         snapTitle()
         sfx.thrust(false)
         screen = Screen.TITLE
+    }
+
+    /** Large text on/off: applies at once (the layout is rebuilt with the new text size). */
+    fun toggleLargeText() {
+        settings.largeText = !settings.largeText
+        layout = layout // the setter rebuilds it at the new scale
+        largeTextCaption = LARGE_CAPTION_TIME
+        click()
     }
 
     private fun toggleSound() {

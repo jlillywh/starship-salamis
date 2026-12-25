@@ -21,6 +21,8 @@
     <!-- Shown next to the player's weapon-energy bar while the blaster is locked out -->
     <string name="hud_recharging">RECHARGING</string>
     <string name="hud_empty">EMPTY</string>
+    <string name="large_text_on">LARGE TEXT: ON</string>
+    <string name="large_text_off">LARGE TEXT: OFF</string>
     <string name="crash_title">Something went wrong</string>
     <string name="crash_message">Starship Salamis hit an error. Please send the report so it can be fixed. It holds only the error details, the app and Android versions, the phone model and the game\'s own numbers at that moment (arena, ships, shots).</string>
     <string name="crash_send">Send report</string>

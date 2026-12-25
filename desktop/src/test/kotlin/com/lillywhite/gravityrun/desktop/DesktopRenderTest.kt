@@ -154,13 +154,19 @@ class DesktopRenderTest {
         val raw = hints.lines(s, ds, false)
         val img = BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB)
         val g = img.createGraphics()
-        for ((w, h) in listOf(1080 to 1350, 800 to 600, 640 to 480, 1920 to 1080)) {
-            val ls = hints.fitted(raw, w, h) { size -> g.getFontMetrics(java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.BOLD, size)) }
+        for (scale in floatArrayOf(1f, 1.25f)) for ((w, h) in listOf(1080 to 1350, 800 to 600, 640 to 480, 1920 to 1080)) {
+            val ls = hints.fitted(raw, w, h, scale) { size -> g.getFontMetrics(java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.BOLD, size)) }
             val fm = g.getFontMetrics(java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.BOLD, hintsSize(hints)))
             val avail = w - 2 * (minOf(w, h) * 0.03f)
             for (l in ls) assertTrue("${w}x$h: '$l' fits", fm.stringWidth(l) + hintsSize(hints) <= avail)
             assertTrue("${w}x$h: every hint kept", ls.joinToString("   ").replace("   ", " ") == raw.joinToString("   ").replace("   ", " "))
         }
+        // Large text (bible 1.15): the key bar starts 1.25 x bigger where it has room
+        val title = hints.lines(session(), ds, false)
+        hints.fitted(title, 1280, 720, 1f) { size -> g.getFontMetrics(java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.BOLD, size)) }
+        val normal = hintsSize(hints)
+        hints.fitted(title, 1280, 720, 1.25f) { size -> g.getFontMetrics(java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.BOLD, size)) }
+        assertEquals("Large key bar at 1280x720", (normal * 1.25f).toDouble(), hintsSize(hints).toDouble(), 1.0)
         // with the touch buttons on, nothing is drawn in flight
         val shot = BufferedImage(1280, 720, BufferedImage.TYPE_INT_ARGB)
         val sg = shot.createGraphics()

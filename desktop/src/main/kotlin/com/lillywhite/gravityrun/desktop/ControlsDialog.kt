@@ -73,6 +73,10 @@ class ControlsDialog(owner: JFrame, private val ds: DesktopSettings, private val
         calm.addActionListener { ds.reduceMotion = calm.isSelected }
         options.add(calm, o)
         o.gridy++
+        val large = JCheckBox("Large text (bigger HUD, card and menu labels)", ds.largeText)
+        large.addActionListener { ds.largeText = large.isSelected }
+        options.add(large, o)
+        o.gridy++
         val fs = JCheckBox("Full screen (F11 or Alt+Enter)", ds.fullScreen)
         fs.addActionListener { toggleFullScreen() }
         options.add(fs, o)

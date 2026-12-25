@@ -38,13 +38,13 @@ class DesktopSettingsTest {
         val f = File.createTempFile("ss-settings", ".properties"); f.deleteOnExit()
         val s = DesktopSettings().apply {
             bind(Action.FIRE, 0, KeyEvent.VK_L); gamepad = false; deadZone = 0.5f; fullScreen = true
-            touchButtons = true; sound = false; reduceMotion = true; level = AiLevel.ACE; arena = 4; windowW = 1600; windowH = 900
+            touchButtons = true; sound = false; reduceMotion = true; largeText = true; level = AiLevel.ACE; arena = 4; windowW = 1600; windowH = 900
         }
         s.save(f)
         val t = DesktopSettings.load(f)
         assertArrayEquals(intArrayOf(KeyEvent.VK_L, KeyEvent.VK_J), t.keys[Action.FIRE])
         assertEquals(false, t.gamepad); assertEquals(0.5f, t.deadZone, 0f); assertEquals(true, t.fullScreen)
-        assertEquals(true, t.touchButtons); assertEquals(true, t.reduceMotion); assertEquals(false, t.sound); assertEquals(AiLevel.ACE, t.level)
+        assertEquals(true, t.touchButtons); assertEquals(true, t.reduceMotion); assertEquals(true, t.largeText); assertEquals(false, t.sound); assertEquals(AiLevel.ACE, t.level)
         assertEquals(4, t.arena); assertEquals(1600, t.windowW); assertEquals(900, t.windowH)
     }
 

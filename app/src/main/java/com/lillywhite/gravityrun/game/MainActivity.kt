@@ -115,7 +115,9 @@ class MainActivity : Activity() {
         val p = getSharedPreferences(PREFS, MODE_PRIVATE)
         val level = AiLevel.values().firstOrNull { it.name == p.getString(KEY_LEVEL, null) } ?: AiLevel.PILOT
         return Settings(level = level, sound = p.getBoolean(KEY_SOUND, true),
-            reduceMotion = storedReduceMotion(p) || systemReducesMotion(contentResolver), arena = p.getInt(KEY_ARENA, 0))
+            reduceMotion = storedReduceMotion(p) || systemReducesMotion(contentResolver), arena = p.getInt(KEY_ARENA, 0),
+            largeText = largeTextAtStart(if (p.contains(KEY_LARGE_TEXT)) p.getBoolean(KEY_LARGE_TEXT, false) else null,
+                resources.configuration.fontScale))
     }
 
     private fun storedReduceMotion(p: android.content.SharedPreferences) = p.getBoolean(KEY_REDUCE_MOTION, false)
@@ -127,6 +129,7 @@ class MainActivity : Activity() {
             .putBoolean(KEY_SOUND, s.sound)
             .putBoolean(KEY_REDUCE_MOTION, storedReduceMotion(getSharedPreferences(PREFS, MODE_PRIVATE))) // (never the system's switch)
             .putInt(KEY_ARENA, s.arena)
+            .putBoolean(KEY_LARGE_TEXT, s.largeText)
             .apply()
     }
 
@@ -205,5 +208,15 @@ class MainActivity : Activity() {
             false
         }
         private const val KEY_ARENA = "arena"
+        private const val KEY_LARGE_TEXT = "large_text"
+
+        /** Android's font size from which Large text starts ON at first launch (CEO bd936afb Q4). */
+        const val LARGE_FONT_SCALE = 1.3f
+
+        /**
+         * Large text at start-up: the player's saved choice, or (first launch, nothing saved) ON when Android's
+         * font size is [LARGE_FONT_SCALE] or more, since the game draws its own text and ignores that setting.
+         */
+        fun largeTextAtStart(saved: Boolean?, fontScale: Float): Boolean = saved ?: (fontScale >= LARGE_FONT_SCALE - 1e-4f)
     }
 }

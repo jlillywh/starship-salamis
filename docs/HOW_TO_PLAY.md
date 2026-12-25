@@ -52,6 +52,10 @@ are heavier and tougher than your ships, and slower to turn:
 | Pause | the pause button top right | Esc or P | Start |
 | Menus | tap | arrows, Enter; R arena, M sound | D-pad, A, B |
 
+Large text: tap the "A A" button at the top left of the title screen or the pause panel (on a PC, tick
+"Large text" in F1, or click the same button). It makes the HUD, card and menu labels 1.25 times bigger. On a
+phone it starts on by itself the first time if Android's font size is set to 1.3 or more.
+
 No screen shake: on a phone or tablet, turn on the system's accessibility switch "Remove animations"; on a
 PC, tick "Reduce motion" in F1. On a PC, F11 or Alt+Enter switches to full screen, and the window can be any size. Settings live in
 `%APPDATA%\StarshipSalamis` (Windows) or `~/.config/starship-salamis` (Linux).

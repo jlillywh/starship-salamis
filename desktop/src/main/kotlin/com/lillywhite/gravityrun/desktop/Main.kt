@@ -90,7 +90,7 @@ const val PHONE_DP_HEIGHT = 393f
 class DesktopGame(private val ds: DesktopSettings) {
     private val frame = JFrame("Starship Salamis")
     private val canvas = java.awt.Canvas()
-    val session = GameSession(Settings(level = ds.level, sound = ds.sound, reduceMotion = ds.reduceMotion, arena = ds.arena), arenas = loadArenas())
+    val session = GameSession(Settings(level = ds.level, sound = ds.sound, reduceMotion = ds.reduceMotion, largeText = ds.largeText, arena = ds.arena), arenas = loadArenas())
     private val controls = TouchControls()
     private val input = DesktopInput(ds, session, controls)
     private val pads = Gamepads()
@@ -271,13 +271,14 @@ class DesktopGame(private val ds: DesktopSettings) {
         ControlsDialog(frame, ds, { padConnected }) { toggleFullScreen() }.isVisible = true
         mapper.deadZone = ds.deadZone
         session.settings.reduceMotion = ds.reduceMotion
+        if (session.settings.largeText != ds.largeText) events += { session.settings.largeText = ds.largeText; session.layout = session.layout }
         ds.save()
         canvas.requestFocus()
     }
 
     private fun quit() {
         running = false
-        ds.level = session.settings.level; ds.sound = session.settings.sound; ds.arena = session.settings.arena
+        ds.level = session.settings.level; ds.sound = session.settings.sound; ds.arena = session.settings.arena; ds.largeText = session.settings.largeText
         try { ds.save() } catch (e: Exception) { /* read-only home: play on without saving */ }
         sfx.close()
         frame.dispose()
@@ -318,7 +319,7 @@ class DesktopHints {
         if (raw.isEmpty()) return
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-        val ls = fitted(raw, w, h) { size -> g.getFontMetrics(fontOf(size)) }
+        val ls = fitted(raw, w, h, session.layout?.textScale ?: 1f) { size -> g.getFontMetrics(fontOf(size)) }
         g.font = fontOf(fontH)
         val fm = g.fontMetrics
         val size = fontH
@@ -343,13 +344,15 @@ class DesktopHints {
 
     /**
      * The hint lines at the largest size (11-30 px) whose plates fit the window less 0.03 of its short side each
-     * side; lines still too wide at 11 px split in two at a gap between hints. Sets [fontH].
+     * side; lines still too wide at 11 px split in two at a gap between hints. Sets [fontH]. Large text
+     * ([scale] 1.25, bible 1.15) starts 1.25 bigger and splits before it shrinks below the scaled floor.
      */
-    fun fitted(raw: List<String>, w: Int, h: Int, metrics: (Int) -> java.awt.FontMetrics): List<String> {
+    fun fitted(raw: List<String>, w: Int, h: Int, scale: Float = 1f, metrics: (Int) -> java.awt.FontMetrics): List<String> {
         val avail = w - 2 * (minOf(w, h) * 0.03f)
-        var size = (h * 0.028f).coerceIn(MIN_SIZE.toFloat(), 30f).toInt()
+        val floor = (MIN_SIZE * scale).toInt()
+        var size = (h * 0.028f * scale).coerceIn(floor.toFloat(), 30f * scale).toInt()
         fun widest(ls: List<String>, sz: Int): Float { val fm = metrics(sz); return ls.maxOf { fm.stringWidth(it) + sz.toFloat() } }
-        while (size > MIN_SIZE && widest(raw, size) > avail) size--
+        while (size > floor && widest(raw, size) > avail) size--
         var ls = raw
         if (widest(ls, size) > avail) ls = raw.flatMap { split(it) }
         fontOf(size)

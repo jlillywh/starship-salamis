@@ -107,6 +107,8 @@ class Renderer(internal val context: Context) {
         .mapIndexed { i, d -> d + " " + str(R.string.pick_ammo).format(Config().ammoOf(WeaponKind.PICKABLE[i])) }
         .toTypedArray()
     internal val hudEmpty = str(R.string.hud_empty)
+    internal val largeTextOn = str(R.string.large_text_on)
+    internal val largeTextOff = str(R.string.large_text_off)
     internal val pickYourShip = str(R.string.pick_your_ship)
     internal val pickLost = str(R.string.pick_lost)
     internal val pickLaunch = str(R.string.pick_launch)
@@ -223,6 +225,10 @@ class Renderer(internal val context: Context) {
     internal var plateCount = 0
     /** The pick cards' small text size last drawn (px), see [cardSmall]. */
     internal var cardSmallText = 0f
+    /** Large text (bible 1.15): 1.25 for the labels that scale, 1 at Normal; read from the session's layout each frame. */
+    internal var L = 1f
+    /** The largest card small-text size whose lines still fit the cards' width (set per pick frame; see cardSmall). */
+    internal var cardTextCap = Float.MAX_VALUE
 
     /** Lowers the text size until [s] fits [maxW] (never below 12 dp, the bible's floor; [fit] reports the rest). */
     internal fun shrinkToFit(s: String, maxW: Float) {
@@ -283,6 +289,7 @@ class Renderer(internal val context: Context) {
         ui = MenuLayout.uiHeight(width, height, density)
         frameW = width.toFloat()
         hudLayout = s.layout
+        L = s.layout?.textScale ?: 1f
         plateCount = 0
         scale = (ui / (cfg.viewHeight * cam.zoom)).toFloat()
         val halfW = width / 2.0 / scale

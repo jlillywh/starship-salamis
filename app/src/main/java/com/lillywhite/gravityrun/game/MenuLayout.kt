@@ -1,13 +1,18 @@
 package com.lillywhite.gravityrun.game
 
 /** Every tappable thing on the menus and the pause button. */
-enum class MenuHit { LEVEL_0, LEVEL_1, LEVEL_2, ARENA, FLY, SOUND, PAUSE, RESUME, QUIT, PICK_0, PICK_1, PICK_2, PICK_3, LOCK_IN }
+enum class MenuHit { LEVEL_0, LEVEL_1, LEVEL_2, ARENA, FLY, SOUND, PAUSE, RESUME, QUIT, PICK_0, PICK_1, PICK_2, PICK_3, LOCK_IN, LARGE_TEXT }
 
 /**
  * Screen-space layout of the title screen, pause button and pause panel (art bible "Screens").
  * Rects are [left, top, right, bottom]; circles are centre + radius. Pure math, JVM-tested.
  */
-class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspect: Float = 16f / 9f) {
+class MenuLayout(val width: Int, val height: Int, val density: Float, val worldAspect: Float = 16f / 9f,
+                 /** Large text (art bible 1.15): 1 or [GameSession.LARGE_TEXT_SCALE]. */
+                 val textScale: Float = 1f) {
+    /** The same screen at another text size. */
+    fun withTextScale(scale: Float) = MenuLayout(width, height, density, worldAspect, scale)
+
     private val w = width.toFloat()
     private val h = height.toFloat()
     private fun dp(v: Float) = v * density
@@ -33,10 +38,19 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
     val titleSoundX = w - dp(16f) - soundR
     val titleSoundY = dp(16f) + soundR
 
+    /** Large text toggle: top left, mirroring SOUND (title screen and pause panel; bible 1.15). */
+    val titleLargeX = dp(16f) + soundR
+    val titleLargeY = titleSoundY
+
     val pauseR = dp(22f)
     /** Top right, under the alien's hull pips (the camera keeps the player's ship near the centre). */
     val pauseX = w - dp(16f) - pauseR
-    val pauseY = ui * HUD_BOTTOM + dp(16f) + pauseR
+    /**
+     * How far the HUD's rows below the ship name move down at Large text: the name and pips grow by the text
+     * scale (pips sit at pad + 1.5 name heights, one name height tall: 2.5 x 0.042 U), the bars keep their size.
+     */
+    val hudShift = ui * 0.042f * 2.5f * (textScale - 1f)
+    val pauseY = ui * HUD_BOTTOM + hudShift + dp(16f) + pauseR
 
     /** The minimap, top left beside the player's HUD (off centre, Jason's 2026-12-22 list), in the world's aspect. */
     val minimap = FloatArray(4)
@@ -53,6 +67,7 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
     /** Taller pick cards with 12 dp small text (landscape phones; see the pick layout). */
     var compactCards = false
         private set
+    private val large = textScale > 1f
     val lockIn = FloatArray(4)
 
     /** The title's menu block (title text, tagline, skill pills, arena, FLY!): the attract sun stays out of it. */
@@ -64,6 +79,8 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
     val panelHeaderY: Float
     val panelSoundX: Float
     val panelSoundY: Float
+    val panelLargeX: Float
+    val panelLargeY: Float
 
     init {
         val h = frameH // menus: fractions of the centred band ([fy] for positions)
@@ -79,12 +96,14 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
         }
         val u = ui // HUD: fractions of the UI unit, anchored to the screen corners
         val pad = u * HUD_PAD // the HUD's corner padding (Renderer.drawHud)
-        playerBar[0] = pad; playerBar[1] = u * 0.162f; playerBar[2] = pad + u * 0.30f; playerBar[3] = u * 0.188f
-        cpuBar[0] = w - pad - u * 0.17f; cpuBar[1] = u * 0.162f; cpuBar[2] = w - pad; cpuBar[3] = u * 0.174f
-        val mw = minOf(maxOf(w * 0.13f, u * 0.2f), u * 0.24f * worldAspect, (w - pad - u * 0.17f) - (playerBar[2] + u * 0.17f) - pad)
+        val hs = hudShift
+        playerBar[0] = pad; playerBar[1] = u * 0.162f + hs; playerBar[2] = pad + u * 0.30f; playerBar[3] = u * 0.188f + hs
+        cpuBar[0] = w - pad - u * 0.17f; cpuBar[1] = u * 0.162f + hs; cpuBar[2] = w - pad; cpuBar[3] = u * 0.174f + hs
+        val rc = u * 0.17f * textScale // (the RECHARGING label's room past the bar grows with the text)
+        val mw = minOf(maxOf(w * 0.13f, u * 0.2f), u * 0.24f * worldAspect, (w - pad - u * 0.17f) - (playerBar[2] + rc) - pad)
         val mh = mw / worldAspect
-        val ml = playerBar[2] + u * 0.17f // (clear of the RECHARGING label that runs past the bar)
-        if (ml + mw + u * 0.04f <= w - pad - u * ALIEN_BLOCK) {
+        val ml = playerBar[2] + rc // (clear of the RECHARGING label that runs past the bar)
+        if (ml + mw + u * 0.04f <= w - pad - u * ALIEN_BLOCK * textScale) {
             minimap[0] = ml; minimap[1] = pad; minimap[2] = ml + mw; minimap[3] = pad + mh
         } else {
             // Narrow screens (portrait): no room between the corner blocks, so it goes under the player's block
@@ -99,19 +118,23 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
             // floor, so the cards grow and the text is floored at 12 dp (CEO bd936afb Q3); tablets stay as they are
             compactCards = frameH * (0.80f - 0.41f) * 0.056f < dp(12f)
             // (compact: the label rises a little so the COUNTER! ribbon on the taller cards keeps 6 dp under it)
-            pickLabelY = if (compactCards) fy(0.36f) else fy(0.375f)
+            // Large text on a compact phone (bible 1.15 fit rule 2): a slimmer alien banner, the label and the
+            // cards a little higher and LAUNCH! a little lower, so the 15 dp card lines keep a >= 44 dp sprite
+            val tall = compactCards && large
+            pickLabelY = if (tall) fy(0.338f) else if (compactCards) fy(0.36f) else fy(0.375f)
             // (at least 0.8 of the band's height wide, so its role line fits on squarer 4:3 screens)
-            set(alienCard, w / 2, fy(0.215f), minOf(maxOf(w * 0.46f, h * 0.8f), h * 1.1f, w * 0.92f), h * 0.19f)
-            val cw = w * 0.205f
-            val cgap = w * 0.022f
+            set(alienCard, w / 2, if (tall) fy(0.205f) else fy(0.215f), minOf(maxOf(w * 0.46f, h * 0.8f), h * 1.1f, w * 0.92f), h * (if (tall) 0.17f else 0.19f))
+            // (Large: the cards widen into their gaps so a STRONG vs SPORELING line fits at 1.25)
+            val cw = w * (if (large) 0.224f else 0.205f)
+            val cgap = w * (if (large) 0.012f else 0.022f)
             val cleft = (w - 4 * cw - 3 * cgap) / 2
-            val top = if (compactCards) fy(0.40f) else fy(0.41f)
-            val bottom = if (compactCards) fy(0.82f) else fy(0.80f)
+            val top = if (tall) fy(0.37f) else if (compactCards) fy(0.40f) else fy(0.41f)
+            val bottom = if (tall) fy(0.83f) else if (compactCards) fy(0.82f) else fy(0.80f)
             for (i in 0 until 4) {
                 val l = cleft + i * (cw + cgap)
                 cards[i][0] = l; cards[i][1] = top; cards[i][2] = l + cw; cards[i][3] = bottom
             }
-            set(lockIn, w / 2, fy(0.895f), w * 0.26f, h * 0.12f)
+            set(lockIn, w / 2, if (tall) fy(0.905f) else fy(0.895f), w * 0.26f, h * 0.12f)
         } else {
             // Portrait: the player's four cards in a 2 x 2 grid, each shaped like a landscape card (text sizes
             // follow card height, line wraps follow card width), the whole stack centred on the screen
@@ -125,7 +148,8 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
             // Tall phones have room to spare: cards up to 15% taller (bigger sprite and text; artist, bible 1.10)
             val fixed = line + ach + line + cgap + cgap * 2 + lockH
             // (squarer portrait screens, 4:3: cards get shorter so the whole stack stays on screen)
-            val ch = minOf(cw / CARD_ASPECT * 1.15f, maxOf(cw / CARD_ASPECT, (sh * 0.8f - fixed) / 2),
+            // (Large text: up to 40% taller, so the 15 dp lines keep their sprite; bible 1.15 fit rule 2)
+            val ch = minOf(cw / CARD_ASPECT * (if (large) 1.4f else 1.15f), maxOf(cw / CARD_ASPECT, (sh * 0.8f - fixed) / 2),
                 (sh * 0.96f - fixed - dp(6f)) / (2 + 0.08f * 0.52f))
             // the COUNTER! ribbon pokes 0.52 x its height (0.08 card) above a card: keep it 6 dp under the header
             val ribbonGap = ch * 0.08f * 0.52f + dp(6f)
@@ -154,6 +178,8 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
         set(quit, w / 2, fy(0.65f), maxOf(w * 0.30f, h * 0.48f), h * 0.11f)
         panelSoundX = panel[2] - dp(16f) - soundR
         panelSoundY = panel[1] + dp(16f) + soundR
+        panelLargeX = panel[0] + dp(16f) + soundR
+        panelLargeY = panelSoundY
     }
 
     companion object {
@@ -208,6 +234,7 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
         if (inRect(arena, x, y)) return MenuHit.ARENA
         if (inRect(fly, x, y)) return MenuHit.FLY
         if (inCircle(titleSoundX, titleSoundY, soundR, x, y)) return MenuHit.SOUND
+        if (inCircle(titleLargeX, titleLargeY, soundR, x, y)) return MenuHit.LARGE_TEXT
         return null
     }
 
@@ -223,6 +250,7 @@ class MenuLayout(val width: Int, val height: Int, val density: Float, worldAspec
         inRect(resume, x, y) -> MenuHit.RESUME
         inRect(quit, x, y) -> MenuHit.QUIT
         inCircle(panelSoundX, panelSoundY, soundR, x, y) -> MenuHit.SOUND
+        inCircle(panelLargeX, panelLargeY, soundR, x, y) -> MenuHit.LARGE_TEXT
         else -> null
     }
 }
