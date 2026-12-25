@@ -26,6 +26,7 @@ val syncShared by tasks.registering(Sync::class) {
         include("com/lillywhite/gravityrun/game/TouchControls.kt")
         include("com/lillywhite/gravityrun/game/Renderer.kt")
         include("com/lillywhite/gravityrun/game/MenuScreens.kt")
+        include("com/lillywhite/gravityrun/game/Hud.kt")
         include("com/lillywhite/gravityrun/game/PlanetArt.kt")
     }
     into(sharedSrc)

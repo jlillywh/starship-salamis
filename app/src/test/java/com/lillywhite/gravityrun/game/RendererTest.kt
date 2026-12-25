@@ -491,4 +491,30 @@ class RendererTest {
         val off = profile(frame(g, null), m.human.x, m.human.y)
         assertTrue("blink off: no shield", off.all { it == 0.0 })
     }
+
+    @Test
+    fun aSporeGobLooksTheSameEveryRun() {
+        // Regression (night 2026-12-24): a gob's lump phase came from its object's identity hash, so the same
+        // frame drew differently from run to run (and from session to session). Two fresh sessions, same frame.
+        fun gobFrame(): IntArray {
+            val g = session()
+            g.startRound(com.lillywhite.gravityrun.core.WeaponKind.GLUE)
+            val m = g.match
+            m.alien.weapon = com.lillywhite.gravityrun.core.WeaponKind.GLUE
+            m.human.vx = 0.0; m.human.vy = 0.0; m.alien.vx = 0.0; m.alien.vy = 0.0
+            m.human.x = 1000.0; m.human.y = 2600.0; m.alien.x = 1330.0; m.alien.y = 2600.0
+            m.human.heading = 0.0; m.alien.heading = Math.PI
+            m.physics.prime(m.human); m.physics.prime(m.alien)
+            g.camera.snap(m.human)
+            m.fireSpecial(m.alien)
+            repeat((0.2 / m.cfg.dt).toInt()) { m.step() }
+            g.camera.snap(m.human)
+            val bmp = frame(g, null)
+            return IntArray(w * h).also { bmp.getPixels(it, 0, w, 0, 0, w, h) }
+        }
+        val a = gobFrame(); val b = gobFrame()
+        var minX = w; var minY = h; var maxX = -1; var maxY = -1; var n = 0
+        for (i in a.indices) if (a[i] != b[i]) { n++; val x = i % w; val y = i / w; minX = minOf(minX, x); maxX = maxOf(maxX, x); minY = minOf(minY, y); maxY = maxOf(maxY, y) }
+        assertTrue("the same gob frame draws the same pixels ($n differ in $minX..$maxX x $minY..$maxY)", n == 0)
+    }
 }
