@@ -481,6 +481,30 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
      * miss distance, or [BLOCKED] if a planet swallows the shot before it gets near the foe.
      */
     fun simulateShot(match: Match, me: Ship, foe: Ship, heading: Double, k: WeaponKind = match.cfg.primary): Double {
+        fillFoePath(match, foe, k)
+        return simulateAlongPath(match, me, heading, k)
+    }
+
+    /** The foe's coasting path at the shot simulation's 1/30 s steps, shared by every heading tried in one search. */
+    private var pathX = DoubleArray(0)
+    private var pathY = DoubleArray(0)
+    private var pathSteps = 0
+
+    private fun fillFoePath(match: Match, foe: Ship, k: WeaponKind) {
+        val ph = match.physics
+        val life = match.cfg.projectileLife(k)
+        foeProbe.x = foe.x; foeProbe.y = foe.y; foeProbe.vx = foe.vx; foeProbe.vy = foe.vy
+        ph.prime(foeProbe)
+        var n = 0
+        var t = 0.0
+        while (t < life) { n++; t += SIM_DT }
+        if (pathX.size < n) { pathX = DoubleArray(n); pathY = DoubleArray(n) }
+        for (i in 0 until n) { ph.step(foeProbe, SIM_DT); pathX[i] = foeProbe.x; pathY[i] = foeProbe.y }
+        pathSteps = n
+    }
+
+    /** [simulateShot] against the path [fillFoePath] stored (bit-for-bit the same as stepping the foe alongside). */
+    private fun simulateAlongPath(match: Match, me: Ship, heading: Double, k: WeaponKind): Double {
         val cfg = match.cfg
         val ph = match.physics
         val hx = kotlin.math.cos(heading)
@@ -492,18 +516,11 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         shotProbe.vx = me.vx + hx * speed; shotProbe.vy = me.vy + hy * speed
         ph.wrap(shotProbe)
         ph.prime(shotProbe)
-        foeProbe.x = foe.x; foeProbe.y = foe.y; foeProbe.vx = foe.vx; foeProbe.vy = foe.vy
-        ph.prime(foeProbe)
-        val dt = 1.0 / 30.0
         var best = Double.MAX_VALUE
-        var t = 0.0
-        val life = cfg.projectileLife(k)
-        while (t < life) {
-            ph.step(shotProbe, dt)
-            ph.step(foeProbe, dt)
-            t += dt
-            val dx = ph.wrapDx(shotProbe.x, foeProbe.x)
-            val dy = ph.wrapDy(shotProbe.y, foeProbe.y)
+        for (i in 0 until pathSteps) {
+            ph.step(shotProbe, SIM_DT)
+            val dx = ph.wrapDx(shotProbe.x, pathX[i])
+            val dy = ph.wrapDy(shotProbe.y, pathY[i])
             val d = sqrt(dx * dx + dy * dy)
             if (d < best) best = d
             if (ph.planetAt(shotProbe.x, shotProbe.y) >= 0) {
@@ -518,12 +535,13 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
 
     /** Ace: tries headings around the straight lead and keeps the shot predicted to pass closest. */
     private fun bestBentShot(match: Match, me: Ship, foe: Ship, lead: Double, w: WeaponKind): Double {
+        fillFoePath(match, foe, w) // the foe's path is the same for every heading tried
         var bestH = lead
-        var bestMiss = simulateShot(match, me, foe, lead, w)
+        var bestMiss = simulateAlongPath(match, me, lead, w)
         for (k in 1..BEND_STEPS) {
             for (sign in intArrayOf(-1, 1)) {
                 val h = lead + sign * k * BEND_SPAN / BEND_STEPS
-                val miss = simulateShot(match, me, foe, h, w)
+                val miss = simulateAlongPath(match, me, h, w)
                 if (miss < bestMiss) { bestMiss = miss; bestH = h }
             }
         }
@@ -534,10 +552,10 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         repeat(REFINE_ITERATIONS) {
             val m1 = lo + (hi - lo) / 3
             val m2 = hi - (hi - lo) / 3
-            if (simulateShot(match, me, foe, m1, w) < simulateShot(match, me, foe, m2, w)) hi = m2 else lo = m1
+            if (simulateAlongPath(match, me, m1, w) < simulateAlongPath(match, me, m2, w)) hi = m2 else lo = m1
         }
         val h = (lo + hi) / 2
-        val miss = simulateShot(match, me, foe, h, w)
+        val miss = simulateAlongPath(match, me, h, w)
         if (miss < bestMiss) { bestMiss = miss; bestH = h }
         predictedMiss = bestMiss
         return bestH
@@ -587,6 +605,8 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         const val DETOUR_MARGIN = 140.0
         /** Ace's bent-shot search: headings up to +/- BEND_SPAN rad around the lead, in BEND_STEPS steps per side. */
         const val BEND_SPAN = 0.6
+        /** Shot-prediction time step (s). */
+        const val SIM_DT = 1.0 / 30.0
         const val BEND_STEPS = 6
         /** Ternary-search rounds refining the best coarse heading (each narrows the window to 2/3). */
         const val REFINE_ITERATIONS = 10
