@@ -57,25 +57,31 @@ class RendererTest {
 
     private fun play(s: GameSession, seconds: Double) = repeat((seconds / s.match.cfg.dt).toInt()) { s.tick(input) }
 
+    /** The sun's warm disc is fully clear of the title menu band on screen (artist 1.14). */
+    private fun sunClear(s: GameSession): Boolean {
+        val m = s.match
+        val i = m.arena.planets.indexOfFirst { it.look == com.lillywhite.gravityrun.core.PlanetLook.SUN }
+        if (i < 0) return true
+        val x = sx(s, m.physics.planetX(i)); val y = sy(s, m.physics.planetY(i))
+        val r = m.arena.planets[i].radius * GameSession.SUN_DISC * scale(s)
+        val b = s.layout!!.titleBand
+        return x + r <= b[0] || x - r >= b[2] || y + r <= b[1] || y - r >= b[3]
+    }
+
+    /** Plays the attract duel on until a frame with the sun clear, so stills don't catch the camera mid-slide. */
+    private fun waitForSunClear(s: GameSession) {
+        var waited = 0.0
+        while (!sunClear(s) && waited < 20.0) { play(s, 0.1); waited += 0.1 }
+        assertTrue("a title frame with the sun clear of the menu within 20 s", sunClear(s))
+    }
+
     @Test
     fun titleScreenDraws() {
         val s = session()
         play(s, 3.0) // the attract duel behind it
         // the preview shows a frame with the sun's warm disc fully clear of the menu (artist 1.14), not one of the
         // catching-up frames the 10% budget allows
-        val lay = s.layout!!
-        fun sunClear(): Boolean {
-            val m = s.match
-            val i = m.arena.planets.indexOfFirst { it.look == com.lillywhite.gravityrun.core.PlanetLook.SUN }
-            if (i < 0) return true
-            val x = sx(s, m.physics.planetX(i)); val y = sy(s, m.physics.planetY(i))
-            val r = m.arena.planets[i].radius * GameSession.SUN_DISC * scale(s)
-            val b = lay.titleBand
-            return x + r <= b[0] || x - r >= b[2] || y + r <= b[1] || y - r >= b[3]
-        }
-        var waited = 0.0
-        while (!sunClear() && waited < 20.0) { play(s, 0.1); waited += 0.1 }
-        assertTrue("a title frame with the sun clear of the menu within 20 s", sunClear())
+        waitForSunClear(s)
         val bmp = frame(s, File(root, "previews/title.png"))
         val fly = s.layout!!.fly
         // The FLY! pill is drawn in its bright fill
@@ -126,6 +132,7 @@ class RendererTest {
         // FLY! pressed, sound off on the title
         val s = session()
         val lay = s.layout!!
+        waitForSunClear(s) // artist re-check 2026-12-25: this still caught the sun mid-slide behind ACE
         input.tap(lay.titleSoundX, lay.titleSoundY); s.tick(input)
         input.tap((lay.fly[0] + lay.fly[2]) / 2, (lay.fly[1] + lay.fly[3]) / 2); s.tick(input)
         assertTrue(s.flyPress > 0 && !s.settings.sound)

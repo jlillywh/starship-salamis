@@ -24,15 +24,22 @@ Touching any world's surface destroys your ship.
 - **Special (the smaller button above FIRE):** one shot per tap, from a fixed clip that never reloads. A ship
   that carries over keeps the shots it has left. The button shows the shots left, and EMPTY when the clip is gone.
 
-| Your ship | Special | Shots | Strong vs | Weak vs |
-|---|---|---|---|---|
-| DART: the fastest and nimblest | GUM MORTAR: sticky blobs that slow the target's thrust | 3 | BLINKER | WAILBELL |
-| COURSER: quick, steady hull | GRAVITY HOUND: homing missile that swings round planets | 4 | WAILBELL | BLINKER |
-| LANCER: a touch slower, hits hard | RAY LANCE: instant short beam that burns missiles out of the sky | 5 | LEECHMAW | SPORELING |
-| BULWARK: slow to turn, tough hull | JOLT RING: shock ring that shoves the foe and pops blobs | 5 | SPORELING | LEECHMAW |
+| Your ship | Hull | Special | Shots | Strong vs | Weak vs |
+|---|---|---|---|---|---|
+| DART: the fastest and nimblest | 5 | GUM MORTAR: sticky blobs that slow the target's thrust | 3 | BLINKER | WAILBELL |
+| COURSER: quick, steady hull | 6 | GRAVITY HOUND: homing missile that swings round planets | 4 | WAILBELL | BLINKER |
+| LANCER: a touch slower, hits hard | 6 | RAY LANCE: instant short beam that burns missiles out of the sky | 5 | LEECHMAW | SPORELING |
+| BULWARK: slow to turn, tough hull | 6 | JOLT RING: shock ring that shoves the foe and pops blobs | 5 | SPORELING | LEECHMAW |
 
-The aliens carry their own versions: SPORELING (SPORE GOBS), LEECHMAW (LEECH SEEKER), BLINKER (GLARE BEAM)
-and WAILBELL (SHRIEK RING). They follow the same counters.
+The aliens carry their own versions of the same four specials, with the same shot counts and counters. They
+are heavier and tougher than your ships, and slower to turn:
+
+| Alien ship | Hull | Special | Strong vs | Weak vs |
+|---|---|---|---|---|
+| SPORELING: the quickest bloom | 6 | SPORE GOBS (like GUM MORTAR) | LANCER | BULWARK |
+| LEECHMAW: heavy and patient | 6 | LEECH SEEKER (like GRAVITY HOUND) | BULWARK | LANCER |
+| BLINKER: one great burning eye | 7 | GLARE BEAM (like RAY LANCE) | COURSER | DART |
+| WAILBELL: a slow bell that shoves back | 6 | SHRIEK RING (like JOLT RING) | DART | COURSER |
 
 ## Controls
 

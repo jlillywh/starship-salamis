@@ -23,7 +23,7 @@ GR_PREVIEW=1 ./gradlew testDebugUnitTest --tests '*RendererTest*'   # refresh pr
 ```
 The balance tests simulate on 2 threads (`GR_TEST_THREADS=1` for one); results are identical either way.
 
-How to play: docs/HOW_TO_PLAY.md. See ROADMAP.md (status), GAME_DESIGN.md (rules), art/ART_BIBLE.md (look).
+How to play: docs/HOW_TO_PLAY.md. See ROADMAP.md (status), GAME_DESIGN.md (rules), art/ART_BIBLE.md (look), docs/RELEASING.md (release steps).
 
 ## PC (Windows and Linux)
 

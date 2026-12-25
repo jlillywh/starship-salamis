@@ -571,6 +571,11 @@ game view size from U; menus sit in a centred band. Everything below is in U or 
   chosen when the whole warm disc then clears the block + 20 dp; on landscape phones there is no room above
   the title (top at ~0.10 H) or below FLY! (bottom at ~0.87 H), so slide sideways there. The Mission Control
   preview (previews/title.png) must be a frame with the disc fully clear, never a budgeted overlap frame.
+  Verified 2026-12-25 on e534871 renders (sideways first, 20 dp vertical pad): title.png disc ~110 px left
+  of CADET, halo clear too; 7 tablet/portrait gallery titles all clear of the lettering (portrait slides the
+  sun off the right edge). Behind-menu time after e534871 (TitleFramingTest, 2026-12-25): LONE STAR 0.059 /
+  0.065 / 0.045 (phone / tablet / portrait), MOON FIELD 0, TIDE RACE 0; all within 0.10. The gallery frame
+  title_fly_pressed_sound_off is now taken after the same sun-clear wait as title.png.
 - Desktop key-hint bar (tagline_text on an ink plate, bottom centre): must fit inside the window minus
   0.03 U each side; if it does not, wrap to two centred lines (never clip). Hide it when the touch buttons
   are shown (desktop_touch): it collides with the FIRE ring and turn buttons.

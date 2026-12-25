@@ -152,4 +152,30 @@ class CarrySpawnTest {
         }
         assertTrue("crash sites checked: $checked", checked >= 5)
     }
+
+    @Test
+    fun everyArenasFixedSpawnsMeetTheSameSafetyRulesAsCarriedStarts() {
+        // the first bout uses the arena file's spawns: they must be as safe as a carried start (clear of every
+        // surface, the minimum gap apart, and a hands-off coast through the safe-check time does not crash),
+        // with moons moving and on either fleet's ships
+        for (arena in Arenas.all()) for (t in 0 until 2) {
+            val m = Match(cfg, arena)
+            for ((s, f) in listOf(m.human to cfg.humanFleet, m.alien to cfg.alienFleet)) {
+                val type = f[t * (f.size - 1)]; s.type = type; s.profile = type.profile; s.weapon = type.special
+            }
+            m.reset()
+            val h = m.human; val a = m.alien
+            for (s in arrayOf(h, a)) assertTrue("${arena.name}: ${s.side} spawn clear of every surface " +
+                "(${m.physics.clearance(s.x, s.y)})", m.physics.clearance(s.x, s.y) >= cfg.spawnClearance)
+            // the arena files place their ships by design (CLOCKWORK 1.8k and TIDE RACE 1.35k apart, under the
+            // 2000 u carried-start gap; see ROADMAP Open CEO Questions); they must still start beyond twice a
+            // blaster shot's reach, so neither can hit the other from where it starts
+            val d = gap(m, h.x, h.y, a.x, a.y)
+            if (t == 0) println("${arena.name}: arena spawns %.0f u apart".format(d))
+            assertTrue("${arena.name}: spawns apart ($d)", d >= 2 * cfg.muzzleSpeed * cfg.shotLife)
+            for (k in 0 until (cfg.spawnSafeSeconds / cfg.dt).toInt()) {
+                m.step(); assertTrue("${arena.name}: both survive a hands-off start", h.alive && a.alive)
+            }
+        }
+    }
 }
