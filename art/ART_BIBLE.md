@@ -1,7 +1,9 @@
 # Starship Salamis: art bible
 
-Version 1.14 (2026-12-24) · Owner: artist · Status: draft, pending Jason's review.
-Changelog: 1.14 (re-check of commit 2406573 renders) marks the spawn shield (octagon / lumpy ring) and the
+Version 1.15 (2026-12-25) · Owner: artist · Status: draft, pending Jason's review.
+Changelog: 1.15 adds the "Large text" accessibility option spec (HUD and typography): one 1.25 step,
+what scales and what does not, fit order, gaps, the pause-panel toggle and F1 checkbox, PM test list. No new colours.
+1.14 (re-check of commit 2406573 renders) marks the spawn shield (octagon / lumpy ring) and the
 reworked blast rims as BUILT and verified; adds the title-framing rule that a vertical slide must never park
 the warm disc behind the title lettering. No new colours.
 1.13 (night review of v0.11.3 renders) resolves the fuse-shell blast rims (kept, with
@@ -181,6 +183,66 @@ fainter than the dimmest starfield dot cluster and never compete with shots.
 - **Titles / win-lose:** "Bangers" (SIL OFL, Google Fonts) for the pulp comic headline; fall back to
   `sans-serif-condensed` bold italic if the font is not bundled. Headline gets a 3 dp ink outline.
 - **Buttons:** circles, 3 dp outline, simple glyphs (rotate arrows, flame, starburst), no text.
+- **Large text (1.15, accessibility option; spec, not built).** One setting, OFF by default, saved with
+  SOUND (phone) / in DesktopSettings (PC); applies at once, no restart. NO new colours, fonts or art.
+  - **One step: L = 1.25** (Normal = 1.0). Why one: every text size is a fraction of its own box, so each
+    step means bigger boxes and a full text-fit matrix; 1.25 is what the tight layouts can take without a
+    redesign (two portrait HUD corner blocks at 1.25 still keep >= 0.04 U apart; at 1.4 the widest pair,
+    e.g. BULWARK vs SPORELING, does not fit 1080 px wide). It lifts the 12 dp label floor (Large screens)
+    to 15 dp and the HUD name from ~17 to ~21 dp. L multiplies AFTER the one-unit rule (U), so tablets
+    and desktop get the same 1.25 in dp.
+  - **Scales x L (text, plus whatever the code already derives from that text's size):**
+    HUD corner blocks: ship TYPE name, hull pips, special icon (1.7 x text) and clip "xN" (0.8 x text),
+    RECHARGING label; the energy bars keep their width and thickness but move down to stay under the
+    pips (same gap as now), so HUD_BOTTOM grows (~0.20 U -> ~0.23 U) and the pause button follows it.
+    The RECHARGING clearance before the minimap grows with it (0.17 U -> 0.17 L U).
+    Edge-marker labels (CPU 14 -> 18 dp, planets 11 -> 14 dp; the arrowheads stay).
+    Hint plates (text and plate padding). Pick screen: both header labels, alien banner name / role /
+    SPECIAL / FLEET n/4, card name, role lines, special line, STRONG / WEAK lines, COUNTER! ribbon.
+    Result screens: roster tally and the TAP prompt. Title: the CPU SKILL label. Desktop key-hint bar.
+  - **Does NOT scale:** ship art and every world object; FIRE / SPECIAL / THRUST / turn buttons (size and
+    place: thumbs learn them, and markers and plates are already routed round them); the words drawn ON a
+    button (RECHARGING / EMPTY plates: tied to the button's size, and the state also shows without text as
+    the orange ring, dimmed glyph and dud shake); minimap (a map, sized from U); pause button (44 dp),
+    sound toggle and the new toggle (48 dp); marker arrowheads; LOST stamp; effects. Display type is
+    already big and stays: title lettering, tagline (flavour copy, and at 1.25 it would overflow a portrait
+    phone), skill / ARENA / FLY! / LAUNCH! / RESUME / QUIT pill labels, PAUSED, result headlines. So the
+    pause panel itself does not reflow when its own toggle is tapped.
+  - **Fit, in this order, never by shrinking text below L:** (1) wrap at the defined break points only:
+    " · " in hint plates and the result tally, spaces in role lines (cards reserve TWO role lines at
+    Large too; a third line is a fit failure); (2) on pick cards, use the slack between the role and
+    special lines, then let the sprite give way down to the 44 dp floor (ship art never GROWS; this is
+    the one place it may shrink), then grow the cards into the gap above LAUNCH! (LAUNCH! stays >= 48 dp
+    tall, its shadow >= 8 dp below the cards); (3) the portrait HUD only: if the two corner blocks come
+    within 0.04 U, use the largest L that fits for the HUD blocks, but never under 1.15. Never clip or
+    ellipsize.
+  - **Gaps that must still hold at Large:** text >= 6 dp from every flight button and the pause button;
+    hint plates >= 8 dp inside the screen edges and >= 6 dp from buttons and markers; player and alien
+    HUD blocks >= 0.04 U apart, and the minimap >= 0.04 U from the alien block (else the 1.10 "under the
+    player's block" placement); no HUD text under the minimap (1.9); pause button top >= 8 dp under the
+    alien HUD block bottom; marker labels >= 6 dp clear of plates, buttons, pause and minimap (1.10);
+    pick-card text >= 6 dp inside the card's inner rule, COUNTER! anchoring rules unchanged; roster sprites
+    >= 2 dp above the tally caps, TAP prompt >= 8 dp below the tally; pips still inside any letterbox bar.
+  - **The control (phone pause panel, and title screen if Jason agrees):** a 48 dp circle in the panel's
+    top-LEFT corner, 16 dp margins, mirroring SOUND top-right (the panel has no room for a third pill).
+    Glyph: two capital A's in condensed bold, button_ink, a small one (0.5 r) then a big one (0.85 r),
+    baselines aligned, centred as a pair. OFF = SOUND's style (button_fill, 3 dp button_ink outline).
+    ON = the selected-pill rule: menu_button_selected fill, ink glyph, 4 dp ink outline, +4 dp ink offset
+    shadow (reads without colour). Label text: on each tap, "LARGE TEXT: ON" / "LARGE TEXT: OFF" in the
+    tagline style (0.04 H x L) on an ink plate, centred between the PAUSED baseline and the RESUME top,
+    1.5 s, fading over the last 0.3 s, no motion. The same circle works with the mouse on PC.
+  - **PC F1 dialog:** a JCheckBox "Large text (bigger HUD, card and menu labels)" directly under "Reduce
+    motion (no screen shake)", applied live.
+  - **PM test list (text-fit, Normal AND Large):** phone 2400x1080 landscape, 1080x2400 portrait, a 7 inch
+    (density 1.5) and a 10-12 inch (density 2) tablet in both orientations, desktop 1280x720 and a narrow
+    portrait window. States: every human x alien name pair (widest names), double-digit clip, fire_locked
+    (RECHARGING), EMPTY, hint plates up with markers near them and near the pause button, pick screen with
+    COUNTER! on the right-most card, LOST and benched cards, bout and match results with a full roster and
+    the longest headline, pause panel in both toggle states with the caption showing. Assert: no text
+    clipped or truncated, every gap above holds (extend the existing overflow / checkFit checks), Large
+    sizes = 1.25 x Normal within 0.5 dp (portrait HUD >= 1.15), Normal frames unchanged from today
+    (pixel-compare), TitleFramingTest unchanged (the title block does not scale). Add *_large gallery
+    frames and one contact sheet for the artist's check.
 
 ## Effects (M2, all code-drawn with Canvas circles, lines and polygons)
 Sizes are in world units (u); the world is 1600x900. Particles get NO ink outline (bible rule: effects

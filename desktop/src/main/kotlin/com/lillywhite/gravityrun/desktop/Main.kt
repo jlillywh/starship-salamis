@@ -35,6 +35,12 @@ import javax.swing.SwingUtilities
 
 fun main(args: Array<String>) {
     System.setProperty("sun.java2d.noddraw", "true")
+    // --replay <crash report> [seconds]: no window; replay the report's moment headless (Replay)
+    args.indexOf("--replay").takeIf { it >= 0 }?.let { i ->
+        val file = File(args.getOrNull(i + 1) ?: run { System.err.println("--replay needs a crash report file"); kotlin.system.exitProcess(2) })
+        val ok = Replay.run(file.readText(), loadArenas(), args.getOrNull(i + 2)?.toDoubleOrNull() ?: 10.0, System.out)
+        kotlin.system.exitProcess(if (ok) 0 else 1)
+    }
     val settings = DesktopSettings.load()
     // --smoke <png>: open the real window, play a scripted few seconds through its key listener, save a
     // screenshot and exit (used to check a build launches; see desktop/README in the repo docs)
