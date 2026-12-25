@@ -117,4 +117,39 @@ class CarrySpawnTest {
         assertEquals("off: arena spawn", fresh.human.x, m2.human.x, 0.0)
         assertEquals("off: arena spawn", fresh.alien.x, m2.alien.x, 0.0)
     }
+
+    @Test
+    fun afterADrawBothNewcomersStartSafelyApartNearWhereTheyWentDown() {
+        // both ships went down together inside the same planet (a mutual crash): nobody carries over, both
+        // newcomers are placed from the crash site, and neither may start in the planet, on a doomed course or
+        // on top of the other
+        var checked = 0
+        for (arena in Arenas.all()) for (pi in arena.planets.indices) {
+            val p = arena.planets[pi]
+            if (p.orbit != null) continue
+            val m = Match(cfg, arena); val b = FleetBattle(cfg)
+            b.choose(Side.ALIEN, b.alien.ships[0]); b.choose(Side.HUMAN, b.human.ships[0])
+            assertTrue(b.startBout(m))
+            for (s in arrayOf(m.human, m.alien)) { s.x = p.x; s.y = p.y; s.hull = 0; s.alive = false }
+            m.step()
+            assertEquals("${arena.name} planet $pi: a draw", Outcome.DRAW, m.outcome)
+            assertTrue(b.endBout(m))
+            assertTrue("both ships lost", !b.human.ships[0].alive && !b.alien.ships[0].alive)
+            b.choose(Side.ALIEN, b.alien.ships[1]); b.choose(Side.HUMAN, b.human.ships[1])
+            assertTrue(b.startBout(m))
+            val h = m.human; val a = m.alien
+            for (s in arrayOf(h, a)) assertTrue("${arena.name} planet $pi: clear of every surface",
+                m.physics.clearance(s.x, s.y) >= cfg.spawnClearance - 1e-9)
+            assertTrue("${arena.name} planet $pi: the player's newcomer starts near the crash site",
+                gap(m, h.x, h.y, p.x, p.y) <= p.radius + cfg.spawnClearance + 2 * cfg.spawnSearchStep + 1e-6)
+            assertTrue("${arena.name} planet $pi: apart", gap(m, h.x, h.y, a.x, a.y) >= cfg.spawnMinSeparation - 1e-6)
+            assertTrue("${arena.name} planet $pi: full hulls for both newcomers",
+                h.hull == b.human.ships[1].type.profile.hull && a.hull == b.alien.ships[1].type.profile.hull)
+            for (k in 0 until (cfg.spawnSafeSeconds / cfg.dt).toInt()) {
+                m.step(); assertTrue("${arena.name} planet $pi: both survive the start", h.alive && a.alive)
+            }
+            checked++
+        }
+        assertTrue("crash sites checked: $checked", checked >= 5)
+    }
 }
