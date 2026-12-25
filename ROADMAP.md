@@ -18,7 +18,8 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
 5. **M9 Release prep** (CEO-gated): store name, icon, store listing, signing, performance pass.
 
 ## Active
-- Night shift 2026-12-24 (checklist items 0-10, then the fallback pool); morning report at the end.
+- Night shift 2026-12-24 (checklist items 0-10, then the fallback pool); morning report written to
+  MissionControl/handoffs/morning/gravity_run_2026-12-25.md; working the ready Next items until 06:30.
 
 ## Done 2026-12-24
 - **Carried bout starts** (CEO 4c47a2b4), v0.11.3: bouts after the first start where the ships were, with the
@@ -110,7 +111,7 @@ Needs a device or the CEO:
 ## Open CEO Questions
 - Publish v0.11.4 (APK, Windows zip, Linux tar.gz, jar; lint clean, Hud split, faster tests) as a GitHub
   pre-release and push `main`? Yes is my recommendation. Details: built and leak-scanned tonight; the night
-  rules forbid pushing.
+  rules forbid pushing. The packages get rebuilt from the current `master` (crash snapshot, Hud split) first.
 - Move CLOCKWORK's and TIDE RACE's starting spots so every arena's first bout starts at least 2000 u apart,
   like carried starts? Yes is my recommendation. Details: they start 1.8k and 1.35k apart (others 2.0-2.6k),
   out of blaster reach but on screen sooner; moving them needs a per-arena balance re-run (ArenaBalanceTest).
