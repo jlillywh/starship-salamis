@@ -17,6 +17,8 @@ import com.lillywhite.gravityrun.core.Arena
 class GameView(context: Context, settings: Settings, arenas: List<Arena>) :
     SurfaceView(context), SurfaceHolder.Callback, Runnable {
     val session = GameSession(settings, arenas = arenas)
+
+    init { CrashReports.state = { session.crashState() } }
     val controls = TouchControls()
     private val renderer = Renderer(context)
     private val sounds = SoundBank(context)

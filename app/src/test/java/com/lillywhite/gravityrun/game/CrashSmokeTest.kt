@@ -163,6 +163,37 @@ class CrashSmokeTest {
     }
 
     @Test
+    fun aCrashReportCarriesTheGameStateAndAFailingSnapshotStillLeavesTheTrace() {
+        // ROADMAP Next 3: the report names the moment (arena, bout, both ships' numbers) so it can be set up
+        // again headless
+        val s = GameSession(Settings(level = AiLevel.ACE), seed = 3, arenas = Arenas.all())
+        val input = TouchControls().apply { layout(2400, 1080) }
+        repeat(150) { s.tick(input) }
+        val boom = IllegalStateException("boom")
+        try {
+            CrashReports.state = { s.crashState() }
+            CrashReports.write(ctx, boom, "starship-salamis-loop")
+            val report = CrashReports.pending(ctx)!!
+            assertTrue("trace first", report.indexOf("IllegalStateException: boom") in 0 until report.indexOf("\ngame:\n"))
+            for (key in listOf("screen: TITLE", "arena: ${s.match.arena.name}", "cpu: ACE", "bout: ", "human fleet: ",
+                "alien fleet: ", "human ship: ", "alien ship: ", "shots active: ")) assertTrue("report has '$key'", key in report)
+            // the numbers are the session's own, to 0.1 u
+            val at = Regex("human ship: \\S+ at (-?[0-9.]+) (-?[0-9.]+)").find(report)!!.groupValues
+            assertEquals(s.match.human.x, at[1].toDouble(), 0.051)
+            assertEquals(s.match.human.y, at[2].toDouble(), 0.051)
+
+            CrashReports.state = { error("snapshot broke too") }
+            CrashReports.write(ctx, boom, "starship-salamis-loop")
+            val second = CrashReports.pending(ctx)!!
+            assertTrue("the crash itself is still reported", "IllegalStateException: boom" in second)
+            assertTrue("the snapshot failure is noted", "(snapshot failed: IllegalStateException)" in second)
+        } finally {
+            CrashReports.state = null
+            CrashReports.clear(ctx)
+        }
+    }
+
+    @Test
     fun theInstalledGuardSavesTheReportThenPassesTheCrashOn() {
         // v0.8.1 crash guard, the path a real crash takes: the default handler is wrapped once, writes the
         // report, then hands the crash to the system's handler (so the app still closes as Android expects)

@@ -14,8 +14,8 @@ import java.util.TimeZone
  * Crash guard (v0.8.1, after a crash on Jason's phone with no logcat): any uncaught exception is written as a
  * short plain-text report into the app's private storage; the next screen offers "Send report" (Android's
  * share sheet), so the stack trace reaches us. The report holds only the app version, the Android version,
- * the phone model, the time and the stack trace: no personal data, and nothing leaves the phone unless the
- * player chooses to share it.
+ * the phone model, the time, the stack trace and a snapshot of the game's own numbers ([state]): no personal
+ * data, and nothing leaves the phone unless the player chooses to share it.
  */
 object CrashReports {
     private const val DIR = "crash"
@@ -23,8 +23,18 @@ object CrashReports {
 
     fun file(ctx: Context) = File(File(ctx.filesDir, DIR), NAME)
 
+    /** Supplies the game snapshot for the report (set by the game view); may be null or throw. */
+    @Volatile var state: (() -> String)? = null
+
+    /** The snapshot, or a note why there isn't one: a failing snapshot must never hide the crash itself. */
+    private fun snapshot(): String = try {
+        state?.invoke() ?: "(none)\n"
+    } catch (t: Throwable) {
+        "(snapshot failed: ${t.javaClass.simpleName})\n"
+    }
+
     /** The report text for [e] thrown on [thread]. */
-    fun format(e: Throwable, thread: String, appVersion: String, time: Date = Date()): String {
+    fun format(e: Throwable, thread: String, appVersion: String, time: Date = Date(), game: String = snapshot()): String {
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss 'UTC'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
         val trace = StringWriter().also { e.printStackTrace(PrintWriter(it)) }.toString()
         return buildString {
@@ -35,6 +45,8 @@ object CrashReports {
             append("time: ").append(stamp.format(time)).append('\n')
             append("thread: ").append(thread).append('\n')
             append('\n').append(trace.take(MAX_TRACE))
+            if (!trace.endsWith('\n')) append('\n')
+            append("\ngame:\n").append(game.take(MAX_GAME))
         }
     }
 
@@ -77,4 +89,5 @@ object CrashReports {
     }
 
     private const val MAX_TRACE = 12_000
+    private const val MAX_GAME = 4_000
 }

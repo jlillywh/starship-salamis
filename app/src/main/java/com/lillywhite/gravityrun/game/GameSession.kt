@@ -235,6 +235,32 @@ class GameSession(
     }
 
     /** Switches to arena [index] (wrapping around the list); the attract duel restarts there. */
+    /**
+     * A plain-text snapshot of the game for crash reports (ROADMAP Next 3): screen, arena, CPU skill, bout and
+     * match time, each fleet's ships, and both ships in play with their numbers, enough to set the same moment
+     * up again headless. Only game numbers: nothing about the player or the phone.
+     */
+    fun crashState(): String = buildString {
+        val m = match
+        append("screen: ").append(screen).append('\n')
+        append("arena: ").append(m.arena.name).append(" (").append(settings.arena).append(")\n")
+        append("cpu: ").append(settings.level).append('\n')
+        append("bout: ").append(battle.bout).append(", match time ").append("%.2f".format(java.util.Locale.US, m.time))
+            .append(" s, outcome ").append(m.outcome).append('\n')
+        for ((side, fleet) in listOf("human" to battle.human, "alien" to battle.alien)) {
+            append(side).append(" fleet: ")
+            append(fleet.ships.joinToString { "${it.type.id}${if (it.alive) "" else " lost"} hull ${it.hull} used ${it.ammoUsed}" })
+            append('\n')
+        }
+        for (sh in arrayOf(m.human, m.alien)) {
+            append(sh.side.name.lowercase()).append(" ship: ").append(sh.type?.id ?: "-")
+            append(" at %.1f %.1f v %.2f %.2f heading %.4f hull %d alive %b shield %.2f energy %.3f used %d".format(
+                java.util.Locale.US, sh.x, sh.y, sh.vx, sh.vy, sh.heading, sh.hull, sh.alive, sh.shield, sh.energy, sh.ammoUsed))
+            append('\n')
+        }
+        append("shots active: ").append(m.shots.count { it.active }).append('\n')
+    }
+
     fun selectArena(index: Int) {
         settings.arena = Math.floorMod(index, arenas.size)
         match = Match(arena = arenas[settings.arena])
