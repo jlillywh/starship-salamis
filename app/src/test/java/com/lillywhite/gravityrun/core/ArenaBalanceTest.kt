@@ -12,42 +12,51 @@ import org.junit.Test
 class ArenaBalanceTest {
     data class Stats(val human: Double, val firstSpawn: Double, val crashesPerBout: Double, val timeouts: Double, val meanLen: Double)
 
+    /** One bout's result: human score, whether flipped, crashes, timed out, length (s). */
+    private class Bout(val r: Double, val flip: Boolean, val crashes: Int, val timeout: Boolean, val len: Double)
+
     private fun measure(cfg: Config, base: Arena, perOrientation: Int, seed: Long): Stats {
         var human = 0.0; var first = 0.0; var crashes = 0; var timeouts = 0; var len = 0.0; var n = 0
-        for ((hi, ht) in cfg.humanFleet.withIndex()) for ((ai, at) in cfg.alienFleet.withIndex()) {
-            for (o in 0 until 2 * perOrientation) {
-                val flip = o % 2 == 1
-                val arena = if (flip) Arena(base.name, base.planets, base.alien, base.human) else base
-                val m = Match(cfg, arena)
-                for ((s, t) in listOf(m.human to ht, m.alien to at)) { s.type = t; s.profile = t.profile; s.weapon = t.special }
-                m.reset()
-                val k = (hi * 4 + ai) * 2 * perOrientation + o
-                val h = CpuPilot(AiLevel.ACE, seed = seed * 7 + 100L + k)
-                val a = CpuPilot(AiLevel.ACE, seed = seed * 7 + 500L + k)
-                var t = 0.0
-                val wasAlive = booleanArrayOf(true, true)
-                while (t < LIMIT && m.outcome == Outcome.PLAYING) {
-                    h.control(m, m.human); a.control(m, m.alien); m.step(); t += cfg.dt
-                    for ((j, s) in listOf(m.human, m.alien).withIndex()) {
-                        if (wasAlive[j] && !s.alive && m.physics.planetAt(s.x, s.y, cfg.shipRadius * 0.5) >= 0) crashes++
-                        wasAlive[j] = s.alive
-                    }
+        val types = cfg.alienFleet.size
+        // every bout is independent (own Match, own seeds): simulate them on a few threads, add up in order
+        val bouts = InOrder.map(cfg.humanFleet.size * types * 2 * perOrientation) { k ->
+            val hi = k / (2 * perOrientation) / types; val ai = k / (2 * perOrientation) % types; val o = k % (2 * perOrientation)
+            val ht = cfg.humanFleet[hi]; val at = cfg.alienFleet[ai]
+            val flip = o % 2 == 1
+            val arena = if (flip) Arena(base.name, base.planets, base.alien, base.human) else base
+            val m = Match(cfg, arena)
+            for ((s, t) in listOf(m.human to ht, m.alien to at)) { s.type = t; s.profile = t.profile; s.weapon = t.special }
+            m.reset()
+            val h = CpuPilot(AiLevel.ACE, seed = seed * 7 + 100L + k)
+            val a = CpuPilot(AiLevel.ACE, seed = seed * 7 + 500L + k)
+            var t = 0.0
+            var crashed = 0
+            val wasAlive = booleanArrayOf(true, true)
+            while (t < LIMIT && m.outcome == Outcome.PLAYING) {
+                h.control(m, m.human); a.control(m, m.alien); m.step(); t += cfg.dt
+                for ((j, s) in listOf(m.human, m.alien).withIndex()) {
+                    if (wasAlive[j] && !s.alive && m.physics.planetAt(s.x, s.y, cfg.shipRadius * 0.5) >= 0) crashed++
+                    wasAlive[j] = s.alive
                 }
-                val r = when (m.outcome) {
-                    Outcome.HUMAN_WINS -> 1.0
-                    Outcome.ALIEN_WINS -> 0.0
-                    Outcome.DRAW -> 0.5
-                    Outcome.PLAYING -> {
-                        timeouts++
-                        val hf = m.human.hull.toDouble() / ht.profile.hull
-                        val af = m.alien.hull.toDouble() / at.profile.hull
-                        if (hf > af + 1e-9) 1.0 else if (af > hf + 1e-9) 0.0 else 0.5
-                    }
-                }
-                human += r
-                first += if (flip) 1 - r else r // the human starts at the first spawn unless flipped
-                len += t; n++
             }
+            val r = when (m.outcome) {
+                Outcome.HUMAN_WINS -> 1.0
+                Outcome.ALIEN_WINS -> 0.0
+                Outcome.DRAW -> 0.5
+                Outcome.PLAYING -> {
+                    val hf = m.human.hull.toDouble() / ht.profile.hull
+                    val af = m.alien.hull.toDouble() / at.profile.hull
+                    if (hf > af + 1e-9) 1.0 else if (af > hf + 1e-9) 0.0 else 0.5
+                }
+            }
+            Bout(r, flip, crashed, m.outcome == Outcome.PLAYING, t)
+        }
+        for (b in bouts) {
+            if (b.timeout) timeouts++
+            crashes += b.crashes
+            human += b.r
+            first += if (b.flip) 1 - b.r else b.r // the human starts at the first spawn unless flipped
+            len += b.len; n++
         }
         return Stats(human / n, first / n, crashes.toDouble() / n, timeouts.toDouble() / n, len / n)
     }
