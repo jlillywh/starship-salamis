@@ -90,6 +90,7 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
   headless-tested; jar smoke run PICK -> PLAYING, 307 frames.
 - **Crash dialog wording**: it now tells the player the report includes the game's own numbers (it said
   "only" error, versions and model); CrashScreenTest checks it; the PC message too (CrashLogTest); HOW_TO_PLAY "If the game crashes" section.
+- **Sound mix guard** (SynthTest): the four cues stay under both blasters (loudest 50 ms window x volume).
 - **Windows smoke under Wine: blocked.** Wine is not installed and installing it needs root; moved to device items.
 
 ## Next
@@ -100,16 +101,17 @@ Ready now (no device needed):
    jmods at the local JDK's exact version (one ~190 MB download), as the Linux image already does (31 MB).
 3. Split CpuPilot's shot search into `ShotSearch.kt` (bit-identical balance output) when it next grows.
 4. ROADMAP archive: move the 2026-12-24 Done sections to `docs/ROADMAP_ARCHIVE.md` after v0.11.4 is published.
-5. Sound check: a test that every Sfx stays under a loudness ceiling relative to the blaster (mix balance).
-6. GAME_DESIGN.md: record the carried-start gap decision and the arena-spawn rule once Jason answers.
-7. Desktop: raise Main.kt coverage further (mouse routing and the loop timing; key routing done, KeyRouter).
-8. Gamepad reader (69%): Windows XInput path behind an interface so a fake pad drives it in tests.
-9. Android crash screen: a Robolectric test that MainActivity shows the report and its Send button on start-up.
-10. PC: a `--replay <crash file>` flag that opens the game paused at the report's moment (CrashSnapshot).
+5. GAME_DESIGN.md: record the carried-start gap decision and the arena-spawn rule once Jason answers.
+6. Desktop: raise Main.kt coverage further (mouse routing and the loop timing; key routing done, KeyRouter).
+7. Gamepad reader (69%): Windows XInput path behind an interface so a fake pad drives it in tests.
+8. Android crash screen: a Robolectric test that MainActivity shows the report and its Send button on start-up.
+9. PC: a `--replay <crash file>` flag that opens the game paused at the report's moment (CrashSnapshot).
+10. PC: the same Large text checkbox reads in the F1 dialog's test (once Large text is built).
 
 Needs a device or the CEO:
 11. On a phone: ship size and speed-zoom feel, camera lead/lag, hint plates under thumbs, minimap over
     planets, CPU marker over the sun, moon speeds, carried starts and the shield; then retune with Jason.
+    Sound: first time heard on a phone; JOLT RING's burst peaks ~4% above the explosion (SynthTest log).
 12. On a tablet: the 0.11.x tablet and portrait layouts, thumb reach in portrait, HUD at arm's length.
 13. Gamepad on a real pad (Linux and Windows), including hot-plug; the Windows zip on a real Windows PC (Wine
     needs root on the XPS, so there is no headless Windows check).

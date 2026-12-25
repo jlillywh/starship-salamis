@@ -61,4 +61,32 @@ class SynthTest {
         assertEquals(8, b.getInt(40))
         assertEquals(1000, b.getShort(46).toInt())
     }
+
+    /**
+     * Played loudness: the loudest 50 ms window's RMS times the sound's mix volume (what the ear notices; a whole-
+     * sound RMS would punish the explosion for its long tail).
+     */
+    private fun loudness(s: Sfx): Double {
+        val pcm = Synth.render(s)
+        val win = minOf(pcm.size, Synth.RATE / 20)
+        var best = 0.0
+        var sum = 0.0
+        for (i in pcm.indices) {
+            sum += pcm[i].toDouble() * pcm[i]
+            if (i >= win) sum -= pcm[i - win].toDouble() * pcm[i - win]
+            if (i >= win - 1) best = maxOf(best, sum)
+        }
+        return kotlin.math.sqrt(best / win) * s.volume
+    }
+
+    @Test
+    fun theMixKeepsItsOrder() {
+        // The cues (fizz, menu click, ready chime, dud) sit under both blasters, as their sounds were designed
+        // ("subtle, under the blasters"), so they never mask a shot. (Measured 2026-12-25: JOLT RING's burst peaks
+        // ~4% above EXPLODE; left for the on-phone sound check, ROADMAP.)
+        val l = Sfx.values().associateWith { loudness(it) }
+        println("played loudness: " + l.entries.sortedByDescending { it.value }.joinToString { "%s %.0f".format(it.key, it.value) })
+        val blaster = minOf(l[Sfx.FIRE_HUMAN]!!, l[Sfx.FIRE_ALIEN]!!)
+        for (cue in listOf(Sfx.FIZZ, Sfx.CLICK, Sfx.READY, Sfx.DUD)) assertTrue("$cue (${l[cue]}) under the blasters ($blaster)", l[cue]!! < blaster)
+    }
 }
