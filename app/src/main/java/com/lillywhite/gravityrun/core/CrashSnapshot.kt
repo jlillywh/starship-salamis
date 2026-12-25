@@ -1,0 +1,45 @@
+package com.lillywhite.gravityrun.core
+
+/**
+ * Sets a crash report's moment up again headless (ROADMAP Next: replay tool). The report's `game:` section
+ * (GameSession.crashState) names the arena, the match time (so moons are where they were) and both ships'
+ * type, position, velocity, heading, hull, shield, energy and special shots used; [restore] builds a [Match]
+ * in that state, ready to [Match.step] with pilots.
+ * Shots in flight are not in the report, so the replay starts with an empty sky.
+ */
+object CrashSnapshot {
+    private val ARENA = Regex("""^arena: (.+) \((\d+)\)$""")
+    private val TIME = Regex("""match time (\S+) s""")
+    private val SHIP = Regex(
+        """^(human|alien) ship: (\S+) at (\S+) (\S+) v (\S+) (\S+) heading (\S+) hull (\d+) alive (\w+) shield (\S+) energy (\S+) used (\d+)$""")
+
+    /** The match the report describes, on the arena of that name from [arenas]; null if the report has no game section. */
+    fun restore(report: String, arenas: List<Arena>, cfg: Config = Config()): Match? {
+        val lines = report.substringAfter("\ngame:\n", "").lines()
+        val arenaName = lines.firstNotNullOfOrNull { ARENA.find(it)?.groupValues?.get(1) } ?: return null
+        val arena = arenas.firstOrNull { it.name == arenaName } ?: return null
+        val m = Match(cfg, arena)
+        var ships = 0
+        for (l in lines) {
+            val g = SHIP.find(l)?.groupValues ?: continue
+            val s = if (g[1] == "human") m.human else m.alien
+            val fleet = if (g[1] == "human") cfg.humanFleet else cfg.alienFleet
+            fleet.firstOrNull { it.id == g[2] }?.let { s.type = it; s.profile = it.profile; s.weapon = it.special }
+            ships++
+        }
+        if (ships < 2) return null
+        m.reset() // arena spawns and full energy first, then the report's numbers on top
+        lines.firstNotNullOfOrNull { TIME.find(it)?.groupValues?.get(1)?.toDoubleOrNull() }?.let {
+            m.setClock(it) // moons where they were
+        }
+        for (l in lines) {
+            val g = SHIP.find(l)?.groupValues ?: continue
+            val s = if (g[1] == "human") m.human else m.alien
+            s.x = g[3].toDouble(); s.y = g[4].toDouble(); s.vx = g[5].toDouble(); s.vy = g[6].toDouble()
+            s.heading = g[7].toDouble(); s.hull = g[8].toInt(); s.alive = g[9].toBoolean()
+            s.shield = g[10].toDouble(); s.energy = g[11].toDouble(); s.ammoUsed = g[12].toInt()
+            m.physics.prime(s)
+        }
+        return m
+    }
+}

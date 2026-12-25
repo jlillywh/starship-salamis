@@ -222,6 +222,9 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         return true
     }
 
+    /** Sets the round's clock to [t] seconds, moons included (replaying a crash report's moment). */
+    fun setClock(t: Double) { time = t; physics.setTime(t) }
+
     fun ship(side: Side) = if (side == Side.HUMAN) human else alien
     fun foeOf(s: Ship) = if (s.side == Side.HUMAN) alien else human
 

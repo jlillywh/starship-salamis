@@ -76,6 +76,10 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
   the F1 dialog (0%): its rebind step moved into a headless-testable KeyCapture (KeyCaptureTest).
 - **PC crash report snapshot**: the PC crash file carries the same game snapshot as the phone (CrashLogTest).
 - **Minimap on portrait phones**: already covered (ScreenSizesLayoutTest checks its place on every size).
+- **Crash replay** (CrashSnapshot): a report's game snapshot restores the Match (arena, clock and moons, both
+  ships) headless; CrashSnapshotTest checks the round trip and that the replay coasts like the original.
+- **Android crash screen** (ee30da2): CrashScreenTest drives MainActivity: report offered on start, Send shares
+  it and clears it, Close clears it, no report no dialog.
 - **Windows smoke under Wine: blocked.** Wine is not installed and installing it needs root; moved to device items.
 
 ## Next
@@ -83,14 +87,15 @@ Ready now (no device needed):
 1. Accessibility: a HUD text-size setting (phone pause panel and PC F1 dialog), checked by the text-fit test.
 2. Windows zip size (47 MB, full Temurin JRE): cross-link a trimmed runtime with jlink from the Windows JDK's
    jmods at the local JDK's exact version (one ~190 MB download), as the Linux image already does (31 MB).
-3. A headless replay tool: set a Match up from a crash report's game snapshot and step it.
-4. Split CpuPilot's shot search into `ShotSearch.kt` (bit-identical balance output) when it next grows.
-5. ROADMAP archive: move the 2026-12-24 Done sections to `docs/ROADMAP_ARCHIVE.md` after v0.11.4 is published.
-6. Sound check: a test that every Sfx stays under a loudness ceiling relative to the blaster (mix balance).
-7. GAME_DESIGN.md: record the carried-start gap decision and the arena-spawn rule once Jason answers.
-8. Desktop: raise Main.kt coverage (24%): move the menu/key routing out of the window class so it tests headless.
-9. Gamepad reader (69%): Windows XInput path behind an interface so a fake pad drives it in tests.
-10. Android crash screen: a Robolectric test that MainActivity shows the report and its Send button on start-up.
+3. Split CpuPilot's shot search into `ShotSearch.kt` (bit-identical balance output) when it next grows.
+4. ROADMAP archive: move the 2026-12-24 Done sections to `docs/ROADMAP_ARCHIVE.md` after v0.11.4 is published.
+5. Sound check: a test that every Sfx stays under a loudness ceiling relative to the blaster (mix balance).
+6. GAME_DESIGN.md: record the carried-start gap decision and the arena-spawn rule once Jason answers.
+7. Desktop: raise Main.kt coverage (24%): move the menu/key routing out of the window class so it tests headless.
+8. Gamepad reader (69%): Windows XInput path behind an interface so a fake pad drives it in tests.
+9. Android crash screen: a Robolectric test that MainActivity shows the report and its Send button on start-up.
+10. PC: a `--replay <crash file>` flag that opens the game paused at the report's moment (CrashSnapshot).
+11. Crash snapshot: add the shots in flight, so a replay starts with the same sky.
 
 Needs a device or the CEO:
 11. On a phone: ship size and speed-zoom feel, camera lead/lag, hint plates under thumbs, minimap over
