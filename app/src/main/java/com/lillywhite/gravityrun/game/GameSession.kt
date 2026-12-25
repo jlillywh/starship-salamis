@@ -98,7 +98,7 @@ class GameSession(
     val humanPick: WeaponKind get() = humanChoice.type.special
     private val pickRng = java.util.Random(seed xor 0x77)
     private val attractRng = java.util.Random(seed xor 0x3c)
-    init { attractWeapons(); match.reset(); camera.snap(match.human) }
+    init { attractWeapons(); match.reset(); snapTitle() }
 
     /** Seconds left showing FLY! pressed before the round starts (0 = not pressed). */
     var flyPress = 0.0
@@ -180,7 +180,7 @@ class GameSession(
                 if (match.outcome != Outcome.PLAYING && match.overTime > 2.5) {
                     attractWeapons()
                     match.reset(); attractHuman.reset(); attractAlien.reset(); particles.clear()
-                    camera.snap(match.human)
+                    snapTitle()
                 }
             }
             Screen.PICK -> {
@@ -238,7 +238,7 @@ class GameSession(
         attractWeapons()
         match.reset()
         attractHuman.reset(); attractAlien.reset(); particles.clear(); clearShake()
-        camera.snap(match.human)
+        snapTitle()
     }
 
     /** FLY!: a new fleet battle, on to the pick screen for its first bout. */
@@ -318,8 +318,8 @@ class GameSession(
     private fun dud() { if (settings.sound) sfx.play(Sfx.DUD) }
 
     companion object {
-        /** The sun's bright disc (core plus its rim) as a multiple of its radius, for the title framing. */
-        const val SUN_DISC = 1.15
+        /** The sun's warm disc (its outer drawn layer, PlanetArt.drawSun; not the faint halo) in radii, for the title framing. */
+        const val SUN_DISC = 1.7
 
         /** How long FLY! shows pressed before launching (art bible "Screens"). */
         const val FLY_PRESS_TIME = 0.12
@@ -330,7 +330,7 @@ class GameSession(
     fun toTitle() {
         attractWeapons()
         match.reset(); attractHuman.reset(); attractAlien.reset(); particles.clear(); clearShake()
-        camera.snap(match.human)
+        snapTitle()
         sfx.thrust(false)
         screen = Screen.TITLE
     }
@@ -381,6 +381,17 @@ class GameSession(
         titleSunShift(sx, sy, r, shipX, lay.titleBand, lay.width.toFloat(), sunSide, sunShift, titleShipMargin)
         sunSide = sunShift[1].toInt()
         camBiasX = -sunShift[0] / scale // the scene slides right when the camera moves left
+    }
+
+    /** A title camera jump (new attract duel, arena change) lands already slid clear of the menu. */
+    private fun snapTitle() {
+        camera.snap(match.human)
+        sunSide = 0
+        val lay = layout ?: return
+        if (!titleFraming) return
+        frameTitle(lay)
+        camera.snap(match.human, camBiasX)
+        camBiasX = 0.0
     }
 
     /** One physics step plus its effects; sound and shake only for the player's own game. */

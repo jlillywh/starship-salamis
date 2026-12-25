@@ -85,9 +85,9 @@ class TitleFramingTest {
 
     companion object {
         /**
-         * Measured 2026-12-24 (seed 11, 60 s per arena): without the framing the sun sat behind the menu 0.475 of
-         * the time on LONE STAR and 0.263 on MOON FIELD; with it 0.116-0.140 and 0.039-0.057 on phone, tablet
-         * and portrait. What is left is the camera catching up when the ship whips round the sun.
+         * Measured 2026-12-24 (seed 11, 60 s per arena, the sun's warm disc of 1.7 radii): without the framing the
+         * sun sat behind the menu 0.497 of the time on LONE STAR and 0.271 on MOON FIELD; with it 0.076-0.134 and
+         * 0 on phone, tablet and portrait. What is left is the camera catching up when the ship whips round the sun.
          */
         const val MAX_BEHIND = 0.2
     }

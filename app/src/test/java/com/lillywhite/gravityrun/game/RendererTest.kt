@@ -428,4 +428,37 @@ class RendererTest {
             }
         }
     }
+
+    @Test
+    fun theSpawnShieldRingDrawsAndFlickersOut() {
+        // CEO 4c47a2b4: ships that start a bout close together are shielded; the ring must show (and the gallery
+        // gets a frame for the artist)
+        val g = session()
+        g.startRound()
+        val m = g.match
+        m.human.x = 1000.0; m.human.y = 2600.0; m.human.vx = 0.0; m.human.vy = 0.0; m.human.heading = 0.0
+        m.alien.x = 1450.0; m.alien.y = 2600.0; m.alien.vx = 0.0; m.alien.vy = 0.0; m.alien.heading = Math.PI
+        m.physics.prime(m.human); m.physics.prime(m.alien)
+        g.camera.snap(m.human)
+        val rr = (m.cfg.shipRadius * Renderer.SPRITE_SCALE * 1.2 * scale(g))
+        fun ringLit(bmp: Bitmap, x: Double, y: Double): Int {
+            var lit = 0
+            for (d in 0 until 36) {
+                val a = d * 10.0 * Math.PI / 180
+                val px = (sx(g, x) + Math.cos(a) * rr).toInt(); val py = (sy(g, y) + Math.sin(a) * rr).toInt()
+                if (px in 0 until w && py in 0 until h && bmp.getPixel(px, py) != spaceBg) lit++
+            }
+            return lit
+        }
+        val bare = frame(g, null)
+        val bareLit = ringLit(bare, m.human.x, m.human.y)
+        m.human.shield = m.cfg.spawnShieldSeconds; m.alien.shield = m.cfg.spawnShieldSeconds
+        val on = frame(g, File(app, "build/gallery/spawn_shield.png"))
+        assertTrue("human ring drawn (${ringLit(on, m.human.x, m.human.y)} vs $bareLit of 36)", ringLit(on, m.human.x, m.human.y) >= 30)
+        assertTrue("alien ring drawn", ringLit(on, m.alien.x, m.alien.y) >= 30)
+        // in its last half-second it flickers: an "off" beat shows no ring
+        m.human.shield = 0.49; m.alien.shield = 0.49 // (0.49 x 16 = 7, odd: off)
+        val off = frame(g, null)
+        assertTrue("off beat: no ring", ringLit(off, m.human.x, m.human.y) <= bareLit + 2)
+    }
 }
