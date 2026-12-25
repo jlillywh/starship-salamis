@@ -115,7 +115,7 @@ Needs a device or the CEO:
 12. On a tablet: the 0.11.x tablet and portrait layouts, thumb reach in portrait, HUD at arm's length.
 13. **Weapon differentiation** (CEO f3fff019; after item 12): each ship type gets its own main ammunition
     fitting its role: its own projectile look, speed, fire rate, damage and range (today every ship's FIRE is the
-    same fuse shell). The long ship (LANCER, pending the question below) keeps the press-and-hold charged missile
+    same fuse shell). The long ship (LANCER, CEO bd936afb Q5; alien counterpart BLINKER) keeps the press-and-hold charged missile
     that detonates on release (CEO 5574395a). Artist: a distinct look per ammo type within each side's theme
     (bible first, shape tells apart without colour). Done when: per-type numbers in Config.kt; tests for each
     ammo's speed, rate, damage and range; BalanceTest whole fleet battles CPU vs CPU stay 45-55% and every
@@ -127,24 +127,19 @@ Needs a device or the CEO:
 17. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call).
 
 ## Open CEO Questions
-- Publish v0.11.4 (APK, Windows zip, Linux tar.gz, jar; lint clean, Hud split, faster tests) as a GitHub
-  pre-release and push `main`? Yes is my recommendation. Details: built and leak-scanned tonight; the night
-  rules forbid pushing. The packages get rebuilt from the current `master` (crash snapshot, Hud split) first.
-- Move CLOCKWORK's and TIDE RACE's starting spots so every arena's first bout starts at least 2000 u apart,
-  like carried starts? Yes is my recommendation. Details: they start 1.8k and 1.35k apart (others 2.0-2.6k),
-  out of blaster reach but on screen sooner; moving them needs a per-arena balance re-run (ArenaBalanceTest).
-- Re-lay out the phone pick cards (taller cards) so their small text meets the bible's 12 dp minimum? Yes is
-  my recommendation. Details: on a 2400x1080 phone the role, special and STRONG/WEAK lines are ~8.6 dp (artist
-  re-check 2026-12-25); a plain 12 dp floor makes the role lines run into the special line on all four cards
-  (tried and reverted), so the cards need more height.
-- Show the Large text toggle on the title screen too (top left), and turn it on at first start when Android's
-  font size is 1.3 or more? Yes is my recommendation (artist; the game draws its own text, so it ignores that
-  setting today).
-- For weapon differentiation (CEO f3fff019), is "the long ship" that keeps the press-and-hold charged missile
-  the LANCER? Yes is my recommendation. Details: the LANCER is the longest human ship (27.8 u, cigar hull with a
-  spike past the nose); the DART is a slimmer needle but the smallest; the aliens' counterpart would be the
-  BLINKER (same role).
-- (Rule, CEO batch dc42da17: each open question is a single yes/no where Yes = the PM's recommendation.)
+- None open. (Rule, CEO batch dc42da17, kept by bd936afb: each open question is a single yes/no where Yes =
+  the PM's recommendation.)
+
+## Decisions (CEO batch bd936afb, 2026-12-25)
+- Q1 publish v0.11.4 (rebuilt from current master) and push main: YES. Done: pre-release v0.11.4 (APK, Windows
+  zip, Linux tar.gz, jar); 224 app + 38 desktop tests, lint 0, leak scan clean.
+- Q2 move CLOCKWORK's and TIDE RACE's first-bout starts to >= 2000 u apart: YES (in progress).
+- Q3 taller phone pick cards so the small text meets 12 dp on 2400x1080, no overlaps: YES (queued).
+- Q4 Large text toggle also on the title screen (top left), on at first start when Android font scale >= 1.3:
+  YES (with the Large text build).
+- Q5 weapon differentiation (f3fff019): the LANCER keeps the press-and-hold charged missile; the BLINKER is the
+  alien counterpart: YES (Next 13).
+- Q6 keep the one-yes/no rule: YES.
 
 ## Decisions (CEO batch f8f29531, 2026-12-24)
 - Q1 the artist draws a dedicated line-art layer for the Android 13+ themed icon: YES. Done in v0.11.2
@@ -164,7 +159,7 @@ Needs a device or the CEO:
 - Q4 keep the rule: one yes/no per open question, Yes = the PM's recommendation: YES (standing).
 
 ## Release
-- Public repo: https://github.com/jlillywh/starship-salamis. Latest release v0.11.3 (versionCode 23): APK, Windows
+- Public repo: https://github.com/jlillywh/starship-salamis. Latest release v0.11.4 (versionCode 24): APK, Windows
   zip, Linux tar.gz and jar. Older releases: `docs/ROADMAP_ARCHIVE.md`.
 - Each milestone: bump `versionName`/`versionCode` in `app/build.gradle.kts`, build the debug APK (and from M6 the
   PC packages: `./gradlew :desktop:fatJar :desktop:linuxImage :desktop:windowsZip`), post a GitHub pre-release
