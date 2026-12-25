@@ -148,6 +148,14 @@ its own special (no weapon pick any more). A **match** is a series of 1-v-1 **bo
    Cadet and Pilot pick at random; the Ace sends the ship whose special beats the player's known ship.
 2. The bout plays like a duel. The **winner carries over** into the next bout with the hull and special clip
    it ended with (blaster energy refills); the loser's ship is lost. Both destroyed together = both lost.
+   **Where bouts start (CEO 4c47a2b4):** the first bout uses the arena's spawns; after that the winner starts
+   where it was when the bout ended and the newcomer where its side's ship went down, each in orbit of the
+   planet pulling hardest there. Safe-spawn check: at least 90 u from every planet surface, a 2 s coast
+   must not crash (no killing gravity well), and at least 2000 u from the other ship (just off screen; the
+   CPU arrow shows it); otherwise the nearest safe spot on rings of 60 u, out to 3500 u, else the arena spawn.
+   Ships starting within 2800 u of each other get a 1.5 s spawn shield (no damage; a ring in the side's
+   flame colour that flickers as it ends). Balance (BalanceTest.carrySweep, 3 seeds x 200 battles): a 300 u
+   gap gave the nimbler humans 58% of battles; 2000 u gives 49% (fixed spawns: 48%). All numbers in Config.kt.
 3. The side that destroys the other's **whole fleet** wins the match (both fleets gone together = draw).
    A match takes 4 to 7 bouts. Tap after the match result starts a new battle.
 

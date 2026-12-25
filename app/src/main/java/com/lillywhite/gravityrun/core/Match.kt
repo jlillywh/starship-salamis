@@ -65,6 +65,8 @@ class Ship(val side: Side) : Body() {
     var sinceBurst = 99.0
     /** Seconds since the last hit taken (for the hit flash). */
     var sinceHit = 99.0
+    /** Seconds of spawn shield left (CEO 4c47a2b4): no damage while above zero. */
+    var shield = 0.0
     val controls = Controls()
 }
 
@@ -151,7 +153,73 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         s.beamShow = 0.0
         s.sinceBurst = 99.0
         s.sinceHit = 99.0
+        s.shield = 0.0
         s.controls.clear()
+    }
+
+    /**
+     * CEO 4c47a2b4: after [reset], starts the ships at carried spots instead of the arena spawns. [first] is
+     * placed first (the bout winner, where it is), then the other one, each at its spot or the nearest safe
+     * spot (see [Config.carryPositions]). Ships starting close together get a short shield. Null spots keep the
+     * arena spawn (still kept clear of the other ship).
+     */
+    fun placeCarried(first: Side, fx: Double, fy: Double, sx: Double, sy: Double) {
+        val a = ship(first); val b = foeOf(a)
+        carry(a, if (fx.isNaN()) a.x else fx, if (fy.isNaN()) a.y else fy, null)
+        carry(b, if (sx.isNaN()) b.x else sx, if (sy.isNaN()) b.y else sy, a)
+        if (shipGap(a, b) < cfg.spawnShieldRange) { a.shield = cfg.spawnShieldSeconds; b.shield = cfg.spawnShieldSeconds }
+    }
+
+    private fun shipGap(a: Body, b: Body): Double {
+        val dx = physics.wrapDx(a.x, b.x); val dy = physics.wrapDy(a.y, b.y)
+        return kotlin.math.sqrt(dx * dx + dy * dy)
+    }
+
+    private val probe = Body()
+
+    /** Moves [s] to the nearest safe spot to (x, y), in orbit of the planet pulling hardest there. */
+    private fun carry(s: Ship, x: Double, y: Double, other: Ship?) {
+        val cx = wrapX(x); val cy = wrapY(y)
+        var r = 0.0
+        while (r <= cfg.spawnSearchMax) {
+            val tries = if (r == 0.0) 1 else 16
+            for (k in 0 until tries) {
+                val ang = 2 * Math.PI * k / tries
+                val tx = wrapX(cx + kotlin.math.cos(ang) * r); val ty = wrapY(cy + kotlin.math.sin(ang) * r)
+                if (safeSpawn(tx, ty, other)) { orbitAt(s, tx, ty); s.heading = kotlin.math.atan2(s.vy, s.vx); return }
+            }
+            r += cfg.spawnSearchStep
+        }
+        // nothing safe nearby: the arena spawn from reset() stays
+    }
+
+    private fun wrapX(v: Double) = v - cfg.width * kotlin.math.floor(v / cfg.width)
+    private fun wrapY(v: Double) = v - cfg.height * kotlin.math.floor(v / cfg.height)
+
+    /** Writes position (x, y) and a circular-orbit velocity about the dominant planet there into [b]. */
+    private fun orbitAt(b: Body, x: Double, y: Double) {
+        val i = physics.dominantPlanet(x, y)
+        val a = kotlin.math.atan2(physics.wrapDy(physics.planetY(i), y), physics.wrapDx(physics.planetX(i), x))
+        val v = physics.circularSpeed(physics.distTo(i, x, y), i)
+        b.x = x; b.y = y
+        b.vx = v * kotlin.math.sin(a); b.vy = -v * kotlin.math.cos(a) // same orbital sense as the arena spawns
+        physics.prime(b)
+    }
+
+    /** A spawn at (x, y) is clear of every planet, apart from [other], and its first seconds of coasting don't crash. */
+    internal fun safeSpawn(x: Double, y: Double, other: Ship?): Boolean {
+        if (physics.clearance(x, y) < cfg.spawnClearance) return false
+        if (other != null) {
+            probe.x = x; probe.y = y
+            if (shipGap(probe, other) < cfg.spawnMinSeparation) return false
+        }
+        orbitAt(probe, x, y)
+        val steps = (cfg.spawnSafeSeconds / cfg.dt).toInt()
+        for (k in 0 until steps) {
+            physics.step(probe, cfg.dt)
+            if (physics.planetAt(probe.x, probe.y, cfg.shipRadius) >= 0) return false
+        }
+        return true
     }
 
     fun ship(side: Side) = if (side == Side.HUMAN) human else alien
@@ -201,6 +269,7 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         }
         s.ramTimer = (s.ramTimer - dt).coerceAtLeast(0.0)
         s.sinceHit += dt
+        s.shield = (s.shield - dt).coerceAtLeast(0.0)
         s.gummed = (s.gummed - dt).coerceAtLeast(0.0)
         s.beamShow = (s.beamShow - dt).coerceAtLeast(0.0)
         s.sinceBurst += dt
@@ -542,7 +611,7 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
     }
 
     private fun damage(s: Ship, amount: Int) {
-        if (outcome != Outcome.PLAYING) return
+        if (outcome != Outcome.PLAYING || s.shield > 0.0) return
         s.hull = (s.hull - amount).coerceAtLeast(0)
         s.sinceHit = 0.0
         events.add(EventType.HIT, s.side, s.x, s.y)

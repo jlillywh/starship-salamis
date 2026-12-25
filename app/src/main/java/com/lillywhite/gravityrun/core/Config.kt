@@ -72,6 +72,25 @@ data class Config(
     val ramCooldown: Double = 0.6,
 
     val spawnRadius: Double = 300.0,
+    /**
+     * CEO 4c47a2b4: bouts after the first start each ship where its side's ship was when the last bout ended
+     * (the winner where it is, the newcomer where its side's ship went down), not at the arena's spawn points.
+     * Each carried spot must be safe: at least [spawnClearance] from every planet surface, at least
+     * [spawnMinSeparation] from the other ship, and a [spawnSafeSeconds] coast in orbit from it must not crash; if
+     * not, the nearest safe spot (rings of [spawnSearchStep] out to [spawnSearchMax]) is used, else the arena spawn.
+     * Ships starting within [spawnShieldRange] of each other are shielded (no damage) for [spawnShieldSeconds].
+     * Balance (BalanceTest.carrySweep, 3 seeds x 200 CPU fleet battles): carrying spots with a 300 u gap gave the
+     * nimbler human fleet 58% of battles (48% with fixed spawns); a 2000 u gap (just off screen, the CPU arrow
+     * shows it) brings it back to 49%.
+     */
+    val carryPositions: Boolean = true,
+    val spawnClearance: Double = 90.0,
+    val spawnMinSeparation: Double = 2000.0,
+    val spawnSafeSeconds: Double = 2.0,
+    val spawnSearchStep: Double = 60.0,
+    val spawnSearchMax: Double = 3500.0,
+    val spawnShieldRange: Double = 2800.0,
+    val spawnShieldSeconds: Double = 1.5,
 
     /** M3 weapons: every weapon number (see [WeaponStats]). */
     val weapons: WeaponStats = WeaponStats(),

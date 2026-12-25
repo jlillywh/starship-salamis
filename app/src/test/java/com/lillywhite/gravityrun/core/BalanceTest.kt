@@ -175,6 +175,26 @@ class BalanceTest {
         assertTrue("fleet battles balanced: human match win rate $rate within 45-55%", rate in 0.45..0.55)
     }
 
+    /** Tuning aid (GR_CARRY_SWEEP=1): whole-battle rate with carried bout starts on and off, over several seeds. */
+    @Test
+    fun carrySweep() {
+        if (System.getenv("GR_CARRY_SWEEP") == null) return
+        val base = reference()
+        val variants = (System.getenv("GR_CARRY_VARIANTS") ?: "off,on").split(',')
+        for (v in variants) {
+            val cfg = when (v) {
+                "off" -> base.copy(carryPositions = false)
+                "noshield" -> base.copy(spawnShieldSeconds = 0.0)
+                "shield3" -> base.copy(spawnShieldSeconds = 3.0)
+                "sep300" -> base.copy(spawnMinSeparation = 300.0, spawnShieldRange = 900.0, spawnSearchMax = 1500.0)
+                "sep1500" -> base.copy(spawnMinSeparation = 1500.0, spawnShieldRange = 2200.0, spawnSearchMax = 3000.0)
+                else -> base
+            }
+            val rates = longArrayOf(2026, 2027, 2028).map { fleetBattles(cfg, BATTLES, it, AiLevel.PILOT, HashMap(), HashMap()) }
+            println("carry $v -> battles " + rates.joinToString { "%.3f".format(it) } + " mean %.3f".format(rates.average()))
+        }
+    }
+
     /** Tuning aid (GR_FLEET_SWEEP=1): one ship type's candidate profiles against both fleet measures. */
     @Test
     fun fleetSweep() {

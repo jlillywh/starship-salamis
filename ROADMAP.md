@@ -18,7 +18,14 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
 5. **M9 Release prep** (CEO-gated): store name, icon, store listing, signing, performance pass.
 
 ## Active
-- Night shift 2026-12-23: fallback pool (tests, docs) until 06:30; morning report.
+- None; v0.11.3 shipped (carried bout starts). Next items below.
+
+## Done 2026-12-24
+- **Carried bout starts** (CEO 4c47a2b4), v0.11.3: bouts after the first start where the ships were, with the
+  safe-spawn check (planet clearance, 2 s no-crash coast, 2000 u from the other ship) and a 1.5 s shield when
+  they start within 2800 u. CarrySpawnTest (4 tests, safety check mutation-tested); balance kept: fleet battles
+  0.503, types 0.41-0.57 (the first try with a 300 u gap gave the humans 0.565, so the gap was widened).
+- **App icon** v0.11.1 and **themed icon** v0.11.2 (CEO dc42da17 Q2, f8f29531).
 
 ## Done tonight (2026-12-23, local commits, not pushed)
 - **PC build** (db2e79f): `:desktop` module compiles the game code and renderer unchanged against a Java2D
@@ -80,6 +87,7 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
     gallery renders (FLY! pressed, sound off, human pop, defeat).
 11. Desktop window and taskbar icon from `art/store/icon_512.png` (PC build still uses the Java default).
 12. On a phone: check the launcher icon at real size and in Android 13+ themed-icon mode (thinnest detail: the nose-cone cut).
+13. On a phone: feel of carried bout starts (2000 u start gap, 1.5 s shield ring); retune with Jason.
 
 ## Open CEO Questions
 - None open. (Rule, CEO batch dc42da17: each open question is a single yes/no where Yes = the PM's recommendation.)
@@ -102,7 +110,7 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
 - Q4 keep the rule: one yes/no per open question, Yes = the PM's recommendation: YES (standing).
 
 ## Release
-- Public repo: https://github.com/jlillywh/starship-salamis. Latest release v0.11.2 (versionCode 22): APK, Windows
+- Public repo: https://github.com/jlillywh/starship-salamis. Latest release v0.11.3 (versionCode 23): APK, Windows
   zip, Linux tar.gz and jar. Older releases: `docs/ROADMAP_ARCHIVE.md`.
 - Each milestone: bump `versionName`/`versionCode` in `app/build.gradle.kts`, build the debug APK (and from M6 the
   PC packages: `./gradlew :desktop:fatJar :desktop:linuxImage :desktop:windowsZip`), post a GitHub pre-release

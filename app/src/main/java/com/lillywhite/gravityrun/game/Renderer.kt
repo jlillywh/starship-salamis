@@ -910,6 +910,15 @@ class Renderer(internal val context: Context) {
                 fill.color = dot; c.drawCircle(bx + br * 0.3f, by - br * 0.3f, 1.5f, fill)
             }
         }
+        if (s.shield > 0) {
+            // Spawn shield (CEO 4c47a2b4): an ink-backed ring in the side's flame colour, flickering in its last half-second
+            val on = s.shield > 0.5 || (s.shield * 16).toInt() % 2 == 0
+            if (on) {
+                val sr = (rad * SPRITE_SCALE * 1.2).toFloat()
+                stroke.color = ink; stroke.strokeWidth = 5f; c.drawCircle(0f, 0f, sr, stroke)
+                stroke.color = colFlameCore[s.side.ordinal]; stroke.strokeWidth = 2.5f; c.drawCircle(0f, 0f, sr, stroke)
+            }
+        }
         c.restore()
     }
 

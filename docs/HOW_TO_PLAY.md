@@ -10,7 +10,9 @@ Touching any world's surface destroys your ship.
    ship whose special beats the alien's.
 3. **Bout:** one ship against one. Destroy the enemy ship to win the bout.
 4. The winner **carries over** to the next bout with the hull and special shots it has left. The loser's ship
-   is gone for the rest of the battle.
+   is gone for the rest of the battle. The next bout starts from where the last one ended: the winner stays
+   where it is, and the new enemy ship arrives near where the old one went down, safely away from planets and
+   just off screen (follow the arrow). Ships that start fairly close get a short shield ring.
 5. The side that destroys the other side's whole fleet wins.
 
 ## Weapons

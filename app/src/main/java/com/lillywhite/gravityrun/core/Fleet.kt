@@ -48,6 +48,12 @@ class FleetBattle(val cfg: Config = Config()) {
     var lastBout = Outcome.PLAYING
         private set
 
+    /** Where each side's ship was when the last bout ended (NaN before the first ends), CEO 4c47a2b4. */
+    var humanEndX = Double.NaN; private set
+    var humanEndY = Double.NaN; private set
+    var alienEndX = Double.NaN; private set
+    var alienEndY = Double.NaN; private set
+
     fun fleet(side: Side) = if (side == Side.HUMAN) human else alien
     fun current(side: Side) = if (side == Side.HUMAN) humanShip else alienShip
 
@@ -80,6 +86,11 @@ class FleetBattle(val cfg: Config = Config()) {
         load(match.human, humanShip!!)
         load(match.alien, alienShip!!)
         match.reset()
+        if (cfg.carryPositions && !humanEndX.isNaN()) {
+            // the last bout's winner goes first, where it is; on a draw the player's side does
+            if (lastBout == Outcome.ALIEN_WINS) match.placeCarried(Side.ALIEN, alienEndX, alienEndY, humanEndX, humanEndY)
+            else match.placeCarried(Side.HUMAN, humanEndX, humanEndY, alienEndX, alienEndY)
+        }
         match.human.hull = humanShip!!.hull; match.human.ammoUsed = humanShip!!.ammoUsed
         match.alien.hull = alienShip!!.hull; match.alien.ammoUsed = alienShip!!.ammoUsed
         bout++
@@ -99,6 +110,8 @@ class FleetBattle(val cfg: Config = Config()) {
      */
     fun endBout(match: Match): Boolean {
         if (!inBout || match.outcome == Outcome.PLAYING) return false
+        humanEndX = match.human.x; humanEndY = match.human.y
+        alienEndX = match.alien.x; alienEndY = match.alien.y
         settle(match.human, humanShip!!, match.outcome != Outcome.HUMAN_WINS)
         settle(match.alien, alienShip!!, match.outcome != Outcome.ALIEN_WINS)
         if (!humanShip!!.alive) humanShip = null
