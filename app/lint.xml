@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- Target API 36 meets the store's requirement (35; CEO dc42da17 Q3). API 37 changes app behaviour that
+         nobody has checked on a device yet; raise it after an on-device test pass, not on a lint hint. -->
+    <issue id="OldTargetApi" severity="ignore" />
+</lint>

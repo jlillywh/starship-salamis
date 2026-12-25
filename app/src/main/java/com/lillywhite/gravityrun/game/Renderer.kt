@@ -50,14 +50,17 @@ class Renderer(internal val context: Context) {
     internal val spaceBg = col(R.color.space_bg)
     internal val shipHuman: Drawable = context.getDrawable(R.drawable.ship_human)!!.mutate()
     internal val shipAlien: Drawable = context.getDrawable(R.drawable.ship_alien)!!.mutate()
-    /** Fleet ship types: art `ship_<side>_<id>`, name `ship_<id>`, role `role_<id>` (falls back to the side's ship). */
+    /**
+     * Fleet ship types: art, name and role per type id (explicit resource ids, so the build can check and shrink
+     * them; lint DiscouragedApi). A type without an entry falls back to its side's ship and its id in capitals.
+     */
     internal val cfg0 = Config()
-    internal fun res(type: String, name: String) = context.resources.getIdentifier(name, type, context.packageName)
     internal fun typeArt(t: ShipType): Drawable {
-        val id = res("drawable", "ship_" + t.side.name.lowercase() + "_" + t.id)
-        return if (id != 0) context.getDrawable(id)!!.mutate() else (if (t.side == Side.HUMAN) context.getDrawable(R.drawable.ship_human) else context.getDrawable(R.drawable.ship_alien))!!.mutate()
+        val id = SHIP_ART[t.side.name.lowercase() + "_" + t.id]
+        return context.getDrawable(id ?: if (t.side == Side.HUMAN) R.drawable.ship_human else R.drawable.ship_alien)!!.mutate()
     }
-    internal fun typeStr(prefix: String, t: ShipType): String = res("string", prefix + t.id).let { if (it != 0) str(it) else t.id.uppercase() }
+    internal fun typeStr(prefix: String, t: ShipType): String =
+        (if (prefix == "ship_") SHIP_NAME[t.id] else SHIP_ROLE[t.id])?.let { str(it) } ?: t.id.uppercase()
     internal val allTypes = cfg0.humanFleet + cfg0.alienFleet
     internal val artOf = HashMap<String, Drawable>().apply { for (t in allTypes) put(t.side.name + t.id, typeArt(t)) }
     /** A second copy of each ship's art for the menus (the world copy's alpha blinks on hits). */
@@ -1348,6 +1351,22 @@ class Renderer(internal val context: Context) {
 
         /** Ships are drawn this much larger than their hit circle (a forgiving hitbox, and readable on a phone). */
         const val SPRITE_SCALE = 1.8
+        val SHIP_ART = mapOf(
+            "human_dart" to R.drawable.ship_human_dart, "human_courser" to R.drawable.ship_human_courser,
+            "human_lancer" to R.drawable.ship_human_lancer, "human_bulwark" to R.drawable.ship_human_bulwark,
+            "alien_sporeling" to R.drawable.ship_alien_sporeling, "alien_leechmaw" to R.drawable.ship_alien_leechmaw,
+            "alien_blinker" to R.drawable.ship_alien_blinker, "alien_wailbell" to R.drawable.ship_alien_wailbell,
+        )
+        val SHIP_NAME = mapOf(
+            "dart" to R.string.ship_dart, "courser" to R.string.ship_courser, "lancer" to R.string.ship_lancer,
+            "bulwark" to R.string.ship_bulwark, "sporeling" to R.string.ship_sporeling, "leechmaw" to R.string.ship_leechmaw,
+            "blinker" to R.string.ship_blinker, "wailbell" to R.string.ship_wailbell,
+        )
+        val SHIP_ROLE = mapOf(
+            "dart" to R.string.role_dart, "courser" to R.string.role_courser, "lancer" to R.string.role_lancer,
+            "bulwark" to R.string.role_bulwark, "sporeling" to R.string.role_sporeling, "leechmaw" to R.string.role_leechmaw,
+            "blinker" to R.string.role_blinker, "wailbell" to R.string.role_wailbell,
+        )
         /** Spawn-shield strokes in world units (9 px and 5 px at 1.2 px per unit). */
         const val SHIELD_INK = 7.5f
         const val SHIELD_LINE = 4.2f

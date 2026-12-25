@@ -16,8 +16,8 @@ android {
         applicationId = starshipSalamisAppId
         minSdk = 24
         targetSdk = 36
-        versionCode = 23
-        versionName = "0.11.3"
+        versionCode = 24
+        versionName = "0.11.4"
     }
 
     testOptions {

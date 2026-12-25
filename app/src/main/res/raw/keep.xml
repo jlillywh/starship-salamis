@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ship art and texts are looked up by name (Renderer.typeArt / typeStr); the extra colours are the art
-     bible's palette reference. Lint can't see either use. -->
+<!-- The extra colours are the art bible's palette reference (not used in code). Lint can't see that use. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/ship_*,@string/ship_*,@string/role_*,@color/human_window,@color/human_dark,@color/alien_hull,@color/alien_dark,@color/alien_accent,@color/alien_eye,@color/space_nebula" />
+    tools:keep="@color/human_window,@color/human_dark,@color/alien_hull,@color/alien_dark,@color/alien_accent,@color/alien_eye,@color/space_nebula" />
