@@ -107,6 +107,11 @@ class DesktopRenderTest {
         assertTrue(h.lines(s, ds, false).joinToString().contains("ENTER: FLY"))
         assertTrue(h.lines(s, ds, true).joinToString().contains("A: FLY"))
         s.openPick(); s.lockIn(); s.tick(TouchControls())
+        // FIRE's hint follows the ship's own ammo (CEO f3fff019): a bolt ship holds to fire, a gunship lets go to blow
+        s.match.human.fly(s.match.cfg.humanFleet.first { it.ammo.kind == com.lillywhite.gravityrun.core.WeaponKind.BOLT })
+        val bolt = h.lines(s, ds, false).joinToString()
+        assertTrue(bolt, bolt.contains("HOLD SPACE: FIRE") && !bolt.contains("FUSE") && bolt.contains("W: THRUST"))
+        s.match.human.fly(s.match.cfg.humanFleet.first { it.ammo.kind == com.lillywhite.gravityrun.core.WeaponKind.FUSE })
         val keys = h.lines(s, ds, false).joinToString()
         assertTrue(keys, keys.contains("HOLD SPACE: FUSE SHELL") && keys.contains("W: THRUST"))
         ds.bind(Action.FIRE, 0, java.awt.event.KeyEvent.VK_L)

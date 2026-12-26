@@ -26,7 +26,7 @@ object CrashSnapshot {
             val g = SHIP.find(l)?.groupValues ?: continue
             val s = if (g[1] == "human") m.human else m.alien
             val fleet = if (g[1] == "human") cfg.humanFleet else cfg.alienFleet
-            fleet.firstOrNull { it.id == g[2] }?.let { s.type = it; s.profile = it.profile; s.weapon = it.special }
+            fleet.firstOrNull { it.id == g[2] }?.let { s.fly(it) }
             ships++
         }
         if (ships < 2) return null
@@ -58,6 +58,10 @@ object CrashSnapshot {
             sh.active = true; sh.kind = kind; sh.owner = owner
             sh.x = g[3].toDouble(); sh.y = g[4].toDouble(); sh.vx = g[5].toDouble(); sh.vy = g[6].toDouble()
             sh.life = g[7].toDouble(); sh.heading = g[8].toDouble()
+            // its weapon's numbers: the owner's main ammo, or the special's
+            val a = (if (owner == Side.HUMAN) m.human else m.alien).ammo
+            if (kind == a.kind) { sh.radius = a.radius; sh.damage = a.damage; sh.maxLife = a.life; sh.ammoId = a.id }
+            else { sh.radius = cfg.projectileRadius(kind); sh.damage = cfg.damageOf(kind); sh.maxLife = cfg.projectileLife(kind); sh.ammoId = "" }
             m.physics.prime(sh)
         }
         return m

@@ -109,6 +109,21 @@ data class WeaponStats(
     val fuseShow: Double = 0.35,
 )
 
+/**
+ * A ship type's main ammunition on FIRE (CEO f3fff019 / bd936afb Q5: "each ship type gets its own main
+ * ammunition"): a gravity-bent [WeaponKind.BOLT] with its own [speed] (u/s, added to the ship's), [life] (s; range
+ * = speed x life), [radius], [damage], [energy] per shot, live cap [maxLive] and rate ([pauseScale] x the ship's
+ * blaster pause), or the press-and-hold [WeaponKind.FUSE] missile. [id] picks the look (per side, art bible 1.16).
+ */
+data class Ammo(val id: String, val kind: WeaponKind, val speed: Double, val life: Double, val radius: Double,
+                val damage: Int, val energy: Double, val maxLive: Int, val pauseScale: Double = 1.0) {
+    val range get() = speed * life
+}
+
+/** The press-and-hold fuse missile as an [Ammo] (its numbers live in [WeaponStats]). */
+fun fuseAmmoOf(w: WeaponStats) = Ammo("fuse", WeaponKind.FUSE, speed = w.fuseSpeed, life = w.fuseLife, radius = w.fuseRadius,
+    damage = w.fuseDamage, energy = w.fuseEnergy, maxLive = 1, pauseScale = 1.7)
+
 /** Energy one use of [k] costs. */
 fun Config.energyCost(k: WeaponKind) = when (k) {
     WeaponKind.BOLT -> shotEnergy

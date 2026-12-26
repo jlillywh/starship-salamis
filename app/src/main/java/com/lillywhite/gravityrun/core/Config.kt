@@ -111,6 +111,14 @@ data class Config(
      * profile's [ShipProfile.blasterPause] times this (1.75: e.g. COURSER 0.40 -> 0.70 s between shots).
      */
     val blasterPauseScale: Double = 1.75,
+    /**
+     * Main ammunition per role (CEO f3fff019): scouts fire fast short-range needles, all-rounders the standard
+     * bolt, gunships keep the press-and-hold fuse missile (CEO 5574395a), heavies a slow 2-damage slug. Each
+     * human/alien role pair shares its numbers and differs in look. Balance: BalanceTest (45-55%, types 35-65%).
+     */
+    val needleAmmo: Ammo = Ammo("needle", WeaponKind.BOLT, speed = 640.0, life = 1.0, radius = 4.0, damage = 1, energy = 0.12, maxLive = 6, pauseScale = 0.6),
+    val boltAmmo: Ammo = Ammo("bolt", WeaponKind.BOLT, speed = 480.0, life = 1.5, radius = 5.0, damage = 1, energy = 0.22, maxLive = 4, pauseScale = 0.85),
+    val slugAmmo: Ammo = Ammo("slug", WeaponKind.BOLT, speed = 360.0, life = 1.7, radius = 9.0, damage = 2, energy = 0.40, maxLive = 2, pauseScale = 1.4),
     val glueAmmo: Int = 3,
     val seekerAmmo: Int = 4,
     val beamAmmo: Int = 5,
@@ -123,16 +131,16 @@ data class Config(
      * beam, BULWARK/WAILBELL burst), each pair keeps the standard human-vs-alien trade, checked by BalanceTest.
      */
     val humanFleet: List<ShipType> = listOf(
-        ShipType("dart", Side.HUMAN, WeaponKind.GLUE, ShipProfile(thrust = 265.0, turnRate = 4.5, hull = 5, recharge = 0.30, blasterPause = 0.36)),
-        ShipType("courser", Side.HUMAN, WeaponKind.SEEKER, humanShip.copy(hull = 6, blasterPause = 0.42)),
-        ShipType("lancer", Side.HUMAN, WeaponKind.BEAM, ShipProfile(thrust = 230.0, turnRate = 3.9, hull = 6, recharge = 0.28, blasterPause = 0.395)),
-        ShipType("bulwark", Side.HUMAN, WeaponKind.BURST, ShipProfile(thrust = 212.0, turnRate = 3.5, hull = 6, recharge = 0.26, blasterPause = 0.485)),
+        ShipType("dart", Side.HUMAN, WeaponKind.GLUE, ShipProfile(thrust = 265.0, turnRate = 4.5, hull = 5, recharge = 0.30, blasterPause = 0.36), needleAmmo),
+        ShipType("courser", Side.HUMAN, WeaponKind.SEEKER, humanShip.copy(hull = 6, blasterPause = 0.42), boltAmmo),
+        ShipType("lancer", Side.HUMAN, WeaponKind.BEAM, ShipProfile(thrust = 230.0, turnRate = 3.9, hull = 6, recharge = 0.28, blasterPause = 0.395), fuseAmmoOf(weapons)),
+        ShipType("bulwark", Side.HUMAN, WeaponKind.BURST, ShipProfile(thrust = 212.0, turnRate = 3.5, hull = 6, recharge = 0.26, blasterPause = 0.485), slugAmmo),
     ),
     val alienFleet: List<ShipType> = listOf(
-        ShipType("sporeling", Side.ALIEN, WeaponKind.GLUE, ShipProfile(thrust = 225.0, turnRate = 3.1, hull = 6, recharge = 0.30, blasterPause = 0.46)),
-        ShipType("leechmaw", Side.ALIEN, WeaponKind.SEEKER, alienShip.copy(blasterPause = 0.66)),
-        ShipType("blinker", Side.ALIEN, WeaponKind.BEAM, ShipProfile(thrust = 195.0, turnRate = 2.8, hull = 7, recharge = 0.28, blasterPause = 0.48)),
-        ShipType("wailbell", Side.ALIEN, WeaponKind.BURST, ShipProfile(thrust = 195.0, turnRate = 2.8, hull = 6, recharge = 0.30, blasterPause = 0.44)),
+        ShipType("sporeling", Side.ALIEN, WeaponKind.GLUE, ShipProfile(thrust = 225.0, turnRate = 3.1, hull = 6, recharge = 0.30, blasterPause = 0.52), needleAmmo),
+        ShipType("leechmaw", Side.ALIEN, WeaponKind.SEEKER, alienShip.copy(blasterPause = 0.66), boltAmmo),
+        ShipType("blinker", Side.ALIEN, WeaponKind.BEAM, ShipProfile(thrust = 195.0, turnRate = 2.8, hull = 7, recharge = 0.28, blasterPause = 0.52), fuseAmmoOf(weapons)),
+        ShipType("wailbell", Side.ALIEN, WeaponKind.BURST, ShipProfile(thrust = 195.0, turnRate = 2.8, hull = 6, recharge = 0.30, blasterPause = 0.44), slugAmmo),
     ),
 
     /** CPU skill tuning per level (see [AiSkill]); Cadet = Easy, Pilot = Normal, Ace = Hard. */
@@ -160,6 +168,13 @@ data class Config(
         WeaponKind.BURST -> burstAmmo
         WeaponKind.BOLT, WeaponKind.FUSE -> 0
     }
+
+    /** The press-and-hold fuse missile as an [Ammo] (its numbers live in [WeaponStats]). */
+    fun fuseAmmo() = fuseAmmoOf(weapons)
+
+    /** A bare duel's FIRE ammo (no ship type): [primary]'s, from the classic numbers. */
+    fun defaultAmmo(): Ammo = if (primary == WeaponKind.FUSE) fuseAmmo()
+        else Ammo("bolt", WeaponKind.BOLT, muzzleSpeed, shotLife, shotRadius, shotDamage, shotEnergy, maxShotsPerShip)
 
     fun ship(side: Side): ShipProfile = if (side == Side.HUMAN) humanShip else alienShip
 

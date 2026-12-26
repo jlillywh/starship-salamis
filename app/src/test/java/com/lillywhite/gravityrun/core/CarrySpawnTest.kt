@@ -161,7 +161,7 @@ class CarrySpawnTest {
         for (arena in Arenas.all()) for (t in 0 until 2) {
             val m = Match(cfg, arena)
             for ((s, f) in listOf(m.human to cfg.humanFleet, m.alien to cfg.alienFleet)) {
-                val type = f[t * (f.size - 1)]; s.type = type; s.profile = type.profile; s.weapon = type.special
+                val type = f[t * (f.size - 1)]; s.fly(type)
             }
             m.reset()
             val h = m.human; val a = m.alien

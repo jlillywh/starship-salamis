@@ -17,29 +17,32 @@ Touching any world's surface destroys your ship.
 5. The side that destroys the other side's whole fleet wins.
 
 ## Weapons
-- **Fuse shell (FIRE):** hold to launch a shell and let go to blow it up. The longer you hold, the further it
-  flies. The blast hits harder near its middle, never hurts your own ship, and pops enemy shots inside it (homing missiles excepted).
+- **FIRE:** every ship type has its own main ammunition (the FIRE column below). Scouts fire fast needles that
+  don't reach far, all-rounders a standard bolt, heavies a slow slug that hits twice as hard. Hold FIRE to keep
+  shooting. The gunships (LANCER, BLINKER) fire the **fuse shell** instead: hold to launch a shell and let go to
+  blow it up. The longer you hold, the further it flies. The blast hits harder near its middle, never hurts your
+  own ship, and pops enemy shots inside it (homing missiles excepted). Every shot bends round planets.
   FIRE uses the energy bar under your hull squares. If it runs dry, the blaster locks until the bar is full
   again (RECHARGING), so pace your shots.
 - **Special (the smaller button above FIRE):** one shot per tap, from a fixed clip that never reloads. A ship
   that carries over keeps the shots it has left. The button shows the shots left, and EMPTY when the clip is gone.
 
-| Your ship | Hull | Special | Shots | Strong vs | Weak vs |
-|---|---|---|---|---|---|
-| DART: the fastest and nimblest | 5 | GUM MORTAR: sticky blobs that slow the target's thrust | 3 | BLINKER | WAILBELL |
-| COURSER: quick, steady hull | 6 | GRAVITY HOUND: homing missile that swings round planets | 4 | WAILBELL | BLINKER |
-| LANCER: a touch slower, hits hard | 6 | RAY LANCE: instant short beam that burns missiles out of the sky | 5 | LEECHMAW | SPORELING |
-| BULWARK: slow to turn, tough hull | 6 | JOLT RING: shock ring that shoves the foe and pops blobs | 5 | SPORELING | LEECHMAW |
+| Your ship | Hull | FIRE | Special | Shots | Strong vs | Weak vs |
+|---|---|---|---|---|---|---|
+| DART: the fastest and nimblest | 5 | SLIVER: fast needles, short reach | GUM MORTAR: sticky blobs that slow the target's thrust | 3 | BLINKER | WAILBELL |
+| COURSER: quick, steady hull | 6 | PATROL BOLT: the standard bolt | GRAVITY HOUND: homing missile that swings round planets | 4 | WAILBELL | BLINKER |
+| LANCER: a touch slower, hits hard | 6 | FUSE SHELL: hold, let go to blow | RAY LANCE: instant short beam that burns missiles out of the sky | 5 | LEECHMAW | SPORELING |
+| BULWARK: slow to turn, tough hull | 6 | RIVET: slow heavy slug, 2 damage | JOLT RING: shock ring that shoves the foe and pops blobs | 5 | SPORELING | LEECHMAW |
 
-The aliens carry their own versions of the same four specials, with the same shot counts and counters. They
+The aliens carry their own versions of the same main ammunition and the same four specials, with the same shot counts and counters. They
 are heavier and tougher than your ships, and slower to turn:
 
-| Alien ship | Hull | Special | Strong vs | Weak vs |
-|---|---|---|---|---|
-| SPORELING: the quickest bloom | 6 | SPORE GOBS (like GUM MORTAR) | LANCER | BULWARK |
-| LEECHMAW: heavy and patient | 6 | LEECH SEEKER (like GRAVITY HOUND) | BULWARK | LANCER |
-| BLINKER: one great burning eye | 7 | GLARE BEAM (like RAY LANCE) | COURSER | DART |
-| WAILBELL: a slow bell that shoves back | 6 | SHRIEK RING (like JOLT RING) | DART | COURSER |
+| Alien ship | Hull | FIRE | Special | Strong vs | Weak vs |
+|---|---|---|---|---|---|
+| SPORELING: the quickest bloom | 6 | SPITTLE (like SLIVER) | SPORE GOBS (like GUM MORTAR) | LANCER | BULWARK |
+| LEECHMAW: heavy and patient | 6 | BILE PELLET (like PATROL BOLT) | LEECH SEEKER (like GRAVITY HOUND) | BULWARK | LANCER |
+| BLINKER: one great burning eye | 7 | FUSE SHELL | GLARE BEAM (like RAY LANCE) | COURSER | DART |
+| WAILBELL: a slow bell that shoves back | 6 | BLOATSEED (like RIVET) | SHRIEK RING (like JOLT RING) | DART | COURSER |
 
 ## Controls
 

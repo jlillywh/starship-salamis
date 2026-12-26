@@ -18,9 +18,18 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
 5. **M9 Release prep** (CEO-gated): store name, icon, store listing, signing, performance pass.
 
 ## Active
-- Daytime 2026-12-25 (Chief): CEO bd936afb Q5 weapon differentiation next (artist bible first), then Next in order.
+- Daytime 2026-12-25 (Chief): weapon differentiation built; next the Large-text artist check, Windows zip trim,
+  ROADMAP archive, then ship sounds (bd14e69d).
 
 ## Done 2026-12-25 (local commits, not pushed)
+- **Weapon differentiation** (CEO f3fff019 / bd936afb Q5): every ship type fires its own main ammunition (`Ammo`
+  in Config: speed, life/reach, size, damage, energy, live cap, rate). Scouts SLIVER / SPITTLE needles,
+  all-rounders PATROL BOLT / BILE PELLET, gunships LANCER / BLINKER keep the FUSE SHELL (5574395a), heavies
+  RIVET / BLOATSEED 2-damage slugs; each role pair shares numbers, looks per art bible 1.16 (artist). CPU aims,
+  ranges and paces with its own ammo; HUD notches, fire pulse and FIRE hint (phone and PC) follow the ship.
+  Tests: AmmoTest (speed, rate, damage, range, fuse kept, pairs), RendererTest (all 8 drawn and distinct),
+  ManualTest (manual FIRE column vs the game). Balance after four tuning rounds (limits unchanged): whole
+  battles 0.455, Ace bouts 0.523, types 0.40-0.60. First numbers gave 0.388 and DART 0.05 / BLINKER 0.79.
 - **Large text** (CEO bd936afb Q4, bible 1.15): one setting, x1.25 on the HUD corner blocks, edge-marker labels,
   hint plates, pick header/banner/card text and COUNTER!, result tally and TAP prompt, CPU SKILL, PC key bar;
   buttons, minimap, title and display type unchanged. "A A" toggle top-left on the title screen and the pause
@@ -111,7 +120,10 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
 - **Windows smoke under Wine: blocked.** Wine is not installed and installing it needs root; moved to device items.
 
 ## Next
-Ready now (no device needed):
+Ready now (no device needed; Chief 2026-12-25 order: 13, then 1, 2, 4, then 10; backward compatibility is
+not needed, CEO):
+0. Artist in-game check of the 8 main-ammo looks (gallery `build/gallery/ammo_all.png`; the SLIVER at r 4 is
+   small at phone size) and whole-battle balance (0.455) only 0.005 above its floor: retune after Jason plays.
 1. Artist check of the Large text build (gallery `app/build/gallery/tablet_*_large_*.png`, GR_PREVIEW=1), and
    a choice for 360 dp-tall phones: keep 11.1 dp card text, or 12 dp with the sprite under its 44 dp floor (37 dp).
 2. Windows zip size (47 MB, full Temurin JRE): cross-link a trimmed runtime with jlink from the Windows JDK's
@@ -122,7 +134,9 @@ Ready now (no device needed):
 6. Gamepad reader (69%): Windows XInput path behind an interface so a fake pad drives it in tests.
 7. Publish v0.11.5 (Large text, TIDE RACE start, PC card fit) once the CEO approves (see Open CEO Questions).
 8. Process: run `:desktop:test` with `--continue` in every full run (an app failure hid two PC failures today).
-9. Weapon differentiation (item 13) as soon as the artist's ammo bible section exists.
+9. Weapon differentiation (item 13): in progress (Chief 2026-12-25 order: first), artist ammo section first.
+10. **Ship sounds** (CEO bd14e69d, after the accessibility, build-size and refactoring items above): each ship
+    type gets its own weapon and propulsion sounds and attacks; original sounds only (code-synthesised, as today).
 
 Needs a device or the CEO:
 11. On a phone: ship size and speed-zoom feel, camera lead/lag, hint plates under thumbs, minimap over
@@ -146,9 +160,11 @@ Needs a device or the CEO:
 ## Open CEO Questions
 (Rule, CEO batch dc42da17, kept by bd936afb: each open question is a single yes/no where Yes = the PM's
 recommendation.)
+- Should the FIRE button show a small glyph of the ship's own ammo (needle, bolt, fuse shell or slug), so the
+  player sees what FIRE shoots? Yes recommended (artist, bible 1.16). Details: a later HUD spec; no gameplay change.
 - Publish v0.11.5 (Large text with its title toggle, the TIDE RACE start fix, the PC card-fit fix) as a GitHub
   pre-release and push main, after a rebuild and the leak scan? Yes recommended.
-  Details: everything since v0.11.4 is local only (arena starts, compact phone cards, Large text).
+  Details: everything since v0.11.4 is local only (arena starts, compact phone cards, Large text, per-ship ammo).
 
 ## Decisions (CEO batch bd936afb, 2026-12-25)
 - Q1 publish v0.11.4 (rebuilt from current master) and push main: YES. Done: pre-release v0.11.4 (APK, Windows

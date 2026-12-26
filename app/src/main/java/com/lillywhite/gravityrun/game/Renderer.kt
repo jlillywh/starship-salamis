@@ -403,7 +403,12 @@ class Renderer(internal val context: Context) {
                 WeaponKind.GLUE -> drawGlue(c, s, m.cfg.weapons.glueRadius.toFloat(), slot)
                 WeaponKind.SEEKER -> drawSeeker(c, s, m)
                 WeaponKind.FUSE -> drawFuse(c, s, m)
-                else -> drawShot(c, s.x.toFloat(), s.y.toFloat(), s.vx, s.vy, s.owner, r.toFloat())
+                else -> when (s.ammoId) {
+                    // each ship type's own main ammo (art bible 1.16)
+                    "needle" -> if (s.owner == Side.HUMAN) drawSliver(c, s) else drawSpittle(c, s, slot)
+                    "slug" -> if (s.owner == Side.HUMAN) drawRivet(c, s) else drawBloatseed(c, s, slot)
+                    else -> drawShot(c, s.x.toFloat(), s.y.toFloat(), s.vx, s.vy, s.owner, (if (s.radius > 0) s.radius else r).toFloat())
+                }
             }
         }
         shotAlphaByte = 255
@@ -430,6 +435,107 @@ class Renderer(internal val context: Context) {
         }
     }
     internal val fuseDash = android.graphics.DashPathEffect(floatArrayOf(14f, 12f), 0f)
+
+    /** Unit velocity of [s] (along) as fx/fy into [dir]. */
+    private fun along(s: Shot) {
+        val v = sqrt(s.vx * s.vx + s.vy * s.vy).coerceAtLeast(1e-6)
+        dir[0] = (s.vx / v).toFloat(); dir[1] = (s.vy / v).toFloat()
+    }
+    private val dir = FloatArray(2)
+
+    /** SLIVER (DART, bible 1.16): thin pointed cyan kite, ink-edged with a hard point, and a detached dash behind. */
+    internal fun drawSliver(c: Canvas, s: Shot) {
+        along(s)
+        val r = s.radius.toFloat(); val x = s.x.toFloat(); val y = s.y.toFloat()
+        val ax = dir[0] * r; val ay = dir[1] * r; val bx = -ay; val by = ax
+        fx.reset()
+        fx.moveTo(x + ax * 2f, y + ay * 2f)
+        fx.lineTo(x - ax * 0.2f + bx * 0.45f, y - ay * 0.2f + by * 0.45f)
+        fx.lineTo(x - ax * 2.4f, y - ay * 2.4f)
+        fx.lineTo(x - ax * 0.2f - bx * 0.45f, y - ay * 0.2f - by * 0.45f)
+        fx.close()
+        fill.color = colHumanShot; fill.alpha = shotAlphaByte; c.drawPath(fx, fill); fill.alpha = 255
+        val join = stroke.strokeJoin; val cap = stroke.strokeCap
+        stroke.strokeJoin = Paint.Join.MITER
+        stroke.color = ink; stroke.alpha = shotAlphaByte; stroke.strokeWidth = 1.5f; c.drawPath(fx, stroke)
+        stroke.strokeCap = Paint.Cap.BUTT
+        stroke.color = colHumanShot; stroke.alpha = shotAlphaByte * 60 / 100; stroke.strokeWidth = r * 0.35f
+        c.drawLine(x - ax * 3f, y - ay * 3f, x - ax * 4.2f, y - ay * 4.2f, stroke)
+        stroke.alpha = 255; stroke.strokeJoin = join; stroke.strokeCap = cap
+    }
+
+    // (shot frame for drawRivet: origin and the along vector x r; across = along turned a quarter; no allocation)
+    private var frX = 0f; private var frY = 0f; private var frAx = 0f; private var frAy = 0f
+    private fun px(a: Float, b: Float) = frX + frAx * a - frAy * b
+    private fun py(a: Float, b: Float) = frY + frAy * a + frAx * b
+
+    /** RIVET (BULWARK, bible 1.16): blunt cream bullet with a cobalt band and two straight cyan speed lines. */
+    internal fun drawRivet(c: Canvas, s: Shot) {
+        along(s)
+        val r = s.radius.toFloat()
+        frX = s.x.toFloat(); frY = s.y.toFloat(); frAx = dir[0] * r; frAy = dir[1] * r
+        val cap = stroke.strokeCap; val join = stroke.strokeJoin
+        stroke.strokeCap = Paint.Cap.BUTT
+        stroke.color = colHumanShot; stroke.alpha = shotAlphaByte * 60 / 100; stroke.strokeWidth = 2f
+        for (b in floatArrayOf(-0.45f, 0.45f)) c.drawLine(px(-1.05f, b), py(-1.05f, b), px(-1.85f, b), py(-1.85f, b), stroke)
+        fx.reset()
+        fx.moveTo(px(1.25f, 0f), py(1.25f, 0f))
+        fx.lineTo(px(0.7f, 0.75f), py(0.7f, 0.75f)); fx.lineTo(px(-0.9f, 0.75f), py(-0.9f, 0.75f))
+        fx.lineTo(px(-0.9f, -0.75f), py(-0.9f, -0.75f)); fx.lineTo(px(0.7f, -0.75f), py(0.7f, -0.75f))
+        fx.close()
+        fill.color = colHumanHull; fill.alpha = shotAlphaByte; c.drawPath(fx, fill); fill.alpha = 255
+        stroke.color = colHumanAccent; stroke.alpha = shotAlphaByte; stroke.strokeWidth = r * 0.3f
+        c.drawLine(px(-0.25f, -0.75f), py(-0.25f, -0.75f), px(-0.25f, 0.75f), py(-0.25f, 0.75f), stroke)
+        stroke.strokeJoin = Paint.Join.MITER
+        stroke.color = ink; stroke.alpha = shotAlphaByte; stroke.strokeWidth = 2f; c.drawPath(fx, stroke)
+        stroke.alpha = 255; stroke.strokeCap = cap; stroke.strokeJoin = join
+    }
+
+    /** SPITTLE (SPORELING, bible 1.16): an acid teardrop of three fused circles, the tail wiggling; no dark core. */
+    internal fun drawSpittle(c: Canvas, s: Shot, slot: Int) {
+        along(s)
+        val r = s.radius.toFloat(); val x = s.x.toFloat(); val y = s.y.toFloat()
+        val ax = dir[0] * r; val ay = dir[1] * r; val bx = -ay; val by = ax
+        val sway = 0.22f * sin(glueTime * 12f + slot)
+        for (pass in 0..1) {
+            fill.color = if (pass == 0) ink else colAlienShot; fill.alpha = shotAlphaByte
+            val grow = if (pass == 0) 1.6f else 0f
+            c.drawCircle(x, y, r + grow, fill)
+            c.drawCircle(x - ax + bx * sway, y - ay + by * sway, r * 0.68f + grow, fill)
+            c.drawCircle(x - ax * 1.75f - bx * sway, y - ay * 1.75f - by * sway, r * 0.42f + grow, fill)
+        }
+        fill.alpha = 255
+    }
+
+    /** BLOATSEED (WAILBELL, bible 1.16): a big lumpy acid oval with three uneven dark spots, slowly tumbling. */
+    internal fun drawBloatseed(c: Canvas, s: Shot, slot: Int) {
+        val r = s.radius.toFloat()
+        val seed = slot * 1.7f
+        val t = glueTime
+        c.save()
+        c.translate(s.x.toFloat(), s.y.toFloat())
+        c.rotate(((seed + 0.35f * 2f * PI.toFloat() * t) * 180f / PI.toFloat()))
+        val p = seed + 2f * t
+        fx.reset()
+        for (i in 0 until 16) {
+            val a = (i * 2 * PI / 16).toFloat()
+            val k = 1f + 0.15f * cos(3 * a + p) + 0.06f * cos(5 * a)
+            val px = 1.2f * r * cos(a) * k; val py = 0.85f * r * sin(a) * k
+            if (i == 0) fx.moveTo(px, py) else fx.lineTo(px, py)
+        }
+        fx.close()
+        fill.color = colAlienShot; fill.alpha = shotAlphaByte; c.drawPath(fx, fill)
+        val join = stroke.strokeJoin
+        stroke.strokeJoin = Paint.Join.ROUND
+        stroke.color = ink; stroke.alpha = shotAlphaByte; stroke.strokeWidth = 2.5f; c.drawPath(fx, stroke)
+        stroke.alpha = 255; stroke.strokeJoin = join
+        fill.color = colAlienShotCore; fill.alpha = shotAlphaByte
+        c.drawCircle(0.35f * r, -0.2f * r, 0.24f * r, fill)
+        c.drawCircle(-0.2f * r, 0.15f * r, 0.17f * r, fill)
+        c.drawCircle(-0.5f * r, -0.3f * r, 0.12f * r, fill)
+        fill.alpha = 255
+        c.restore()
+    }
 
     /** Fuse blasts: a hot flash filling the blast, then an expanding ring in the owner's shot colour, ink-edged. */
     internal fun drawBlasts(c: Canvas, m: Match) {

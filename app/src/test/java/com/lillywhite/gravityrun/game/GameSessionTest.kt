@@ -399,8 +399,9 @@ class GameSessionTest {
 
     @Test
     fun holdingFireFliesTheFuseMissileAndLettingGoBlowsItUp() {
-        // CEO 2026-12-23: press-and-hold on the phone: touch down launches, lift detonates (with its blast sound)
-        session.startRound(WeaponKind.GLUE)
+        // CEO 2026-12-23: press-and-hold on the phone: touch down launches, lift detonates (with its blast sound);
+        // since CEO f3fff019 only the gunships fire the fuse shell (the LANCER carries the RAY LANCE)
+        session.startRound(WeaponKind.BEAM)
         sfx.played.clear()
         input.setKey(TouchControls.Button.FIRE, true); session.tick(input)
         assertTrue("touch down launched it", m.liveFuse(m.human) != null)

@@ -24,7 +24,7 @@ class TickCostTest {
             for (b in 0 until 6) {
                 val m = Match(cfg, arena)
                 val ht = cfg.humanFleet[b % 4]; val at = cfg.alienFleet[(b + ai) % 4]
-                for ((s, t) in listOf(m.human to ht, m.alien to at)) { s.type = t; s.profile = t.profile; s.weapon = t.special }
+                for ((s, t) in listOf(m.human to ht, m.alien to at)) { s.fly(t) }
                 m.reset()
                 val h = CpuPilot(AiLevel.ACE, seed = 70L + b); val a = CpuPilot(AiLevel.ACE, seed = 90L + b)
                 var t = 0.0

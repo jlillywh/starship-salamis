@@ -27,6 +27,11 @@ class Ship(val side: Side) : Body() {
     var profile = ShipProfile(thrust = 220.0, turnRate = 3.6, hull = 5, recharge = 0.28, blasterPause = 0.4)
     /** Fleet battles: the ship type flying this bout (null in a bare duel). */
     var type: ShipType? = null
+    /** FIRE's ammunition: the type's own (CEO f3fff019), or the bare duel's [Config.defaultAmmo]. */
+    var ammo = Ammo("bolt", WeaponKind.BOLT, 420.0, 1.5, 5.0, 1, 0.22, 4)
+
+    /** Flies [t]: its profile, special and main ammunition. */
+    fun fly(t: ShipType) { type = t; profile = t.profile; weapon = t.special; ammo = t.ammo }
     /** Radians; 0 = +x, increasing towards +y (screen-down, so clockwise on screen). */
     var heading = 0.0
     var hull = 0
@@ -76,6 +81,12 @@ class Shot : Body() {
     var owner = Side.HUMAN
     var life = 0.0
     var kind = WeaponKind.BOLT
+    /** Set at launch from the firing weapon (a main-ammo shot carries its type's numbers, CEO f3fff019). */
+    var maxLife = 0.0
+    var radius = 0.0
+    var damage = 1
+    /** The main ammunition's look id ("needle", "bolt", "slug", "fuse"), or "" for specials. */
+    var ammoId = ""
     /** Seekers fly nose-first; this is their nose direction (rad). */
     var heading = 0.0
 }
@@ -84,7 +95,7 @@ class Shot : Body() {
 fun shotAlpha(life: Double, cfg: Config): Double = shotAlpha(life, cfg.shotLife, cfg)
 
 /** Opacity of a projectile of [kind]'s life (bolts, glue and seekers all fade out at the end). */
-fun shotAlpha(s: Shot, cfg: Config): Double = shotAlpha(s.life, cfg.projectileLife(s.kind), cfg)
+fun shotAlpha(s: Shot, cfg: Config): Double = shotAlpha(s.life, s.maxLife, cfg)
 
 fun shotAlpha(life: Double, total: Double, cfg: Config): Double {
     val fade = total * cfg.shotFadeFraction
@@ -95,9 +106,10 @@ fun shotAlpha(life: Double, total: Double, cfg: Config): Double {
 /** One duel in one [arena]: two ships, their shots, the rules and the outcome. Fixed-step and allocation-free. */
 class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
     val physics = Physics(cfg, arena)
-    val human = Ship(Side.HUMAN).also { it.profile = cfg.humanShip }
-    val alien = Ship(Side.ALIEN).also { it.profile = cfg.alienShip }
-    val shots = Array(2 * (cfg.maxShotsPerShip + maxOf(cfg.weapons.glueMaxLive, cfg.weapons.seekerMaxLive))) { Shot() }
+    val human = Ship(Side.HUMAN).also { it.profile = cfg.humanShip; it.ammo = cfg.defaultAmmo() }
+    val alien = Ship(Side.ALIEN).also { it.profile = cfg.alienShip; it.ammo = cfg.defaultAmmo() }
+    val shots = Array(2 * ((cfg.humanFleet + cfg.alienFleet).maxOf { it.ammo.maxLive }.coerceAtLeast(cfg.maxShotsPerShip) +
+        maxOf(cfg.weapons.glueMaxLive, cfg.weapons.seekerMaxLive))) { Shot() }
     var outcome = Outcome.PLAYING
         private set
     /** Simulated seconds since the round started, and since it ended. */
@@ -276,7 +288,7 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         s.gummed = (s.gummed - dt).coerceAtLeast(0.0)
         s.beamShow = (s.beamShow - dt).coerceAtLeast(0.0)
         s.sinceBurst += dt
-        if (cfg.primary == WeaponKind.FUSE) {
+        if (s.ammo.kind == WeaponKind.FUSE) {
             // FIRE: the fuse missile. A press launches it; releasing the button detonates it where it is
             // (a press made during the pause between shots is remembered and launches when the pause ends;
             // a missile that went off on its own needs a fresh press for the next one)
@@ -308,11 +320,11 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
     fun ammoLeft(s: Ship) = (cfg.ammoOf(s.weapon) - s.ammoUsed).coerceAtLeast(0)
 
     /** True if [s]'s blaster has the energy for a shot and isn't locked out (the cooldown is checked separately). */
-    fun canAfford(s: Ship) = !s.overheated && s.energy >= cfg.energyCost(cfg.primary) - 1e-9
+    fun canAfford(s: Ship) = !s.overheated && s.energy >= s.ammo.energy - 1e-9
 
     /** True if firing the blaster now would leave [s] locked out (its last shot before the bar must refill). */
     fun lastShot(s: Ship): Boolean {
-        val cost = cfg.energyCost(cfg.primary)
+        val cost = s.ammo.energy
         return canAfford(s) && s.energy - cost < cost - 1e-9
     }
 
@@ -363,13 +375,16 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
     fun liveShots(s: Ship, k: WeaponKind): Int = shots.count { it.active && it.owner == s.side && it.kind == k }
 
     private fun capped(s: Ship, k: WeaponKind) =
-        k != WeaponKind.BEAM && k != WeaponKind.BURST && liveShots(s, k) >= cfg.maxLive(k)
+        k != WeaponKind.BEAM && k != WeaponKind.BURST && liveShots(s, k) >= maxLiveOf(s, k)
+
+    /** Live cap for [s]'s weapon [k]: its own main ammo's, else the special's. */
+    private fun maxLiveOf(s: Ship, k: WeaponKind) = if (k == s.ammo.kind) s.ammo.maxLive else cfg.maxLive(k)
 
     /**
      * True if pressing FIRE now would do nothing until something clears: locked out, short of energy, or every
      * blaster bolt in flight. The short pause between shots doesn't count: a held button fires when it ends.
      */
-    fun fireBlocked(s: Ship): Boolean = !canAfford(s) || capped(s, cfg.primary)
+    fun fireBlocked(s: Ship): Boolean = !canAfford(s) || capped(s, s.ammo.kind)
 
     /** True if pressing SPECIAL now would do nothing until something clears: the clip is empty or every special projectile is out. */
     fun specialBlocked(s: Ship): Boolean = ammoLeft(s) == 0 || capped(s, s.weapon)
@@ -377,10 +392,10 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
     /** Fires [s]'s blaster and pays its energy. False if locked out, short of energy, or every bolt is out. */
     fun fire(s: Ship): Boolean {
         if (!canAfford(s)) return false
-        val k = cfg.primary
-        if (!launch(s, k, EventType.FIRE)) return false
-        s.cooldown = cfg.cooldownOf(k, s.profile)
-        val cost = cfg.energyCost(k)
+        val a = s.ammo
+        if (!launch(s, a.kind, EventType.FIRE, a)) return false
+        s.cooldown = cfg.cooldownOf(a.kind, s.profile) * a.pauseScale
+        val cost = a.energy
         s.energy -= cost
         if (s.energy < cost - 1e-9) s.overheated = true
         return true
@@ -403,22 +418,27 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         return true
     }
 
-    private fun launch(s: Ship, k: WeaponKind, event: EventType): Boolean {
+    private fun launch(s: Ship, k: WeaponKind, event: EventType, ammo: Ammo? = null): Boolean {
         var live = 0
         var free: Shot? = null
         for (shot in shots) {
             if (shot.active) { if (shot.owner == s.side && shot.kind == k) live++ } else if (free == null) free = shot
         }
-        if (live >= cfg.maxLive(k) || free == null) return false
+        if (live >= (ammo?.maxLive ?: cfg.maxLive(k)) || free == null) return false
         val hx = cos(s.heading)
         val hy = sin(s.heading)
-        val speed = cfg.projectileSpeed(k)
-        val muzzle = cfg.shipRadius + cfg.projectileRadius(k) + 1
+        val speed = ammo?.speed ?: cfg.projectileSpeed(k)
+        val radius = ammo?.radius ?: cfg.projectileRadius(k)
+        val muzzle = cfg.shipRadius + radius + 1
+        free.radius = radius
+        free.damage = ammo?.damage ?: cfg.damageOf(k)
+        free.ammoId = ammo?.id ?: ""
         free.active = true
         free.owner = s.side
         free.kind = k
         free.heading = s.heading
-        free.life = cfg.projectileLife(k)
+        free.life = ammo?.life ?: cfg.projectileLife(k)
+        free.maxLife = free.life
         free.x = s.x + hx * muzzle
         free.y = s.y + hy * muzzle
         free.vx = s.vx + hx * speed
@@ -541,13 +561,13 @@ class Match(val cfg: Config = Config(), val arena: Arena = Arena.classic(cfg)) {
         if (!target.alive) return
         val dx = physics.wrapDx(shot.x, target.x)
         val dy = physics.wrapDy(shot.y, target.y)
-        val r = cfg.shipRadius + cfg.projectileRadius(shot.kind)
+        val r = cfg.shipRadius + shot.radius
         if (dx * dx + dy * dy < r * r) {
             // A fuse missile that reaches a hull detonates on contact (a core hit)
             if (fuse) { detonate(shot); return }
             shot.active = false
             if (shot.kind == WeaponKind.GLUE) target.gummed = cfg.weapons.gumTime
-            damage(target, cfg.damageOf(shot.kind))
+            damage(target, shot.damage)
         }
     }
 

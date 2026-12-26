@@ -112,7 +112,7 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
                 reactionNeed = sk.reactionMin + reactRng.nextDouble() * (sk.reactionMax - sk.reactionMin)
                 spreadDrawn = false
             }
-        } else if (match.cfg.primary == WeaponKind.FUSE && match.liveFuse(me) != null) {
+        } else if (me.ammo.kind == WeaponKind.FUSE && match.liveFuse(me) != null) {
             // The fuse missile is flying: keep holding FIRE, let go when it is as close to the foe as it gets
             c.special = false
             // (an easier pilot lets go early, at its nervous distance: [AiSkill.fuseEarly], drawn per shell)
@@ -126,7 +126,7 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
             if (level.managesEnergy && match.lastShot(me)) tolerance *= LAST_SHOT_AIM
             c.special = false
             c.fire = wantFire && abs(err) < tolerance && !match.fireBlocked(me) && me.cooldown == 0.0 &&
-                ready && sinceShot >= (if (match.cfg.primary == WeaponKind.FUSE) maxOf(sk.fireInterval, sk.fuseInterval) else sk.fireInterval) && me.energy >= sk.energyFloor * match.cfg.energyMax
+                ready && sinceShot >= (if (me.ammo.kind == WeaponKind.FUSE) maxOf(sk.fireInterval, sk.fuseInterval) else sk.fireInterval) && me.energy >= sk.energyFloor * match.cfg.energyMax
             if (c.fire) {
                 sinceShot = 0.0
                 lockedOn = 0.0
@@ -205,7 +205,7 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
             val dy = ph.wrapDy(me.y, foe.y)
             val dist = sqrt(dx * dx + dy * dy).coerceAtLeast(1e-6)
             if (canSpecial && attackWith(match, me, foe, me.weapon, dx, dy, dist, defend)) { planSpecial = true; return }
-            if (attackWith(match, me, foe, cfg.primary, dx, dy, dist, false)) return
+            if (attackWith(match, me, foe, me.ammo.kind, dx, dy, dist, false)) return
         }
 
         // 3. Hunt: the foe is out of range (maybe screens away): fly towards it at a steady speed, steering the
@@ -221,7 +221,7 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
             // Arrive, don't overshoot: close at up to HUNT_SPEED relative to the foe, slowing towards the
             // weapon's standoff distance, matching the foe's own motion
             // (far away: just fly at the foe at HUNT_SPEED, so a pilot starting in a tight orbit isn't told to stop dead)
-            val gap = d - standoff(cfg, cfg.primary)
+            val gap = d - standoff(cfg, me, me.ammo.kind)
             val ex: Double
             val ey: Double
             if (detour(ph, me, dx, dy, d)) {
@@ -322,19 +322,19 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         when (k) {
             WeaponKind.BOLT, WeaponKind.GLUE, WeaponKind.FUSE -> {
                 // Lead the target in our own frame (shots inherit our velocity)
-                val speed = cfg.projectileSpeed(k)
+                val speed = speedOf(cfg, me, k)
                 val dvx = foe.vx - me.vx
                 val dvy = foe.vy - me.vy
                 // (Easy doesn't lead: it aims at where the foe is now)
                 val t = if (sk.leadsTarget) interceptTime(dx, dy, dvx, dvy, speed) else dist / speed
-                val range = speed * cfg.projectileLife(k) * ATTACK_REACH * sk.rangeFraction
+                val range = speed * lifeOf(cfg, me, k) * ATTACK_REACH * sk.rangeFraction
                 if (t != null && t * speed < range) {
                     mode = AiMode.ATTACK
                     var aim = if (sk.leadsTarget) atan2(dy + dvy * t, dx + dvx * t) else atan2(dy, dx)
                     wantFire = true
                     if (level.bendsShots) {
                         aim = bestBentShot(match, me, foe, aim, k)
-                        wantFire = predictedMiss < (cfg.shipRadius + cfg.projectileRadius(k)) * 1.5
+                        wantFire = predictedMiss < (cfg.shipRadius + radiusOf(cfg, me, k)) * 1.5
                     } else if (level.checksLineOfFire) {
                         predictedMiss = simulateShot(match, me, foe, aim, k)
                         wantFire = predictedMiss != BLOCKED
@@ -431,10 +431,15 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         return bestT != Double.MAX_VALUE
     }
 
+    /** [k]'s projectile numbers as [me] fires it: its own main ammo (CEO f3fff019), else the special's. */
+    private fun speedOf(cfg: Config, me: Ship, k: WeaponKind) = if (k == me.ammo.kind) me.ammo.speed else cfg.projectileSpeed(k)
+    private fun lifeOf(cfg: Config, me: Ship, k: WeaponKind) = if (k == me.ammo.kind) me.ammo.life else cfg.projectileLife(k)
+    private fun radiusOf(cfg: Config, me: Ship, k: WeaponKind) = if (k == me.ammo.kind) me.ammo.radius else cfg.projectileRadius(k)
+
     /** How far from the foe each weapon likes to fight (the hunt slows down towards this). */
-    private fun standoff(cfg: Config, k: WeaponKind) = when (k) {
+    private fun standoff(cfg: Config, me: Ship, k: WeaponKind) = when (k) {
         // (scaled by the level's range so a short-range Easy CPU parks where it can actually shoot)
-        WeaponKind.BOLT, WeaponKind.GLUE, WeaponKind.FUSE -> cfg.projectileSpeed(k) * cfg.projectileLife(k) * 0.5 * minOf(1.0, cfg.skill(level).rangeFraction / 0.85)
+        WeaponKind.BOLT, WeaponKind.GLUE, WeaponKind.FUSE -> speedOf(cfg, me, k) * lifeOf(cfg, me, k) * 0.5 * minOf(1.0, cfg.skill(level).rangeFraction / 0.85)
         WeaponKind.SEEKER -> SEEKER_RANGE * 0.5
         WeaponKind.BEAM -> cfg.weapons.beamRange * 0.6
         WeaponKind.BURST -> cfg.weapons.burstRadius * 0.5
@@ -480,8 +485,8 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
      * Fires a pretend shot at [heading] and lets it and the foe coast under gravity. Returns the closest
      * miss distance, or [BLOCKED] if a planet swallows the shot before it gets near the foe.
      */
-    fun simulateShot(match: Match, me: Ship, foe: Ship, heading: Double, k: WeaponKind = match.cfg.primary): Double {
-        fillFoePath(match, foe, k)
+    fun simulateShot(match: Match, me: Ship, foe: Ship, heading: Double, k: WeaponKind = me.ammo.kind): Double {
+        fillFoePath(match, me, foe, k)
         return simulateAlongPath(match, me, heading, k)
     }
 
@@ -490,9 +495,9 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
     private var pathY = DoubleArray(0)
     private var pathSteps = 0
 
-    private fun fillFoePath(match: Match, foe: Ship, k: WeaponKind) {
+    private fun fillFoePath(match: Match, me: Ship, foe: Ship, k: WeaponKind) {
         val ph = match.physics
-        val life = match.cfg.projectileLife(k)
+        val life = lifeOf(match.cfg, me, k)
         foeProbe.x = foe.x; foeProbe.y = foe.y; foeProbe.vx = foe.vx; foeProbe.vy = foe.vy
         ph.prime(foeProbe)
         var n = 0
@@ -509,8 +514,8 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
         val ph = match.physics
         val hx = kotlin.math.cos(heading)
         val hy = kotlin.math.sin(heading)
-        val speed = cfg.projectileSpeed(k)
-        val radius = cfg.projectileRadius(k)
+        val speed = speedOf(cfg, me, k)
+        val radius = radiusOf(cfg, me, k)
         val muzzle = cfg.shipRadius + radius + 1
         shotProbe.x = me.x + hx * muzzle; shotProbe.y = me.y + hy * muzzle
         shotProbe.vx = me.vx + hx * speed; shotProbe.vy = me.vy + hy * speed
@@ -535,7 +540,7 @@ class CpuPilot(val level: AiLevel = AiLevel.PILOT, seed: Long = 1L) {
 
     /** Ace: tries headings around the straight lead and keeps the shot predicted to pass closest. */
     private fun bestBentShot(match: Match, me: Ship, foe: Ship, lead: Double, w: WeaponKind): Double {
-        fillFoePath(match, foe, w) // the foe's path is the same for every heading tried
+        fillFoePath(match, me, foe, w) // the foe's path is the same for every heading tried
         var bestH = lead
         var bestMiss = simulateAlongPath(match, me, lead, w)
         for (k in 1..BEND_STEPS) {

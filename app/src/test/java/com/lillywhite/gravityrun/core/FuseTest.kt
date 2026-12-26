@@ -89,13 +89,13 @@ class FuseTest {
         assertTrue(m.human.cooldown > 0.0)
         m.human.controls.fire = true; m.step()
         assertNull("still in the pause", m.liveFuse(m.human))
-        hold(m, m.human, m.cfg.cooldownOf(WeaponKind.FUSE, m.human.profile) + 0.1)
+        hold(m, m.human, m.cfg.cooldownOf(WeaponKind.FUSE, m.human.profile) * m.human.ammo.pauseScale + 0.1)
         assertNotNull("the held press launched when the pause ended", m.liveFuse(m.human))
         // A tap that is released before the pause ends launches nothing later
         m.human.controls.fire = false; m.step()
         m.human.controls.fire = true; m.step()
         m.human.controls.fire = false; m.step()
-        hold(m, m.human, m.cfg.cooldownOf(WeaponKind.FUSE, m.human.profile) + 0.1, down = false)
+        hold(m, m.human, m.cfg.cooldownOf(WeaponKind.FUSE, m.human.profile) * m.human.ammo.pauseScale + 0.1, down = false)
         assertNull(m.liveFuse(m.human))
     }
 

@@ -25,7 +25,7 @@ class ArenaBalanceTest {
             val flip = o % 2 == 1
             val arena = if (flip) Arena(base.name, base.planets, base.alien, base.human) else base
             val m = Match(cfg, arena)
-            for ((s, t) in listOf(m.human to ht, m.alien to at)) { s.type = t; s.profile = t.profile; s.weapon = t.special }
+            for ((s, t) in listOf(m.human to ht, m.alien to at)) { s.fly(t) }
             m.reset()
             val h = CpuPilot(AiLevel.ACE, seed = seed * 7 + 100L + k)
             val a = CpuPilot(AiLevel.ACE, seed = seed * 7 + 500L + k)

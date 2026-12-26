@@ -75,7 +75,7 @@ class BalanceTest {
             val base = arenas[k % arenas.size]
             val arena = if (i % 2 == 0) base else swapped(base)
             val m = Match(cfg, arena)
-            for ((s, t) in listOf(m.human to ht, m.alien to at)) { s.type = t; s.profile = t.profile; s.weapon = t.special }
+            for ((s, t) in listOf(m.human to ht, m.alien to at)) { s.fly(t) }
             m.reset()
             val h = CpuPilot(LEVEL, seed = seed * 7 + 100L + k)
             val a = CpuPilot(LEVEL, seed = seed * 7 + 500L + k)

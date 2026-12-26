@@ -359,7 +359,7 @@ class GameSession(
         for (s in arrayOf(match.human, match.alien)) {
             val types = cfg.fleet(s.side)
             val t = types[attractRng.nextInt(types.size)]
-            s.type = t; s.profile = t.profile; s.weapon = t.special
+            s.fly(t)
         }
     }
 

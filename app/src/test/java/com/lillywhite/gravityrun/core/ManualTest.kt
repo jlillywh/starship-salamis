@@ -13,6 +13,7 @@ class ManualTest {
     private val cfg = Config()
     private val app = File(System.getProperty("user.dir")!!).let { if (it.name == "app") it else File(it, "app") }
     private val manual = File(app.parentFile, "docs/HOW_TO_PLAY.md").readLines()
+    private val strings = File(app, "src/main/res/values/strings.xml").readText()
 
     private fun name(t: ShipType) = t.id.uppercase()
 
@@ -33,10 +34,13 @@ class ManualTest {
         for (t in cfg.humanFleet + cfg.alienFleet) {
             val r = row(t)
             assertEquals("${name(t)} hull", t.profile.hull.toString(), r[1])
+            // its own main ammo (CEO f3fff019) by the name the game's strings give it
+            val ammo = Regex("<string name=\"ammo_${t.side.name.lowercase()}_${t.ammo.id}\">([^<]+)</string>").find(strings)!!.groupValues[1]
+            assertTrue("${name(t)} FIRE is $ammo (got ${r[2]})", r[2].startsWith(ammo))
             val strong = r[r.size - 2]; val weak = r[r.size - 1]
             assertEquals("${name(t)} strong vs", foeWith(t, Counters.strongVs(t.special)), strong)
             assertEquals("${name(t)} weak vs", foeWith(t, Counters.weakVs(t.special)), weak)
-            if (t.side == Side.HUMAN) assertEquals("${name(t)} shots", cfg.ammoOf(t.special).toString(), r[3])
+            if (t.side == Side.HUMAN) assertEquals("${name(t)} shots", cfg.ammoOf(t.special).toString(), r[4])
         }
         assertTrue("both fleets listed", cfg.humanFleet.size + cfg.alienFleet.size == 8)
     }

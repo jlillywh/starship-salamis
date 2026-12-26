@@ -5,7 +5,7 @@ package com.lillywhite.gravityrun.core
  * every ship carries plus this type's own [special], flown with this type's [profile]. Names and art are keyed
  * by [id] (strings `ship_<id>`, drawables `ship_<side>_<id>`).
  */
-data class ShipType(val id: String, val side: Side, val special: WeaponKind, val profile: ShipProfile)
+data class ShipType(val id: String, val side: Side, val special: WeaponKind, val profile: ShipProfile, val ammo: Ammo)
 
 /** A ship in a fleet: fresh on the bench, carried over (hull and clip as its last bout left them), or lost. */
 class FleetShip(val type: ShipType) {
@@ -99,8 +99,7 @@ class FleetBattle(val cfg: Config = Config()) {
     }
 
     private fun load(s: Ship, f: FleetShip) {
-        s.type = f.type
-        s.profile = f.type.profile
+        s.fly(f.type)
         s.weapon = f.type.special
     }
 

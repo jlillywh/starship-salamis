@@ -21,6 +21,15 @@
     <!-- Shown next to the player's weapon-energy bar while the blaster is locked out -->
     <string name="hud_recharging">RECHARGING</string>
     <string name="hud_empty">EMPTY</string>
+    <!-- Each ship type's main ammunition (CEO f3fff019, art bible 1.16): ammo_<side>_<ammo id> -->
+    <string name="ammo_human_needle">SLIVER</string>
+    <string name="ammo_human_bolt">PATROL BOLT</string>
+    <string name="ammo_human_fuse">FUSE SHELL</string>
+    <string name="ammo_human_slug">RIVET</string>
+    <string name="ammo_alien_needle">SPITTLE</string>
+    <string name="ammo_alien_bolt">BILE PELLET</string>
+    <string name="ammo_alien_fuse">FUSE SHELL</string>
+    <string name="ammo_alien_slug">BLOATSEED</string>
     <string name="large_text_on">LARGE TEXT: ON</string>
     <string name="large_text_off">LARGE TEXT: OFF</string>
     <string name="crash_title">Something went wrong</string>

@@ -364,7 +364,7 @@ internal fun Renderer.energyBar(c: Canvas, m: Match, s: Ship, r: FloatArray, rea
     // One notch per shot's worth of energy (big bar only): you can count the shots left
     if (big) {
         stroke.color = ink; stroke.strokeWidth = maxOf(1f, bh * 0.12f)
-        val cost = cfg.energyCost(cfg.primary)
+        val cost = s.ammo.energy
         var e = cost
         while (e < cfg.energyMax - 1e-9) {
             val x = r[0] + (r[2] - r[0]) * (e / cfg.energyMax).toFloat()
@@ -497,7 +497,7 @@ internal fun Renderer.actionButton(c: Canvas, t: TouchControls, s: GameSession, 
         c.drawArc(arc, -90f, 360f * f, false, stroke)
         // One notch per shot's worth (count your shots without looking at the HUD)
         stroke.color = ink; stroke.strokeWidth = maxOf(1.5f, r * 0.04f)
-        val cost = cfg.energyCost(cfg.primary)
+        val cost = h.ammo.energy
         var e = cost
         while (e < cfg.energyMax - 1e-9) {
             val a = (-PI / 2 + 2 * PI * e / cfg.energyMax).toFloat()
@@ -525,7 +525,7 @@ internal fun Renderer.actionButton(c: Canvas, t: TouchControls, s: GameSession, 
     }
     // Just fired: a cream pulse racing outwards
     val cd = if (special) h.specialCooldown else h.cooldown
-    val since = cfg.cooldownOf(if (special) h.weapon else cfg.primary) - cd
+    val since = (if (special) cfg.cooldownOf(h.weapon) else cfg.cooldownOf(h.ammo.kind, h.profile) * h.ammo.pauseScale) - cd
     if (cd > 0 && since < SHOT_PULSE) {
         val k = (since / SHOT_PULSE).toFloat()
         stroke.color = colTagline; stroke.alpha = ((1 - k) * 255).toInt(); stroke.strokeWidth = r * 0.1f
@@ -561,7 +561,7 @@ internal fun Renderer.actionButton(c: Canvas, t: TouchControls, s: GameSession, 
         val hint = if (special) {
             val i = WeaponKind.PICKABLE.indexOf(h.weapon)
             specialHint.format(if (i >= 0) nameHuman[i] else "", cfg.ammoOf(h.weapon))
-        } else if (cfg.primary == WeaponKind.FUSE) fuseHint else fireHint
+        } else if (h.ammo.kind == WeaponKind.FUSE) fuseHint else fireHint
         val a = (255 * (1 - ((m.time - (FIRE_HINT_TIME - 1)).coerceAtLeast(0.0)))).toInt().coerceIn(0, 255)
         text.typeface = condensed; text.textSkewX = 0f; text.textAlign = Paint.Align.RIGHT
         text.textSize = t.radius * 0.3f * L

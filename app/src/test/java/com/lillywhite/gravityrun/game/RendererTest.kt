@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import com.lillywhite.gravityrun.core.Arenas
 import com.lillywhite.gravityrun.core.Outcome
 import com.lillywhite.gravityrun.core.Side
+import com.lillywhite.gravityrun.core.WeaponKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertFalse
@@ -380,7 +381,7 @@ class RendererTest {
             g.startGame()
             val m = g.match
             g.pickShip(i); g.lockIn()
-            for ((ship, t) in listOf(m.human to cfg.humanFleet[i], m.alien to cfg.alienFleet[i])) { ship.type = t; ship.profile = t.profile; ship.weapon = t.special }
+            for ((ship, t) in listOf(m.human to cfg.humanFleet[i], m.alien to cfg.alienFleet[i])) { ship.fly(t) }
             m.human.vx = 0.0; m.human.vy = 0.0; m.alien.vx = 0.0; m.alien.vy = 0.0
             m.human.x = 1000.0; m.human.y = 2600.0
             m.alien.x = m.human.x + 260; m.alien.y = m.human.y - 60
@@ -394,11 +395,57 @@ class RendererTest {
     }
 
     @Test
+    fun everyShipTypesAmmoDrawsAndTheLooksDiffer() {
+        // Art bible 1.16: each type's main ammo has its own look; fire one of each, both sides, and check each
+        // is painted and no two looks are the same (gallery: build/gallery/ammo_all.png for the artist)
+        val g = session()
+        g.startRound()
+        val m = g.match
+        // (one ship per side fires them all: the smallest live caps first, so none is stopped by the others' shots)
+        val types = (m.cfg.humanFleet + m.cfg.alienFleet).sortedBy { it.ammo.maxLive }
+        val crops = ArrayList<IntArray>()
+        for ((i, t) in types.withIndex()) {
+            val ship = if (t.side == Side.HUMAN) m.human else m.alien
+            ship.fly(t); ship.cooldown = 0.0; ship.energy = m.cfg.energyMax; ship.overheated = false
+            ship.x = 900.0 + (i % 4) * 160; ship.y = 2500.0 + (i / 4) * 160; ship.vx = 0.0; ship.vy = 0.0; ship.heading = 0.0
+            m.physics.prime(ship)
+            assertTrue("${t.id} fires", m.fire(ship))
+        }
+        val shots = m.shots.filter { it.active }
+        assertEquals(8, shots.size)
+        // pull the shots onto a row in open space, all flying +x, half-way through life (no fade)
+        for ((i, sh) in shots.withIndex()) {
+            sh.x = 1000.0 + (i % 4) * 90; sh.y = 2500.0 + (i / 4) * 90; sh.vx = 400.0; sh.vy = 0.0; sh.life = sh.maxLife * 0.5
+        }
+        m.human.x = 1100.0; m.human.y = 2700.0; m.alien.x = 4000.0; m.alien.y = 600.0
+        g.camera.snap(m.human)
+        val bmp = frame(g, File(app, "build/gallery/ammo_all.png"))
+        for (sh in shots) {
+            val cx = sx(g, sh.x); val cy = sy(g, sh.y)
+            val crop = IntArray(29 * 29)
+            var painted = 0
+            for (dy in -14..14) for (dx in -14..14) {
+                val p = bmp.getPixel((cx + dx).coerceIn(0, bmp.width - 1), (cy + dy).coerceIn(0, bmp.height - 1))
+                crop[(dy + 14) * 29 + dx + 14] = p
+                if (p != spaceBg) painted++
+            }
+            assertTrue("${sh.owner} ${sh.ammoId} drawn", painted > 20)
+            crops += crop
+        }
+        // the six bolt looks plus the two fuse shells: no two crops alike
+        for (a in crops.indices) for (b in a + 1 until crops.size)
+            assertFalse("${shots[a].owner} ${shots[a].ammoId} vs ${shots[b].owner} ${shots[b].ammoId} look the same", crops[a].contentEquals(crops[b]))
+    }
+
+    @Test
     fun fuseShellsAndTheirBlastsDrawForBothSides() {
         // Artist re-check 2026-12-23: the fuse shell in flight and its blast, both sides, for the gallery
         val g = session()
         g.startRound()
         val m = g.match
+        // the gunships fire the fuse shell (CEO f3fff019: every other type has its own bolt)
+        m.human.fly(m.cfg.humanFleet.first { it.ammo.kind == WeaponKind.FUSE })
+        m.alien.fly(m.cfg.alienFleet.first { it.ammo.kind == WeaponKind.FUSE })
         m.human.vx = 0.0; m.human.vy = 0.0; m.alien.vx = 0.0; m.alien.vy = 0.0
         m.human.x = 1000.0; m.human.y = 2600.0 // open space in LONE STAR
         m.alien.x = m.human.x + 700; m.alien.y = m.human.y - 60

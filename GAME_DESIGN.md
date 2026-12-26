@@ -227,6 +227,24 @@ Single pairings still swing widely: that is the counter web at work. Retune afte
   blast is a faint wash of the side's shot colour over its reach, a small hot core (pale yellow / lime) that
   shrinks fast, and an ink-backed ring in the side's colour.
 
+## Main ammunition per ship type (CEO f3fff019 / bd936afb Q5)
+Every ship type fires its own ammunition on FIRE, fitting its role. Each human/alien role pair shares the
+numbers (balance) and differs in look (art bible 1.16). All of it bends round planets and runs on the energy
+bar. Rate = the ship's blaster pause x 1.75 (Pace) x the ammo's rate factor. Numbers in `Config.kt` (`Ammo`).
+
+| Role (human / alien) | Ammo (human / alien) | Speed u/s | Life s (reach u) | Size u | Damage | Energy | Live | Rate x |
+|---|---|---|---|---|---|---|---|---|
+| Scouts DART / SPORELING | SLIVER / SPITTLE needles | 640 | 1.0 (640) | 4 | 1 | 0.12 | 6 | 0.6 |
+| All-rounders COURSER / LEECHMAW | PATROL BOLT / BILE PELLET | 480 | 1.5 (720) | 5 | 1 | 0.22 | 4 | 0.85 |
+| Gunships LANCER / BLINKER | FUSE SHELL (press, hold, let go) | 360 | 2.2 | 7 | 2 core / 1 splash | 0.34 | 1 | 1.7 |
+| Heavies BULWARK / WAILBELL | RIVET / BLOATSEED slugs | 360 | 1.7 (612) | 9 | 2 | 0.40 | 2 | 1.4 |
+
+Tuning (BalanceTest, CPU vs CPU, never loosening a limit): with every type on its own ammo the first numbers
+gave whole battles 0.388 and Ace bouts by type 0.05 (DART) to 0.79 (BLINKER): short needles were useless and
+the fuse shell dominated. Four rounds (needle reach and rate up, bolt a little quicker, fuse slower, slug quicker
+and faster, SPORELING and BLINKER blasters 0.46 / 0.48 -> 0.52 s) gave whole battles 0.455, Ace bouts 0.523 and
+every type 0.40-0.60 (limits 45-55% and 35-65%).
+
 ## Weapons (CEO decision 2026-12-21; since M4 each ship type carries one fixed special)
 M3 had one ship per side and a per-round weapon pick; M4 fleet battles replaced that (above). The weapon
 kinds, counter web and numbers below are unchanged.

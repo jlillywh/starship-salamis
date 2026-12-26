@@ -1,7 +1,9 @@
 # Starship Salamis: art bible
 
-Version 1.15 (2026-12-25) · Owner: artist · Status: draft, pending Jason's review.
-Changelog: 1.15 adds the "Large text" accessibility option spec (HUD and typography): one 1.25 step,
+Version 1.16 (2026-12-25) · Owner: artist · Status: draft, pending Jason's review.
+Changelog: 1.16 adds "Main ammunition per ship type" (CEO bd936afb Q5): six new FIRE ammo looks
+(SLIVER / PATROL BOLT / RIVET, SPITTLE / BILE PELLET / BLOATSEED; FUSE SHELL kept for LANCER / BLINKER). No new colours.
+1.15 adds the "Large text" accessibility option spec (HUD and typography): one 1.25 step,
 what scales and what does not, fit order, gaps, the pause-panel toggle and F1 checkbox, PM test list. No new colours.
 1.14 (re-check of commit 2406573 renders) marks the spawn shield (octagon / lumpy ring) and the
 reworked blast rims as BUILT and verified; adds the title-framing rule that a vertical slide must never park
@@ -87,7 +89,7 @@ Colour values live in `app/src/main/res/values/art_colors.xml` (the code reads t
 - **Hue:** human = warm cream + blue; alien = purple + acid yellow-green. No red-vs-green coding anywhere.
 - **Shape:** straight/pointed/symmetric vs round/lumpy/asymmetric. Silhouettes alone identify them.
 - **Shots:** human = cyan elongated capsule (oriented along velocity); alien = acid round blob with a dark
-  core. Shape differs as well as colour.
+  core (the Courser / Leechmaw reference shots; per-type ammo in "Main ammunition per ship type", 1.16). Shape differs as well as colour.
 - **HUD:** human info on the LEFT in hud_human blue; alien info on the RIGHT in hud_alien acid.
 - Check every new asset in grayscale and as a black silhouette (see `art/previews/ships_preview.png`).
 
@@ -493,6 +495,79 @@ Rules for any future type:
   (1.8, as shipped: the name reads better than a 32 dp sprite at the corner). Destroyed types (CEO decision 4f75c68e, 2026-12-22): the
   card and sprite are dimmed and stamped LOST (tilted ink plate, lose_text red), as built. Every type keeps the
   same hit size; the DART and SPORELING are only drawn smaller (CEO). The BLINKER's eye-on-a-neck look is approved.
+
+## Main ammunition per ship type (1.16)
+CEO bd936afb Q5 / f3fff019: every fleet type fires its OWN main ammunition on FIRE. Mechanics are the PM's
+(`WeaponStats` / ship type config); this section is the LOOK only. All code-drawn with Canvas primitives in the
+existing `drawShot` style: reuse `fill` / `stroke` / `fx` (no allocations per frame), every paint multiplied by
+`shotAlphaByte` (the fade over the last 15% of life), wrap copies as every other shot. NO new colours, no orange.
+`r` = the ammo's gameplay radius (draw to it); "along" = unit vector of the shot's velocity (a), "across" = its
+normal (b). Phone scale: ~1.2 px per u before the speed zoom, so r 4 = ~5 px, r 9 = ~11 px.
+
+| ship (side) | ammo name | r | look in one line |
+|---|---|---|---|
+| DART (human) | **SLIVER** | 4 | long thin cyan kite (needle), pointed, plus one detached straight dash behind |
+| COURSER (human) | **PATROL BOLT** | 5 | today's cyan capsule, unchanged (the human reference shot) |
+| LANCER (human) | **FUSE SHELL** | 7 | unchanged (see "Fuse shell" in HUD and fleet screens): fat cyan capsule + blinking cream spark + own reach ring |
+| BULWARK (human) | **RIVET** | 9 | blunt cream bullet slab (pentagon) with a cobalt band and two straight cyan speed lines |
+| SPORELING (alien) | **SPITTLE** | 4 | acid teardrop: inked round head with two FUSED shrinking lumps trailing, tail wiggles |
+| LEECHMAW (alien) | **BILE PELLET** | 5 | today's round acid blob with dark core, unchanged (the alien reference shot) |
+| BLINKER (alien) | **FUSE SHELL** | 7 | unchanged: fat round acid gob + blinking dark/acid spark |
+| WAILBELL (alien) | **BLOATSEED** | 9 | big lumpy acid oval with three uneven dark spots, slowly tumbling |
+
+**SLIVER (Dart, human scout needle).** Kite polygon in `fx`, along/across in units of r: nose (+2.0, 0),
+shoulders (-0.2, +-0.45), tail (-2.4, 0): 17.6 u long x 3.6 u wide (aspect ~5:1). Fill human_shot (#8FE3FF), ink
+stroke 1.5 u, MITER join (hard point; human). Behind it, one detached dash: line from -3.0 r to -4.2 r along,
+stroke 0.35 r (1.4 u), human_shot at 60% of shotAlphaByte, BUTT caps, no ink. 2 fills/strokes + 1 line.
+Reads apart: from the PATROL BOLT by being twice as thin and pointed (kite, not a round-ended pill) with a gap-dash
+("dot-dash" speed cue); from the GRAVITY HOUND by having no cream body, no cobalt nose, no fins and no exhaust.
+
+**PATROL BOLT (Courser).** Exactly today's `drawShot` human branch (capsule half-length 1.6 r, cyan stroke 1.4 r
+over ink 2.4 r, round caps). No change: it is the baseline every other human ammo is measured against.
+
+**RIVET (Bulwark, human heavy slug).** Blunt bullet pentagon in `fx`, units of r: nose (+1.25, 0),
+(+0.7, +-0.75), back corners (-0.9, +-0.75): ~19.4 x 13.5 u, flat square back. Fill human_hull (#F4ECD8), ink
+stroke 2 u, MITER join. Cobalt band: line across from (-0.25, -0.75) to (-0.25, +0.75), stroke 0.3 r, human_accent
+(#2F5BE0), BUTT caps (draw before the ink stroke so the ink stays on top at the edges). Speed lines: two straight
+lines from (-1.05, +-0.45) to (-1.85, +-0.45), stroke 2 u, human_shot at 60%, BUTT caps, no ink. Oriented along
+velocity, no spin (humans are steady). 1 polygon fill + 1 stroke + 3 lines.
+Reads apart: lightest and biggest human shot; blunt square-backed slab vs the round-ended cyan FUSE SHELL capsule;
+vs the GRAVITY HOUND (24 x 8 u, cobalt NOSE + swept FINS + cyan exhaust): the rivet is stubby (aspect 1.4 vs 3),
+cream nose, the cobalt is a mid BAND, no fins; vs the GUM MORTAR ball: straight edges and a point, not a circle.
+
+**SPITTLE (Sporeling, alien scout needle).** Three FUSED circles along -velocity, drawn as one silhouette: first
+all three ink circles, then all three acid fills (so the ink never cuts between lumps). Centres at 0, -1.0 r and
+-1.75 r along; acid radii 1.0 r, 0.68 r, 0.42 r; ink circles +1.6 u bigger. The two tail lumps sway across by
++-0.22 r * sin(t * 12 + slot) (the second lump in opposite phase) so the tail wiggles. Fill alien_shot (#C6F03A),
+NO dark core (the core is the BILE PELLET's mark). Overall ~14 x 11 u. 6 circles.
+Reads apart: from the BILE PELLET by the trailing fused tail and no dark centre (a bright teardrop, not a ringed
+dot); from the LEECH SEEKER larva by size (head 4 u vs 9 u), value (bright acid vs mid violet), no eye and a
+straight course; never detached round dots (the 1.5 lesson: loose round dots read as bubbles).
+
+**BILE PELLET (Leechmaw).** Exactly today's `drawShot` alien branch (ink 1.5 r, acid 1.1 r, alien_shot_core
+0.45 r). No change.
+
+**BLOATSEED (Wailbell, alien heavy slug).** Lumpy oval in `fx`, 16 points, at angle a:
+x = 1.2 r cos(a) k, y = 0.85 r sin(a) k, k = 1 + 0.15 cos(3a + p) + 0.06 cos(5a), p = seeded per shot + 2 t
+(the lumps crawl). The whole shape TUMBLES: rotate the canvas by spin = seed + 0.35 rev/s * t (NOT along the
+velocity; the tumble is the heavy cue). Fill alien_shot (#C6F03A), ink stroke 2.5 u, round join. Three dark
+spots in alien_shot_core (#5E1F78), no ink, in shape-local coordinates (they tumble with it): (+0.35 r, -0.2 r)
+r 0.24 r; (-0.2 r, +0.15 r) r 0.17 r; (-0.5 r, -0.3 r) r 0.12 r (uneven sizes and spacing, never a face).
+No trail. ~22 x 16 u before ink. 1 path fill + 1 path stroke + 3 circles.
+Reads apart: biggest alien shot; lumpy OVAL with three spots vs the round FUSE SHELL gob with one blinking centre;
+vs the SPORE GOBS glob: value is inverted (bloatseed = bright acid with dark spots, gob = mid violet with bright
+acid dots), and the gob is round; vs the BILE PELLET: three off-centre spots, lumps, tumble, almost twice the size.
+
+**Grayscale / silhouette check (must hold at phone size):**
+- Human (all straight, hard, along velocity): SLIVER = thin pointed needle + dash; PATROL BOLT = short round pill;
+  FUSE SHELL = fat pill + blinking centre + dashed ring; RIVET = light blunt slab with a dark band.
+- Alien (all round, lumpy, uneven): SPITTLE = bright teardrop with a wiggling tail; BILE PELLET = small dot with a
+  dark core; FUSE SHELL = fat round gob, blinking core; BLOATSEED = big lumpy tumbling oval, three dark spots.
+- Across sides the old rule still carries it: human ammo = straight / pointed / steady, alien = round / lumpy /
+  wobbling. Never give a human ammo a wobble or round lump, never give an alien ammo a point, a fin or a dash.
+- Hit sparks and star fizz are unchanged; the shooter's 3 hit bits keep the side's shot colour.
+- PM to render: each of the 6 in flight on a 2400x1080 frame (both sides firing in one frame), a 4x crop per ammo,
+  grayscale, and one frame near the fade (last 15%) to check the tail/dash fade with the body.
 
 ## HUD and fleet screens (1.8, as shipped in 0.9.x; checked on 2400x1080 renders)
 Density in the gallery renders is ~3.0 px/dp. Fractions are of screen height (H) unless stated. NO new colours.

@@ -304,8 +304,14 @@ class DesktopHints {
                 else listOf("${k(Action.LEFT)}/${k(Action.RIGHT)} OR 1-4: CHOOSE A SHIP   ${k(Action.CONFIRM)}: LAUNCH   ${k(Action.PAUSE)}: BACK")
             Screen.PLAYING -> when {
                 session.resultShowing() -> listOf(if (pad) "A: CONTINUE" else "${k(Action.CONFIRM)}: CONTINUE")
-                session.match.time < HINT_TIME -> if (pad) listOf("STICK: TURN   A / RT: THRUST   HOLD X / RB: FUSE SHELL, LET GO: BOOM   B / LB: SPECIAL   START: PAUSE")
-                    else listOf("${k(Action.LEFT)}/${k(Action.RIGHT)}: TURN   ${k(Action.THRUST)}: THRUST   HOLD ${k(Action.FIRE)}: FUSE SHELL, LET GO: BOOM   ${k(Action.SPECIAL)}: SPECIAL   ${k(Action.PAUSE)}: PAUSE")
+                // (each ship type's own FIRE: only the gunships' fuse shell is let go to blow, CEO f3fff019)
+                session.match.time < HINT_TIME -> {
+                    val fuse = session.match.human.ammo.kind == com.lillywhite.gravityrun.core.WeaponKind.FUSE
+                    val padFire = if (fuse) "HOLD X / RB: FUSE SHELL, LET GO: BOOM" else "HOLD X / RB: FIRE"
+                    val keyFire = if (fuse) "HOLD ${k(Action.FIRE)}: FUSE SHELL, LET GO: BOOM" else "HOLD ${k(Action.FIRE)}: FIRE"
+                    if (pad) listOf("STICK: TURN   A / RT: THRUST   $padFire   B / LB: SPECIAL   START: PAUSE")
+                    else listOf("${k(Action.LEFT)}/${k(Action.RIGHT)}: TURN   ${k(Action.THRUST)}: THRUST   $keyFire   ${k(Action.SPECIAL)}: SPECIAL   ${k(Action.PAUSE)}: PAUSE")
+                }
                 else -> emptyList()
             }
             Screen.PAUSED -> listOf(if (pad) "START: RESUME   F1: CONTROLS" else "${k(Action.PAUSE)}: RESUME   Q: QUIT TO TITLE   M: SOUND   F1: CONTROLS")
