@@ -43,7 +43,7 @@ unchanged against a small Java2D stand-in for the drawing calls (`desktop/src/ma
 - **Mouse / touch screen:** click the menus; F1 can show the phone's on-screen buttons.
 - Settings: `%APPDATA%\StarshipSalamis` on Windows, `~/.config/starship-salamis` on Linux.
 - **Build:** `./gradlew :desktop:test :desktop:fatJar :desktop:linuxImage :desktop:windowsZip` (outputs in
-  `desktop/build/dist/`; the Windows zip downloads the Temurin 17 JRE for Windows once). Launch check without
+  `desktop/build/dist/`; the Windows zip downloads the Temurin 17 JDK for Windows once and links a trimmed runtime from it). Launch check without
   a screen: `xvfb-run java -jar desktop/build/dist/starship-salamis-*-desktop.jar --smoke shot.png`.
 
 

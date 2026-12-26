@@ -1,3 +1,4 @@
+import java.security.MessageDigest
 import javax.xml.parsers.DocumentBuilderFactory
 
 // Starship Salamis for Windows and Linux (CEO priority, 2026-12-23). The game itself (core/, GameSession,
@@ -181,35 +182,56 @@ val linuxImage by tasks.registering(Exec::class) {
 }
 
 /**
- * Windows: the jar, a double-click launcher and a Java runtime, zipped. A Windows runtime can't be linked
- * on Linux, so the Eclipse Temurin 17 JRE for Windows x64 (GPLv2 + Classpath Exception, free) is downloaded
- * once into ~/.cache/starship-salamis and unpacked next to the jar.
+ * Windows: the jar, a double-click launcher and a trimmed Java runtime, zipped. jlink can link a Windows runtime
+ * on Linux from the Windows JDK's jmods when both JDKs are the exact same version, so the Eclipse Temurin JDK for
+ * Windows x64 (GPLv2 + Classpath Exception, free) at [WIN_JDK_VERSION] is downloaded once into
+ * ~/.cache/starship-salamis, checked against its published SHA-256, and only its jmods are used: the same
+ * [RUNTIME_MODULES] as the Linux image (zip ~27 MB, was ~47 MB with the full JRE).
  */
+val WIN_JDK_VERSION = "17.0.21.1+2"
+val WIN_JDK_SHA256 = "eafba0944f777abdc74d5aad16049c9b5a1275b6ce99e2939ba9f7f3e6f08c87"
 val windowsZip by tasks.registering {
     group = "distribution"
     dependsOn(fatJar)
     val dist = layout.buildDirectory.dir("dist").get().asFile
     doLast {
+        // jlink only links jmods of its own exact version
+        val here = Runtime.version().toString()
+        check(here.startsWith(WIN_JDK_VERSION)) { "windowsZip needs JDK $WIN_JDK_VERSION to cross-link (this is $here); update WIN_JDK_VERSION and WIN_JDK_SHA256" }
         val cache = File(System.getProperty("user.home"), ".cache/starship-salamis").apply { mkdirs() }
-        val jreZip = cache.resolve("temurin-17-jre-windows-x64.zip")
-        if (!jreZip.isFile || jreZip.length() < 10_000_000) {
-            val url = "https://api.adoptium.net/v3/binary/latest/17/ga/windows/x64/jre/hotspot/normal/eclipse"
-            exec { commandLine("curl", "-fsSL", "-o", jreZip.path, url) }
+        val tag = WIN_JDK_VERSION.replace('+', '_')
+        val jdkZip = cache.resolve("temurin-$tag-jdk-windows-x64.zip")
+        fun sha256(f: File): String {
+            val md = MessageDigest.getInstance("SHA-256")
+            f.inputStream().use { inp -> val buf = ByteArray(1 shl 16); while (true) { val n = inp.read(buf); if (n < 0) break; md.update(buf, 0, n) } }
+            return md.digest().joinToString("") { "%02x".format(it) }
+        }
+        if (!jdkZip.isFile || sha256(jdkZip) != WIN_JDK_SHA256) {
+            val url = "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-${WIN_JDK_VERSION.replace("+", "%2B")}/OpenJDK17U-jdk_x64_windows_hotspot_$tag.zip"
+            exec { commandLine("curl", "-fsSL", "-o", jdkZip.path, url) }
+            check(sha256(jdkZip) == WIN_JDK_SHA256) { "Windows JDK download failed its SHA-256 check" }
+        }
+        val jmods = cache.resolve("jmods-windows-$tag")
+        if (!jmods.resolve("java.base.jmod").isFile) {
+            jmods.deleteRecursively()
+            copy { from(zipTree(jdkZip)) { include("*/jmods/*"); eachFile { path = name } ; includeEmptyDirs = false }; into(jmods) }
         }
         val stage = layout.buildDirectory.dir("windows/StarshipSalamis").get().asFile
         stage.parentFile.deleteRecursively(); stage.mkdirs()
-        copy { from(zipTree(jreZip)); into(stage.resolve("runtime-tmp")) }
-        // The JRE zip holds one top folder (jdk-17.x-jre): move its contents to runtime/
-        stage.resolve("runtime-tmp").listFiles()!!.single().renameTo(stage.resolve("runtime"))
-        stage.resolve("runtime-tmp").deleteRecursively()
+        // (no jlink compression: the zip squeezes the plain modules file better, 23 vs 29 MB)
+        val jlink = File(System.getProperty("java.home"), "bin/jlink").path
+        exec { commandLine(jlink, "--module-path", jmods.path, "--add-modules", RUNTIME_MODULES, "--strip-debug",
+            "--no-header-files", "--no-man-pages", "--output", stage.resolve("runtime").path) }
+        check(stage.resolve("runtime/bin/javaw.exe").isFile) { "the linked runtime has no javaw.exe" }
         dist.resolve("starship-salamis-$appVersion-desktop.jar").copyTo(stage.resolve("starship-salamis.jar"))
         stage.resolve("Starship Salamis.bat").writeText("@echo off\r\nstart \"\" \"%~dp0runtime\\bin\\javaw.exe\" -jar \"%~dp0starship-salamis.jar\"\r\n")
         stage.resolve("README.txt").writeText(
             "Starship Salamis $appVersion for Windows (64-bit)\r\n\r\nDouble-click \"Starship Salamis.bat\" to play. Nothing to install.\r\n" +
             "F1: controls (keys, gamepad), F11 or Alt+Enter: full screen. Xbox-style gamepads work through XInput.\r\n" +
-            "Settings are saved in %APPDATA%\\StarshipSalamis.\r\n\r\nThe runtime folder is Eclipse Temurin 17 (GPLv2 with the Classpath Exception; see runtime\\legal).\r\n" +
+            "Settings are saved in %APPDATA%\\StarshipSalamis.\r\n\r\nThe runtime folder is a trimmed Eclipse Temurin 17 (GPLv2 with the Classpath Exception; see runtime\\legal).\r\n" +
             "The title font Bangers is under the SIL Open Font License (inside the jar, assets/fonts/OFL-Bangers.txt).\r\n")
-        exec { workingDir = stage.parentFile; commandLine("zip", "-qr", dist.resolve("starship-salamis-$appVersion-windows-x64.zip").path, "StarshipSalamis") }
+        val zipOut = dist.resolve("starship-salamis-$appVersion-windows-x64.zip").apply { delete() } // (zip -r would add to an old one)
+        exec { workingDir = stage.parentFile; commandLine("zip", "-qr", zipOut.path, "StarshipSalamis") }
     }
 }
 

@@ -12,7 +12,8 @@ Chief). On the XPS every Gradle command goes through `~/.local/bin/xps-heavy` wi
    GR_PREVIEW=1 ~/.local/bin/xps-heavy nice ./gradlew testDebugUnitTest assembleDebug lintDebug \
      :desktop:test :desktop:fatJar :desktop:linuxImage :desktop:windowsZip --no-daemon --console=plain -q
    ```
-   All app and desktop tests green and lint clean. Copy the APK to
+   All app and desktop tests green and lint clean. `windowsZip` needs the local JDK to be exactly
+   `WIN_JDK_VERSION` (desktop/build.gradle.kts): bump that and its SHA-256 together when the JDK changes. Copy the APK to
    `review/apk/starship-salamis-<version>-debug.apk`; the PC packages are in `desktop/build/dist/`.
 3. **PC launch check without a screen:**
    `xvfb-run -a java -jar desktop/build/dist/starship-salamis-<version>-desktop.jar --smoke /tmp/shot.png`.

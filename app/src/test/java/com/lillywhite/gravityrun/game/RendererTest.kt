@@ -395,6 +395,22 @@ class RendererTest {
     }
 
     @Test
+    fun theFireHintNamesTheShipsOwnAmmo() {
+        // Artist check (bible 1.17): "HOLD: BLASTER" was shown for every bolt ship; it names the ship's ammo
+        val r = Renderer(RuntimeEnvironment.getApplication())
+        val ctx = RuntimeEnvironment.getApplication()
+        val ship = com.lillywhite.gravityrun.core.Ship(Side.HUMAN)
+        val names = mapOf("needle" to com.lillywhite.gravityrun.R.string.ammo_human_needle, "bolt" to com.lillywhite.gravityrun.R.string.ammo_human_bolt,
+            "slug" to com.lillywhite.gravityrun.R.string.ammo_human_slug)
+        for (t in com.lillywhite.gravityrun.core.Config().humanFleet) {
+            ship.fly(t)
+            val hint = r.fireHintFor(ship)
+            if (t.ammo.kind == WeaponKind.FUSE) assertTrue(hint, hint.contains("LET GO"))
+            else assertEquals("HOLD: " + ctx.getString(names.getValue(t.ammo.id)), hint)
+        }
+    }
+
+    @Test
     fun everyShipTypesAmmoDrawsAndTheLooksDiffer() {
         // Art bible 1.16: each type's main ammo has its own look; fire one of each, both sides, and check each
         // is painted and no two looks are the same (gallery: build/gallery/ammo_all.png for the artist)

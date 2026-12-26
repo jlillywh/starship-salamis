@@ -1,7 +1,11 @@
 # Starship Salamis: art bible
 
-Version 1.16 (2026-12-25) · Owner: artist · Status: draft, pending Jason's review.
-Changelog: 1.16 adds "Main ammunition per ship type" (CEO bd936afb Q5): six new FIRE ammo looks
+Version 1.17 (2026-12-25) · Owner: artist · Status: draft, pending Jason's review.
+Changelog: 1.17 (artist's check of c84e31e Large text and 5b65233 ammo renders): Large text passes (check line
+under its spec); SLIVER now inks UNDER the fill (ink first, 3 u wide, then the cyan kite) because the 1.16 order
+left a ~10 x 2 px cyan speck; BLOATSEED outline is a smooth curve with a softer lobe (0.12) because the 16-point
+polygon grew a point; the FIRE hint names the ship's ammo. No new colours.
+1.16 adds "Main ammunition per ship type" (CEO bd936afb Q5): six new FIRE ammo looks
 (SLIVER / PATROL BOLT / RIVET, SPITTLE / BILE PELLET / BLOATSEED; FUSE SHELL kept for LANCER / BLINKER). No new colours.
 1.15 adds the "Large text" accessibility option spec (HUD and typography): one 1.25 step,
 what scales and what does not, fit order, gaps, the pause-panel toggle and F1 checkbox, PM test list. No new colours.
@@ -193,6 +197,19 @@ fainter than the dimmest starfield dot cluster and never compete with shots.
   SPORELING" fits; compact phone cards also get a slimmer alien banner (0.19 -> 0.17 H) and LAUNCH! sits
   0.01 H lower; portrait cards may grow to 1.4 x their shape height. The text-fit test passes at 1.25 on all eight sizes, so the portrait-HUD 1.15 fallback is not
   built. Normal frames are unchanged.
+  **Artist's check 2026-12-25 (c84e31e renders, all 8 sizes x 5 screens, Normal vs Large): PASS.** What scales
+  does (HUD names, pips, clip, marker labels, hint plates, CPU SKILL, pick headers / banner / card text, result tally
+  and TAP prompt); what must not doesn't (buttons, minimap, energy-bar width, pause button, title lettering, tagline,
+  pill labels, PAUSED, headlines; the pause panel does not reflow). "A A" OFF = SOUND style, ON = cream fill, ink
+  glyph, thick ink rim and offset shadow: reads without colour. Captions sit below FLY! and between PAUSED and RESUME
+  (10-11 px = ~3.5 dp each side on phones: tight but clear). Portrait Large cards keep 17 px (5.7 dp) inside the
+  inner rule for the widest line (STRONG vs SPORELING / LEECHMAW): at the 6 dp limit, keep it so. Minor: the pause
+  caption renders at ~78% alpha in every gallery frame (shot mid-fade); render one frame at full alpha.
+  Known limit, 360 dp-tall phones at Normal (previews/pick.png): card text 11.1 dp, the WEAK line only 14 px
+  (4.7 dp) above the inner rule and the role line 13 px (4.3 dp) above the special line, while ~38 px (13 dp) of
+  air sits between the sprite and the name. Artist's recommendation (to Jason): 12 dp text with the sprite down to
+  ~37 dp on those phones only, taking the sprite-to-name air first, and restore the 6 dp inner-rule gap. Pending
+  Jason; until he answers, 44 dp stays the floor.
   Spec: One setting, OFF by default, saved with
   SOUND (phone) / in DesktopSettings (PC); applies at once, no restart. NO new colours, fonts or art.
   - **One step: L = 1.25** (Normal = 1.0). Why one: every text size is a fraction of its own box, so each
@@ -517,7 +534,8 @@ normal (b). Phone scale: ~1.2 px per u before the speed zoom, so r 4 = ~5 px, r 
 
 **SLIVER (Dart, human scout needle).** Kite polygon in `fx`, along/across in units of r: nose (+2.0, 0),
 shoulders (-0.2, +-0.45), tail (-2.4, 0): 17.6 u long x 3.6 u wide (aspect ~5:1). Fill human_shot (#8FE3FF), ink
-stroke 1.5 u, MITER join (hard point; human). Behind it, one detached dash: line from -3.0 r to -4.2 r along,
+stroke 1.5 u, MITER join (hard point; human). **1.17: ink goes UNDER the fill** (stroke the kite in ink at 3 u
+first, then fill it cyan), so the whole 3.6 u width shows cyan; drawn on top, the ink ate the kite to ~10 x 2 px. Behind it, one detached dash: line from -3.0 r to -4.2 r along,
 stroke 0.35 r (1.4 u), human_shot at 60% of shotAlphaByte, BUTT caps, no ink. 2 fills/strokes + 1 line.
 Reads apart: from the PATROL BOLT by being twice as thin and pointed (kite, not a round-ended pill) with a gap-dash
 ("dot-dash" speed cue); from the GRAVITY HOUND by having no cream body, no cobalt nose, no fins and no exhaust.
@@ -549,7 +567,9 @@ straight course; never detached round dots (the 1.5 lesson: loose round dots rea
 
 **BLOATSEED (Wailbell, alien heavy slug).** Lumpy oval in `fx`, 16 points, at angle a:
 x = 1.2 r cos(a) k, y = 0.85 r sin(a) k, k = 1 + 0.15 cos(3a + p) + 0.06 cos(5a), p = seeded per shot + 2 t
-(the lumps crawl). The whole shape TUMBLES: rotate the canvas by spin = seed + 0.35 rev/s * t (NOT along the
+(the lumps crawl). **1.17: lobe 0.15 -> 0.12, and draw the outline as a SMOOTH closed curve** (quadTo each
+point with the midpoints of neighbouring points as on-curve ends), never straight 16-gon edges: the polygon's
+long-axis lobe grew a sharp tip, and alien ammo never has a point. The whole shape TUMBLES: rotate the canvas by spin = seed + 0.35 rev/s * t (NOT along the
 velocity; the tumble is the heavy cue). Fill alien_shot (#C6F03A), ink stroke 2.5 u, round join. Three dark
 spots in alien_shot_core (#5E1F78), no ink, in shape-local coordinates (they tumble with it): (+0.35 r, -0.2 r)
 r 0.24 r; (-0.2 r, +0.15 r) r 0.17 r; (-0.5 r, -0.3 r) r 0.12 r (uneven sizes and spacing, never a face).
@@ -566,6 +586,15 @@ acid dots), and the gob is round; vs the BILE PELLET: three off-centre spots, lu
 - Across sides the old rule still carries it: human ammo = straight / pointed / steady, alien = round / lumpy /
   wobbling. Never give a human ammo a wobble or round lump, never give an alien ammo a point, a fin or a dash.
 - Hit sparks and star fizz are unchanged; the shooter's 3 hit bits keep the side's shot colour.
+- **FIRE hint (1.17):** "HOLD: <ammo name>" from the ship's ammo (HOLD: SLIVER / PATROL BOLT / RIVET, the alien
+  names for the CPU never show); 5b65233 still says "HOLD: BLASTER" for every non-fuse ship and the eight
+  ammo_* strings are unused. Fuse ships keep their hint.
+- **Artist's check 2026-12-25 (5b65233, gallery/ammo_all.png, 6x crops + greyscale):** PATROL BOLT, BILE PELLET,
+  both FUSE SHELLs, RIVET (cobalt band, square back, "=" speed lines) and SPITTLE (bright teardrop, fused tail, no
+  core) match the spec and read apart in greyscale. Two fixes above: SLIVER too faint (read as a star), BLOATSEED
+  pointed. Watch: alien FUSE SHELL vs BILE PELLET differ only by size (7 vs 5) and the blink; acceptable since
+  1.13, recheck in motion. previews/latest.png and desktop.png show no main ammo in flight; the PM's in-flight,
+  fade and both-sides frames below are still owed.
 - PM to render: each of the 6 in flight on a 2400x1080 frame (both sides firing in one frame), a 4x crop per ammo,
   grayscale, and one frame near the fade (last 15%) to check the tail/dash fade with the body.
 

@@ -561,7 +561,7 @@ internal fun Renderer.actionButton(c: Canvas, t: TouchControls, s: GameSession, 
         val hint = if (special) {
             val i = WeaponKind.PICKABLE.indexOf(h.weapon)
             specialHint.format(if (i >= 0) nameHuman[i] else "", cfg.ammoOf(h.weapon))
-        } else if (h.ammo.kind == WeaponKind.FUSE) fuseHint else fireHint
+        } else fireHintFor(h)
         val a = (255 * (1 - ((m.time - (FIRE_HINT_TIME - 1)).coerceAtLeast(0.0)))).toInt().coerceIn(0, 255)
         text.typeface = condensed; text.textSkewX = 0f; text.textAlign = Paint.Align.RIGHT
         text.textSize = t.radius * 0.3f * L
@@ -577,3 +577,7 @@ internal fun Renderer.actionButton(c: Canvas, t: TouchControls, s: GameSession, 
         text.alpha = 255
     }
 }
+
+/** FIRE's round-start hint for [h]: let go to blow for the fuse shell, else "HOLD: <its own ammo>" (bible 1.17). */
+internal fun Renderer.fireHintFor(h: Ship): String =
+    if (h.ammo.kind == WeaponKind.FUSE) fuseHint else fireHints[h.ammo.id] ?: fireHint

@@ -89,7 +89,10 @@ class Renderer(internal val context: Context) {
     internal val hudHuman = str(R.string.hud_human)
     internal val hudAlien = str(R.string.hud_alien)
     internal val hudRecharging = str(R.string.hud_recharging)
-    internal val fireHint = str(R.string.hud_fire_hint)
+    /** "HOLD: <the ship's own ammo>" per human ammo id (art bible 1.17), formatted once. */
+    internal val fireHints = mapOf("needle" to R.string.ammo_human_needle, "bolt" to R.string.ammo_human_bolt, "slug" to R.string.ammo_human_slug)
+        .mapValues { (_, id) -> context.getString(R.string.hud_fire_hint, str(id)) }
+    internal val fireHint = fireHints.getValue("bolt")
     internal val fuseHint = str(R.string.hud_fuse_hint)
     internal val specialHint = str(R.string.hud_special_hint)
     internal val colSpecial = col(R.color.special_ammo)
@@ -454,10 +457,12 @@ class Renderer(internal val context: Context) {
         fx.lineTo(x - ax * 2.4f, y - ay * 2.4f)
         fx.lineTo(x - ax * 0.2f - bx * 0.45f, y - ay * 0.2f - by * 0.45f)
         fx.close()
-        fill.color = colHumanShot; fill.alpha = shotAlphaByte; c.drawPath(fx, fill); fill.alpha = 255
+        // ink first (3 u, so 1.5 u shows outside), the cyan fill on top: a 1.5 u ink stroke over the fill hid the
+        // thin kite (artist check, bible 1.17)
         val join = stroke.strokeJoin; val cap = stroke.strokeCap
         stroke.strokeJoin = Paint.Join.MITER
-        stroke.color = ink; stroke.alpha = shotAlphaByte; stroke.strokeWidth = 1.5f; c.drawPath(fx, stroke)
+        stroke.color = ink; stroke.alpha = shotAlphaByte; stroke.strokeWidth = 3f; c.drawPath(fx, stroke)
+        fill.color = colHumanShot; fill.alpha = shotAlphaByte; c.drawPath(fx, fill); fill.alpha = 255
         stroke.strokeCap = Paint.Cap.BUTT
         stroke.color = colHumanShot; stroke.alpha = shotAlphaByte * 60 / 100; stroke.strokeWidth = r * 0.35f
         c.drawLine(x - ax * 3f, y - ay * 3f, x - ax * 4.2f, y - ay * 4.2f, stroke)
@@ -507,6 +512,9 @@ class Renderer(internal val context: Context) {
         fill.alpha = 255
     }
 
+    private val seedX = FloatArray(16)
+    private val seedY = FloatArray(16)
+
     /** BLOATSEED (WAILBELL, bible 1.16): a big lumpy acid oval with three uneven dark spots, slowly tumbling. */
     internal fun drawBloatseed(c: Canvas, s: Shot, slot: Int) {
         val r = s.radius.toFloat()
@@ -516,12 +524,18 @@ class Renderer(internal val context: Context) {
         c.translate(s.x.toFloat(), s.y.toFloat())
         c.rotate(((seed + 0.35f * 2f * PI.toFloat() * t) * 180f / PI.toFloat()))
         val p = seed + 2f * t
-        fx.reset()
+        // a smooth closed curve through the 16 points (quads between midpoints): straight joins made a point at a
+        // lobe's peak, and alien ammo never has one (artist check, bible 1.17)
         for (i in 0 until 16) {
             val a = (i * 2 * PI / 16).toFloat()
-            val k = 1f + 0.15f * cos(3 * a + p) + 0.06f * cos(5 * a)
-            val px = 1.2f * r * cos(a) * k; val py = 0.85f * r * sin(a) * k
-            if (i == 0) fx.moveTo(px, py) else fx.lineTo(px, py)
+            val k = 1f + 0.12f * cos(3 * a + p) + 0.06f * cos(5 * a)
+            seedX[i] = 1.2f * r * cos(a) * k; seedY[i] = 0.85f * r * sin(a) * k
+        }
+        fx.reset()
+        fx.moveTo((seedX[15] + seedX[0]) / 2, (seedY[15] + seedY[0]) / 2)
+        for (i in 0 until 16) {
+            val n = (i + 1) % 16
+            fx.quadTo(seedX[i], seedY[i], (seedX[i] + seedX[n]) / 2, (seedY[i] + seedY[n]) / 2)
         }
         fx.close()
         fill.color = colAlienShot; fill.alpha = shotAlphaByte; c.drawPath(fx, fill)
