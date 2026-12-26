@@ -73,8 +73,7 @@ Ready now (no device needed):
 0. Main ammo: whole-battle balance (0.455) sits 0.005 above its floor: retune after Jason plays.
 1. Large text: NICE: a full-brightness caption frame; the 360 dp phone question is under Open CEO Questions.
 3. Split CpuPilot's shot search into `ShotSearch.kt` (bit-identical balance output) when it next grows.
-7. Publish v0.11.5 (Large text, TIDE RACE start, PC card fit, ammo, ship sounds, Windows zip trim) once the CEO
-   approves (see Open CEO Questions).
+7. Q1 (360 dp card text) and Q2 (FIRE ammo glyph), CEO 34e0cbb5: local commits for the version after 0.11.5.
 
 Needs a device or the CEO:
 11. On a phone: ship size and speed-zoom feel, camera lead/lag, hint plates under thumbs, minimap over
@@ -89,7 +88,7 @@ Needs a device or the CEO:
 17. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call).
 
 ### First phone and tablet session (for Jason, about 20 minutes; items 11, 12, 15)
-1. Install the newest APK; check the launcher icon at home-screen size and with themed icons on.
+1. Install v0.11.5 (GitHub Releases, pre-release); check the launcher icon at home-screen size and with themed icons on.
 2. Play 3 fleet battles on Pilot: does a battle last long enough to enjoy, or end too fast?
 3. Fly each human ship once: do they feel different (speed, turning, their FIRE ammo)?
 4. Thumbs: can you reach and hold THRUST + FIRE + turn together; do any labels hide under a thumb?
@@ -102,15 +101,16 @@ Needs a device or the CEO:
 
 ## Open CEO Questions
 (Rule, CEO batch dc42da17, kept by bd936afb: each open question is a single yes/no where Yes = the PM's
-recommendation.)
-- On phones only 360 dp tall, should the pick-card text go back to the 12 dp minimum, with the ship picture
-  shrinking to about 37 dp (under its usual 44 dp floor) on those phones only? Yes recommended (artist, bible
-  1.17). Details: today 11.1 dp; the fix uses the 13 dp gap between ship and name first and restores the 6 dp rule.
-- Should the FIRE button show a small glyph of the ship's own ammo (needle, bolt, fuse shell or slug), so the
-  player sees what FIRE shoots? Yes recommended (artist, bible 1.16). Details: a later HUD spec; no gameplay change.
-- Publish v0.11.5 (Large text with its title toggle, the TIDE RACE start fix, the PC card-fit fix) as a GitHub
-  pre-release and push main, after a rebuild and the leak scan? Yes recommended.
-  Details: everything since v0.11.4 is local only (arena starts, compact phone cards, Large text, per-ship ammo).
+recommendation.) None open.
+
+## Decisions (CEO batch 34e0cbb5, 2026-12-25 19:46): all three "Approve / Yes"
+- Q1 360 dp phones: pick-card text back to the 12 dp minimum on 360 dp-tall phones only (the 13 dp ship-to-name
+  gap first, ship picture to about 37 dp there, 6 dp rule restored, no change on other sizes). Local commit for
+  the version after 0.11.5; publish only on a new yes.
+- Q2 FIRE ammo glyph: the FIRE button shows a small glyph of the ship's own ammo (needle, bolt, fuse shell or
+  slug), no gameplay change, readable at the smallest size, artist bible 1.16 leads. Local, as Q1.
+- Q3 publish v0.11.5 as a GitHub pre-release and push main (rebuild from the exact commit, full tests, leak scan
+  of the push range and the built files; no force push, no store, pre-release only).
 
 ## Decisions (CEO batch bd936afb, 2026-12-25)
 - Q1 publish v0.11.4 (rebuilt from current master) and push main: YES. Done: pre-release v0.11.4 (APK, Windows
@@ -128,7 +128,7 @@ recommendation.)
 - Q6 keep the one-yes/no rule: YES.
 
 ## Release
-- Public repo: https://github.com/jlillywh/starship-salamis. Latest release v0.11.4 (versionCode 24): APK, Windows
+- Public repo: https://github.com/jlillywh/starship-salamis. Latest release v0.11.5 (versionCode 25): APK, Windows
   zip, Linux tar.gz and jar. Older releases: `docs/ROADMAP_ARCHIVE.md`.
 - Each milestone: bump `versionName`/`versionCode` in `app/build.gradle.kts`, build the debug APK (and from M6 the
   PC packages: `./gradlew :desktop:fatJar :desktop:linuxImage :desktop:windowsZip`), post a GitHub pre-release
