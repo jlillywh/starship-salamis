@@ -14,6 +14,13 @@ data class Config(
      */
     val viewWidth: Double = 1600.0,
     val viewHeight: Double = 900.0,
+    /**
+     * The CPU's engine sound (CEO bd14e69d): heard at full [foeEngineMix] of its volume within [foeEngineNear] u,
+     * fading (squared) to silence at [foeEngineFar] u, about a screen away, so a ship you can't see is barely heard.
+     */
+    val foeEngineNear: Double = 500.0,
+    val foeEngineFar: Double = 1600.0,
+    val foeEngineMix: Double = 0.6,
     /** Camera look-ahead: it leads the ship by its velocity times this (s), up to [camMaxLead] x viewHeight. */
     val camLead: Double = 0.6,
     val camMaxLead: Double = 0.22,

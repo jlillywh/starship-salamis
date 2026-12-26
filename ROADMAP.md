@@ -18,10 +18,16 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
 5. **M9 Release prep** (CEO-gated): store name, icon, store listing, signing, performance pass.
 
 ## Active
-- Daytime 2026-12-25 (Chief): weapon differentiation, Large-text check, Windows zip trim and ROADMAP archive
-  done; now ship sounds (bd14e69d).
+- Daytime 2026-12-25 (Chief): weapon differentiation, Large-text check, Windows zip trim, ROADMAP archive and
+  ship sounds (bd14e69d) done; next the ready items below.
 
 ## Done 2026-12-25 (local commits, not pushed)
+- **Ship sounds** (CEO bd14e69d): every ship type has its own synthesized main-ammo shot and engine loop (8 + 8,
+  human mechanical, alien organic; GAME_DESIGN table); the CPU's engine is heard while it thrusts within about a
+  screen, fading with distance (`Config.foeEngine*`). Phone SoundPool and PC Java Sound each run two engine
+  slots. Tests: SynthTest (8 seamless engine loops, no two shots or engines alike, every shot above the cues),
+  GameSessionTest (each ship plays its own shot and engine, CPU engine level by distance, across the wrap seam,
+  silent when coasting or sound off), CrashSmokeTest and the PC no-audio test drive the engine slots.
 - **Weapon differentiation** (CEO f3fff019 / bd936afb Q5): every ship type fires its own main ammunition (`Ammo`
   in Config: speed, life/reach, size, damage, energy, live cap, rate). Scouts SLIVER / SPITTLE needles,
   all-rounders PATROL BOLT / BILE PELLET, gunships LANCER / BLINKER keep the FUSE SHELL (5574395a), heavies
@@ -66,13 +72,12 @@ not needed, CEO):
 7. Publish v0.11.5 (Large text, TIDE RACE start, PC card fit) once the CEO approves (see Open CEO Questions).
 8. Process: run `:desktop:test` with `--continue` in every full run (an app failure hid two PC failures today).
 9. Weapon differentiation (item 13): in progress (Chief 2026-12-25 order: first), artist ammo section first.
-10. **Ship sounds** (CEO bd14e69d, after the accessibility, build-size and refactoring items above): each ship
-    type gets its own weapon and propulsion sounds and attacks; original sounds only (code-synthesised, as today).
+10. Ship sounds (CEO bd14e69d): done 2026-12-25 (see Done); hearing them on a phone is part of item 11.
 
 Needs a device or the CEO:
 11. On a phone: ship size and speed-zoom feel, camera lead/lag, hint plates under thumbs, minimap over
     planets, CPU marker over the sun, moon speeds, carried starts and the shield; then retune with Jason.
-    Sound: first time heard on a phone; JOLT RING's burst peaks ~4% above the explosion (SynthTest log).
+    Sound: first time heard on a phone, incl. the 8 ship shots and engines and the CPU engine fade; JOLT RING's burst peaks ~4% above the explosion (SynthTest log).
 12. On a tablet: the 0.11.x tablet and portrait layouts, thumb reach in portrait, HUD at arm's length.
 13. **Weapon differentiation** (CEO f3fff019; after item 12): each ship type gets its own main ammunition
     fitting its role: its own projectile look, speed, fire rate, damage and range (today every ship's FIRE is the

@@ -35,13 +35,20 @@ class Settings(
 /** Where sounds go: the Android SoundBank in the app, a recorder in tests. */
 interface SfxSink {
     fun play(s: Sfx)
-    fun thrust(on: Boolean)
+    /**
+     * The two looping engines: the player's own ship type's [mine] and the CPU's [foe] (null = silent), the foe's
+     * at [foeLevel] (0..1) of its mix volume, louder the closer it flies.
+     */
+    fun engines(mine: Sfx?, foe: Sfx?, foeLevel: Float)
 
     object None : SfxSink {
         override fun play(s: Sfx) {}
-        override fun thrust(on: Boolean) {}
+        override fun engines(mine: Sfx?, foe: Sfx?, foeLevel: Float) {}
     }
 }
+
+/** Both engines off (pause, pick screen). */
+fun SfxSink.quiet() = engines(null, null, 0f)
 
 /**
  * The live game, one fixed physics step at a time: screens (title with an attract-mode duel, playing,
@@ -209,7 +216,7 @@ class GameSession(
             }
             Screen.PLAYING -> {
                 if (tapped && lay != null && !resultShowing() && lay.hitPauseButton(tx, ty)) {
-                    click(); screen = Screen.PAUSED; sfx.thrust(false); return
+                    click(); screen = Screen.PAUSED; sfx.quiet(); return
                 }
                 // Only a tap made while the result screen is showing restarts
                 if (tapped && resultShowing()) { if (battle.outcome == Outcome.PLAYING) openPick() else startGame(); return }
@@ -236,7 +243,7 @@ class GameSession(
                 if ((dud || sDud) && settings.sound) sfx.play(Sfx.DUD)
             }
             Screen.PAUSED -> {
-                sfx.thrust(false)
+                sfx.quiet()
                 if (tapped && lay != null) when (lay.hitPausePanel(tx, ty)) {
                     MenuHit.RESUME -> { click(); screen = Screen.PLAYING }
                     MenuHit.QUIT -> { click(); toTitle() }
@@ -313,7 +320,7 @@ class GameSession(
         particles.clear()
         clearShake()
         camera.snap(match.human)
-        sfx.thrust(false)
+        sfx.quiet()
         screen = Screen.PICK
     }
 
@@ -383,7 +390,7 @@ class GameSession(
         attractWeapons()
         match.reset(); attractHuman.reset(); attractAlien.reset(); particles.clear(); clearShake()
         snapTitle()
-        sfx.thrust(false)
+        sfx.quiet()
         screen = Screen.TITLE
     }
 
@@ -397,7 +404,7 @@ class GameSession(
 
     private fun toggleSound() {
         settings.sound = !settings.sound
-        if (!settings.sound) sfx.thrust(false)
+        if (!settings.sound) sfx.quiet()
         click()
     }
 
@@ -457,6 +464,31 @@ class GameSession(
         camBiasX = 0.0; camBiasY = 0.0
     }
 
+    /**
+     * Engine loops (CEO bd14e69d): the player's ship type's own roar while thrusting, and the CPU's engine while it
+     * thrusts, full at [Config.foeEngineNear] and fading out by [Config.foeEngineFar] (about a screen away).
+     */
+    private fun engineSounds() {
+        val h = match.human
+        val a = match.alien
+        val on = settings.sound
+        val mine = if (on && h.alive && h.thrusting) Sfx.engine(Side.HUMAN, h.type?.id) else null
+        val level = foeEngineLevel()
+        val foe = if (on && level > 0f) Sfx.engine(Side.ALIEN, a.type?.id) else null
+        sfx.engines(mine, foe, level)
+    }
+
+    /** How loud the CPU's engine is heard (0 when it isn't thrusting or is out of earshot). */
+    internal fun foeEngineLevel(): Float {
+        val h = match.human
+        val a = match.alien
+        if (!a.alive || !a.thrusting) return 0f
+        val c = match.cfg
+        val d = kotlin.math.hypot(match.physics.wrapDx(h.x, a.x), match.physics.wrapDy(h.y, a.y))
+        val t = ((c.foeEngineFar - d) / (c.foeEngineFar - c.foeEngineNear)).coerceIn(0.0, 1.0)
+        return (t * t * c.foeEngineMix).toFloat()
+    }
+
     /** One physics step plus its effects; sound and shake only for the player's own game. */
     private fun advance(audible: Boolean) {
         val dt = match.cfg.dt
@@ -469,9 +501,9 @@ class GameSession(
         for (i in 0 until e.count) {
             val side = e.side[i]!!
             val s = when (e.type[i]!!) {
-                EventType.FIRE -> if (side == Side.HUMAN) Sfx.FIRE_HUMAN else Sfx.FIRE_ALIEN
+                EventType.FIRE -> Sfx.fire(side, match.ship(side).ammo.id)
                 EventType.SPECIAL -> when (match.ship(side).weapon) {
-                    WeaponKind.BOLT, WeaponKind.FUSE -> if (side == Side.HUMAN) Sfx.FIRE_HUMAN else Sfx.FIRE_ALIEN
+                    WeaponKind.BOLT, WeaponKind.FUSE -> Sfx.fire(side, match.ship(side).ammo.id)
                     WeaponKind.GLUE -> Sfx.GLUE
                     WeaponKind.SEEKER -> Sfx.SEEKER
                     WeaponKind.BEAM -> Sfx.BEAM
@@ -493,7 +525,7 @@ class GameSession(
                 if (settings.sound && played and bit == 0) { sfx.play(s); played = played or bit }
             }
         }
-        if (audible) sfx.thrust(settings.sound && match.human.alive && match.human.thrusting)
+        if (audible) engineSounds()
         if (shakeLeft > 0) {
             shakeLeft = (shakeLeft - dt).coerceAtLeast(0.0)
             val a = shakeAmp * shakeLeft / shakeDur

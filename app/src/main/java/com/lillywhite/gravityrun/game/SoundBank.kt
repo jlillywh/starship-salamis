@@ -9,11 +9,12 @@ import java.io.File
 
 /**
  * Plays the synthesized sounds through SoundPool. The WAVs are rendered once into the cache folder
- * (a few hundred KB) and loaded at start-up; the thrust roar is one looping stream paused and resumed.
+ * (a few hundred KB) and loaded at start-up; the two engine loops (the player's, the CPU's) are
+ * streams started, re-voiced and stopped as the ships thrust.
  */
 class SoundBank(context: Context) : SfxSink {
     private val pool = SoundPool.Builder()
-        .setMaxStreams(8)
+        .setMaxStreams(10)
         .setAudioAttributes(
             AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_GAME)
@@ -22,8 +23,6 @@ class SoundBank(context: Context) : SfxSink {
         ).build()
     private val ids = IntArray(Sfx.values().size)
     private val loaded = BooleanArray(Sfx.values().size)
-    private var thrustStream = 0
-    private var thrustOn = false
 
     init {
         pool.setOnLoadCompleteListener { _, sampleId, status ->
@@ -46,26 +45,35 @@ class SoundBank(context: Context) : SfxSink {
         pool.play(ids[s.ordinal], s.volume, s.volume, 1, 0, 1f)
     }
 
-    override fun thrust(on: Boolean) {
-        if (on == thrustOn) return
-        thrustOn = on
-        val i = Sfx.THRUST.ordinal
-        if (on) {
-            if (!loaded[i]) { thrustOn = false; return }
-            val v = Sfx.THRUST.volume
-            thrustStream = if (thrustStream == 0) pool.play(ids[i], v, v, 0, -1, 1f).also { if (it == 0) thrustOn = false }
-            else { pool.resume(thrustStream); thrustStream }
-        } else if (thrustStream != 0) {
-            pool.pause(thrustStream)
-        }
+    /** One looping stream per engine slot (the player's, the CPU's): which sound it plays and its stream id. */
+    private val slotSfx = arrayOfNulls<Sfx>(2)
+    private val slotStream = IntArray(2)
+    private val slotVol = FloatArray(2)
+
+    override fun engines(mine: Sfx?, foe: Sfx?, foeLevel: Float) {
+        slot(0, mine, 1f)
+        slot(1, foe, foeLevel)
+    }
+
+    private fun slot(i: Int, s: Sfx?, level: Float) {
+        val cur = slotSfx[i]
+        if (s != cur && slotStream[i] != 0) { pool.stop(slotStream[i]); slotStream[i] = 0; slotSfx[i] = null }
+        if (s == null) return
+        val v = s.volume * level
+        if (slotStream[i] == 0) {
+            if (!loaded[s.ordinal]) return
+            val id = pool.play(ids[s.ordinal], v, v, 0, -1, 1f)
+            if (id == 0) return
+            slotStream[i] = id; slotSfx[i] = s; slotVol[i] = v
+        } else if (kotlin.math.abs(v - slotVol[i]) > 0.01f) { pool.setVolume(slotStream[i], v, v); slotVol[i] = v }
     }
 
     /** App backgrounded: silence everything. */
-    fun pauseAll() { thrust(false); pool.autoPause() }
+    fun pauseAll() { engines(null, null, 0f); pool.autoPause() }
 
     fun release() = pool.release()
 
     companion object {
-        const val SYNTH_VERSION = 1
+        const val SYNTH_VERSION = 2
     }
 }

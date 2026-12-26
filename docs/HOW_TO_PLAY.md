@@ -74,6 +74,7 @@ PC, tick "Reduce motion" in F1. On a PC, F11 or Alt+Enter switches to full scree
 - Gravity bends your shells and missiles too. Lob a shell round a planet onto a ship hiding behind it.
 - A close pass by a heavy world slingshots you to high speed. Too close and you crash.
 - The camera zooms out as you speed up, so you see more when you need it.
+- Listen: every ship has its own shot and engine sound, and you hear the alien's engine when it thrusts within about a screen of you, before you see it.
 
 ## If the game crashes
 - **Phone:** the next start shows "Something went wrong". **Send report** opens Android's share menu (mail,

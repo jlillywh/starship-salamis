@@ -162,7 +162,9 @@ class DesktopInputTest {
         // build machines and some PCs have no mixer: every sound then plays as silence instead of throwing
         val sfx = DesktopSfx()
         for (s in com.lillywhite.gravityrun.core.Sfx.values()) repeat(4) { sfx.play(s) }
-        sfx.thrust(true); sfx.thrust(true); sfx.thrust(false)
+        val loops = com.lillywhite.gravityrun.core.Sfx.values().filter { it.loops }
+        sfx.engines(loops[0], loops[5], 0.6f); sfx.engines(loops[0], loops[5], 0.1f); sfx.engines(loops[1], null, 0f)
+        sfx.engines(null, null, 0f)
         sfx.close()
     }
 }

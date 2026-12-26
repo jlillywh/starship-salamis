@@ -30,13 +30,26 @@ class SynthTest {
     }
 
     @Test
-    fun thrustLoopsWithoutAJump() {
-        val pcm = Synth.render(Sfx.THRUST)
-        assertTrue(Sfx.THRUST.loops)
-        // The seam (last sample -> first sample) is no bigger than a typical step inside the sound
-        val seam = abs(pcm.last() - pcm.first())
-        val typical = (1 until pcm.size).map { abs(pcm[it] - pcm[it - 1]) }.sorted()[pcm.size * 99 / 100]
-        assertTrue("seam $seam vs 99th-percentile step $typical", seam <= typical)
+    fun everyEngineLoopsWithoutAJump() {
+        val loops = Sfx.values().filter { it.loops }
+        assertEquals("one engine per ship type", 8, loops.size)
+        for (s in loops) {
+            val pcm = Synth.render(s)
+            // The seam (last sample -> first sample) is no bigger than a typical step inside the sound
+            val seam = abs(pcm.last() - pcm.first())
+            val typical = (1 until pcm.size).map { abs(pcm[it] - pcm[it - 1]) }.sorted()[pcm.size * 99 / 100]
+            assertTrue("$s seam $seam vs 99th-percentile step $typical", seam <= typical)
+        }
+    }
+
+    @Test
+    fun everyShipsShotAndEngineSoundsDifferent() {
+        // CEO bd14e69d: no two shots, and no two engines, are the same waveform
+        val shots = Sfx.values().filter { it.name.startsWith("FIRE_") }.map { Synth.render(it).toList() }
+        assertEquals(8, shots.size)
+        assertEquals(shots.size, shots.toSet().size)
+        val engines = Sfx.values().filter { it.loops }.map { Synth.render(it).toList() }
+        assertEquals(engines.size, engines.toSet().size)
     }
 
     @Test
@@ -82,11 +95,11 @@ class SynthTest {
     @Test
     fun theMixKeepsItsOrder() {
         // The cues (fizz, menu click, ready chime, dud) sit under both blasters, as their sounds were designed
-        // ("subtle, under the blasters"), so they never mask a shot. (Measured 2026-12-25: JOLT RING's burst peaks
+        // ("subtle, under the blasters"), every ship's shot included, so they never mask a shot. (Measured 2026-12-25: JOLT RING's burst peaks
         // ~4% above EXPLODE; left for the on-phone sound check, ROADMAP.)
         val l = Sfx.values().associateWith { loudness(it) }
         println("played loudness: " + l.entries.sortedByDescending { it.value }.joinToString { "%s %.0f".format(it.key, it.value) })
-        val blaster = minOf(l[Sfx.FIRE_HUMAN]!!, l[Sfx.FIRE_ALIEN]!!)
+        val blaster = Sfx.values().filter { it.name.startsWith("FIRE_") }.minOf { l[it]!! }
         for (cue in listOf(Sfx.FIZZ, Sfx.CLICK, Sfx.READY, Sfx.DUD)) assertTrue("$cue (${l[cue]}) under the blasters ($blaster)", l[cue]!! < blaster)
     }
 }

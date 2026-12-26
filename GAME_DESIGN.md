@@ -43,8 +43,18 @@ of weird alien ships, fought one duel at a time. Orbit, slingshot, and curve you
 - Effects per the art bible: human ships burst into straight hot shards, alien ships into droplets and
   goo rings; hit sparks; a fizz where the star swallows a shot. Screen shake only when the player is hurt
   (a "reduce motion" setting exists, no UI yet).
-- Sound is synthesized in code at start-up (no sample files): two blaster voices, hit, explosion,
-  fizz, menu click and a looping thrust roar.
+- Sound is synthesized in code at start-up (no sample files, all original): hit, explosion, fizz, menu click,
+  ready chime, dud, the four specials, and per ship type (CEO bd14e69d) its own main-ammo shot and engine loop:
+  | Ship | Shot | Engine |
+  |---|---|---|
+  | DART / SPORELING | SLIVER tick-zap / SPITTLE wet flick | thin high hiss / fluttering wing buzz |
+  | COURSER / LEECHMAW | PATROL BOLT zap / BILE PELLET bloop | mid rocket roar / wet gurgling throb |
+  | LANCER / BLINKER | fuse launch thunk + whistle / gurgling launch | pulsing roar / warbling hum |
+  | BULWARK / WAILBELL | RIVET chunk / BLOATSEED belch | deep rumble / low swelling moan |
+  Humans sound mechanical (square waves, noise roars), aliens organic (wobbling sines, warbles). The CPU's engine
+  is heard while it thrusts within about a screen (`Config.foeEngineNear/Far/Mix`: full at 500 u, silent at
+  1600 u), so you can hear it coming before the marker says so. The "attacks" half of the order is the per-ship
+  main ammo (weapon differentiation, above).
 
 ## World and camera (playtest 0.2.0: "much larger, not zoomed out")
 - The world is about **4 x 4 screens** (6400 x 3600 world units, `Config.width/height`) and wraps at the

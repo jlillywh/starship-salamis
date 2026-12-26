@@ -17,9 +17,12 @@ import org.junit.Test
 class GameSessionTest {
     private class Recorder : SfxSink {
         val played = mutableListOf<Sfx>()
-        var thrusting = false
+        var mine: Sfx? = null
+        var foe: Sfx? = null
+        var foeLevel = 0f
+        val thrusting get() = mine != null
         override fun play(s: Sfx) { played += s }
-        override fun thrust(on: Boolean) { thrusting = on }
+        override fun engines(mine: Sfx?, foe: Sfx?, foeLevel: Float) { this.mine = mine; this.foe = foe; this.foeLevel = foeLevel }
     }
 
     private val input = TouchControls().apply { layout(2400, 1080) }
@@ -30,6 +33,9 @@ class GameSessionTest {
     }
     private val m = session.match
     private val lay = session.layout!!
+
+    /** The player's ship's own main-ammo shot sound. */
+    private fun myShot() = Sfx.fire(Side.HUMAN, m.human.ammo.id)
 
     private fun ticks(seconds: Double) = repeat((seconds / m.cfg.dt).toInt()) { session.tick(input) }
     private fun tapAt(x: Float, y: Float) { input.tap(x, y); session.tick(input) }
@@ -75,7 +81,7 @@ class GameSessionTest {
         assertTrue(m.human.heading > h0)
         assertTrue(m.human.thrusting)
         assertTrue(sfx.thrusting)
-        assertTrue("the blaster's sound", Sfx.FIRE_HUMAN in sfx.played)
+        assertTrue("the blaster's sound", myShot() in sfx.played)
         input.setKey(TouchControls.Button.SPECIAL, true)
         session.tick(input)
         input.setKey(TouchControls.Button.SPECIAL, false)
@@ -381,7 +387,7 @@ class GameSessionTest {
         // The blaster still works with the clip empty
         sfx.played.clear()
         press(TouchControls.Button.FIRE)
-        assertTrue(Sfx.FIRE_HUMAN in sfx.played)
+        assertTrue(myShot() in sfx.played)
     }
 
     @Test
@@ -393,7 +399,7 @@ class GameSessionTest {
         input.setKey(TouchControls.Button.FIRE, true); session.tick(input)
         assertFalse("the pause between shots is normal: the held button fires when it ends", Sfx.DUD in sfx.played)
         ticks(m.cfg.cooldownOf(WeaponKind.BOLT, m.human.profile))
-        assertEquals("fired again on its own", 2, sfx.played.count { it == Sfx.FIRE_HUMAN })
+        assertEquals("fired again on its own", 2, sfx.played.count { it == myShot() })
         input.setKey(TouchControls.Button.FIRE, false)
     }
 
@@ -405,7 +411,7 @@ class GameSessionTest {
         sfx.played.clear()
         input.setKey(TouchControls.Button.FIRE, true); session.tick(input)
         assertTrue("touch down launched it", m.liveFuse(m.human) != null)
-        assertEquals(1, sfx.played.count { it == Sfx.FIRE_HUMAN })
+        assertEquals(1, sfx.played.count { it == Sfx.FIRE_FUSE_HUMAN })
         ticks(0.4)
         assertTrue("still flying while the finger stays down", m.liveFuse(m.human) != null)
         input.setKey(TouchControls.Button.FIRE, false); session.tick(input)
@@ -442,5 +448,69 @@ class GameSessionTest {
         assertEquals(Screen.PAUSED, session.screen)
         tapRect(lay.resume)
         assertEquals(Screen.PLAYING, session.screen)
+    }
+
+    @Test
+    fun eachShipTypeFiresWithItsOwnSoundAndRoarsWithItsOwnEngine() {
+        // CEO bd14e69d: distinct weapon and propulsion sounds for each ship
+        val shots = mutableMapOf<String, Sfx>()
+        val engines = mutableMapOf<String, Sfx>()
+        for (w in WeaponKind.PICKABLE) {
+            session.startRound(w)
+            sfx.played.clear()
+            input.setKey(TouchControls.Button.THRUST, true)
+            input.setKey(TouchControls.Button.FIRE, true)
+            session.tick(input)
+            input.setKey(TouchControls.Button.THRUST, false)
+            input.setKey(TouchControls.Button.FIRE, false)
+            val id = m.human.type!!.id
+            val shot = sfx.played.first { it.name.startsWith("FIRE_") }
+            assertEquals("$id plays its own ammo's shot", myShot(), shot)
+            shots[id] = shot
+            engines[id] = sfx.mine!!
+            session.tick(input)
+            assertEquals("$id's engine stops with the thrust", null, sfx.mine)
+        }
+        assertEquals("the lancer's fuse shell", Sfx.FIRE_FUSE_HUMAN, shots["lancer"])
+        assertEquals(shots.size, shots.values.toSet().size)
+        assertEquals(engines.size, engines.values.toSet().size)
+        // and the whole fleets, both sides: no two ship types share a shot or an engine
+        val all = Side.values().flatMap { m.cfg.fleet(it) }
+        assertEquals(all.size, all.map { Sfx.fire(it.side, it.ammo.id) }.toSet().size)
+        assertEquals(all.size, all.map { Sfx.engine(it.side, it.id) }.toSet().size)
+        assertTrue(all.all { Sfx.engine(it.side, it.id).loops })
+    }
+
+    @Test
+    fun theCpusEngineIsHeardOnlyWhenItThrustsNearby() {
+        session.startRound()
+        val h = m.human
+        val a = m.alien
+        a.x = h.x + 300; a.y = h.y
+        a.thrusting = true
+        assertEquals(m.cfg.foeEngineMix.toFloat(), session.foeEngineLevel(), 1e-6f)
+        a.x = h.x + 1000
+        val mid = session.foeEngineLevel()
+        assertTrue("fainter further away ($mid)", mid > 0f && mid < m.cfg.foeEngineMix)
+        a.x = h.x + m.cfg.foeEngineFar + 10
+        assertEquals("out of earshot", 0f, session.foeEngineLevel(), 0f)
+        a.x = h.x + 300
+        a.thrusting = false
+        assertEquals("coasting is silent", 0f, session.foeEngineLevel(), 0f)
+        // through the world's wrap edge too: just across the seam is close
+        a.thrusting = true
+        h.x = 10.0; a.x = m.cfg.width - 10.0; a.y = h.y
+        assertEquals(m.cfg.foeEngineMix.toFloat(), session.foeEngineLevel(), 1e-6f)
+        // and the sink gets the CPU's ship type's engine at that level
+        a.thrusting = true
+        session.tick(input)
+        if (a.thrusting) {
+            assertEquals(Sfx.engine(Side.ALIEN, a.type?.id), sfx.foe)
+            assertTrue(sfx.foeLevel > 0f)
+        }
+        session.settings.sound = false
+        session.tick(input)
+        assertEquals("sound off silences both engines", null, sfx.foe)
+        assertEquals(null, sfx.mine)
     }
 }

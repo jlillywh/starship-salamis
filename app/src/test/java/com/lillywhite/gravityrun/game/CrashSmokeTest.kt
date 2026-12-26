@@ -47,7 +47,7 @@ class CrashSmokeTest {
         val bank = loadedBank()
         for (s in Sfx.values()) {
             assertTrue("$s has a mix volume", s.volume > 0f && s.volume <= 1f)
-            if (s.loops) { bank.thrust(true); bank.thrust(false) } else bank.play(s)
+            if (s.loops) { bank.engines(s, null, 0f); bank.engines(s, s, 0.5f); bank.engines(null, s, 0.2f); bank.engines(null, null, 0f) } else bank.play(s)
         }
         bank.release()
     }
