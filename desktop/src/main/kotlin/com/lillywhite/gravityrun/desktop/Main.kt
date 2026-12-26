@@ -92,6 +92,7 @@ class DesktopGame(private val ds: DesktopSettings) {
     private val canvas = java.awt.Canvas()
     val session = GameSession(Settings(level = ds.level, sound = ds.sound, reduceMotion = ds.reduceMotion, largeText = ds.largeText, arena = ds.arena), arenas = loadArenas())
     private val controls = TouchControls()
+    private val mouseRouter = MouseRouter(controls)
     private val input = DesktopInput(ds, session, controls)
     private val pads = Gamepads()
     private val padState = GamepadState()
@@ -143,15 +144,15 @@ class DesktopGame(private val ds: DesktopSettings) {
             override fun keyReleased(e: KeyEvent) { val code = e.keyCode; router.released(code); events += { input.key(code, false) } }
         })
         val mouse = object : MouseAdapter() {
-            override fun mousePressed(e: MouseEvent) { val x = e.x.toFloat(); val y = e.y.toFloat(); events += { controls.onTouch(android.view.MotionEvent(android.view.MotionEvent.ACTION_DOWN, floatArrayOf(x), floatArrayOf(y))) } }
-            override fun mouseDragged(e: MouseEvent) { val x = e.x.toFloat(); val y = e.y.toFloat(); events += { controls.onTouch(android.view.MotionEvent(android.view.MotionEvent.ACTION_MOVE, floatArrayOf(x), floatArrayOf(y))) } }
-            override fun mouseReleased(e: MouseEvent) { val x = e.x.toFloat(); val y = e.y.toFloat(); events += { controls.onTouch(android.view.MotionEvent(android.view.MotionEvent.ACTION_UP, floatArrayOf(x), floatArrayOf(y))) } }
+            override fun mousePressed(e: MouseEvent) { val x = e.x.toFloat(); val y = e.y.toFloat(); events += { mouseRouter.press(x, y) } }
+            override fun mouseDragged(e: MouseEvent) { val x = e.x.toFloat(); val y = e.y.toFloat(); events += { mouseRouter.drag(x, y) } }
+            override fun mouseReleased(e: MouseEvent) { val x = e.x.toFloat(); val y = e.y.toFloat(); events += { mouseRouter.release(x, y) } }
         }
         canvas.addMouseListener(mouse); canvas.addMouseMotionListener(mouse)
-        canvas.addFocusListener(object : FocusAdapter() { override fun focusLost(e: FocusEvent) { events += { input.releaseAll() } } })
+        canvas.addFocusListener(object : FocusAdapter() { override fun focusLost(e: FocusEvent) { events += { input.releaseAll(); mouseRouter.cancel() } } })
         frame.addWindowListener(object : WindowAdapter() {
             override fun windowClosing(e: WindowEvent) = quit()
-            override fun windowIconified(e: WindowEvent) { events += { session.requestPause() } }
+            override fun windowIconified(e: WindowEvent) { events += { mouseRouter.cancel(); session.requestPause() } }
         })
         frame.addComponentListener(object : ComponentAdapter() {
             override fun componentResized(e: ComponentEvent) { if (!ds.fullScreen) { ds.windowW = canvas.width; ds.windowH = canvas.height } }
@@ -180,13 +181,11 @@ class DesktopGame(private val ds: DesktopSettings) {
     }
 
     private fun loop() {
-        val dt = session.match.cfg.dt
-        var last = System.nanoTime()
-        var acc = 0.0
+        val clock = FrameClock(session.match.cfg.dt)
+        clock.steps(System.nanoTime())
         while (running) {
             val now = System.nanoTime()
-            acc += ((now - last) / 1e9).coerceAtMost(0.1)
-            last = now
+            val steps = clock.steps(now)
             while (true) { val ev = events.poll() ?: break; ev() }
             if (ds.gamepad) {
                 mapper.deadZone = ds.deadZone
@@ -194,10 +193,10 @@ class DesktopGame(private val ds: DesktopSettings) {
                 mapper.map(padState, intent)
                 input.pad(intent)
             } else padConnected = false
-            while (acc >= dt) { session.tick(controls); acc -= dt }
+            repeat(steps) { session.tick(controls) }
             draw()
             val spent = (System.nanoTime() - now) / 1e6
-            val sleep = (FRAME_MS - spent).toLong()
+            val sleep = FrameClock.sleepMs(FRAME_MS, spent)
             if (sleep > 0) Thread.sleep(sleep)
         }
     }

@@ -400,8 +400,15 @@ class Renderer(internal val context: Context) {
             if (!s.active) continue
             val a = (shotAlpha(s, m.cfg) * 255).toInt()
             if (a <= 0) continue
-            shotAlphaByte = a
             glueTime = m.time.toFloat()
+            // A fading shot is drawn at full opacity into one layer and faded as a whole, so its overlapping parts
+            // (SPITTLE's three blobs, a pellet's core, every ink rim) never show seams (artist, bible 1.18)
+            val layer = if (a < 255 && s.kind != WeaponKind.FUSE) {
+                val e = 4.5f * maxOf(r, s.radius, if (s.kind == WeaponKind.GLUE) m.cfg.weapons.glueRadius else 0.0).toFloat() + 8f
+                val x = s.x.toFloat(); val y = s.y.toFloat()
+                c.saveLayerAlpha(x - e, y - e, x + e, y + e, a)
+            } else -1
+            shotAlphaByte = if (layer >= 0) 255 else a
             when (s.kind) {
                 WeaponKind.GLUE -> drawGlue(c, s, m.cfg.weapons.glueRadius.toFloat(), slot)
                 WeaponKind.SEEKER -> drawSeeker(c, s, m)
@@ -413,6 +420,7 @@ class Renderer(internal val context: Context) {
                     else -> drawShot(c, s.x.toFloat(), s.y.toFloat(), s.vx, s.vy, s.owner, (if (s.radius > 0) s.radius else r).toFloat())
                 }
             }
+            if (layer >= 0) c.restoreToCount(layer)
         }
         shotAlphaByte = 255
     }
@@ -528,7 +536,7 @@ class Renderer(internal val context: Context) {
         // lobe's peak, and alien ammo never has one (artist check, bible 1.17)
         for (i in 0 until 16) {
             val a = (i * 2 * PI / 16).toFloat()
-            val k = 1f + 0.12f * cos(3 * a + p) + 0.06f * cos(5 * a)
+            val k = 1f + 0.12f * cos(3 * a + p) + 0.03f * cos(5 * a)
             seedX[i] = 1.2f * r * cos(a) * k; seedY[i] = 0.85f * r * sin(a) * k
         }
         fx.reset()

@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import com.lillywhite.gravityrun.core.Arenas
 import com.lillywhite.gravityrun.core.Outcome
 import com.lillywhite.gravityrun.core.Side
+import com.lillywhite.gravityrun.core.shotAlpha
 import com.lillywhite.gravityrun.core.WeaponKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -451,6 +452,92 @@ class RendererTest {
         // the six bolt looks plus the two fuse shells: no two crops alike
         for (a in crops.indices) for (b in a + 1 until crops.size)
             assertFalse("${shots[a].owner} ${shots[a].ammoId} vs ${shots[b].owner} ${shots[b].ammoId} look the same", crops[a].contentEquals(crops[b]))
+    }
+
+    @Test
+    fun mainAmmoInFlightBothSidesFiringNearTheFade() {
+        // Artist (bible 1.17/1.18): each role pair's main ammo in a real exchange, both sides holding FIRE, the camera
+        // between the ships, and each side's oldest shot set into its fade at 30% and at 10% opacity
+        // (build/gallery/ammo_flight_<type>_30.png / _10.png, 2400x1080). Every checked shot must be on screen and
+        // still paint: the fade must never hide a live threat early
+        for (i in 0 until 4) {
+            val g = session()
+            g.startRound()
+            val m = g.match
+            val ht = m.cfg.humanFleet[i]
+            val at = m.cfg.alienFleet[i]
+            m.human.fly(ht); m.alien.fly(at)
+            fun hold() {
+                m.human.x = 1000.0; m.human.y = 2600.0; m.human.vx = 0.0; m.human.vy = 0.0; m.human.heading = 0.0
+                m.alien.x = 1520.0; m.alien.y = 2530.0; m.alien.vx = 0.0; m.alien.vy = 0.0; m.alien.heading = Math.PI
+            }
+            hold() // open space in LONE STAR; the streams pass ~70 u apart
+            m.physics.prime(m.human); m.physics.prime(m.alien)
+            fun live(side: Side) = m.shots.filter { it.active && it.owner == side }
+            var steps = 0
+            // fly until each side has two shots out (the gunships: their one shell well on its way)
+            while (steps < (4.0 / m.cfg.dt).toInt()) {
+                val hs = live(Side.HUMAN); val al = live(Side.ALIEN)
+                val ready = { l: List<com.lillywhite.gravityrun.core.Shot> -> l.size >= 2 || (l.size == 1 && l[0].kind == WeaponKind.FUSE && l[0].life < l[0].maxLife * 0.55) }
+                if (ready(hs) && ready(al)) break
+                m.human.controls.fire = true; m.alien.controls.fire = true
+                hold(); m.step(); steps++
+            }
+            // (ships at rest: no look-ahead, so the bias puts the camera half-way between them)
+            g.camera.snap(m.human, (m.alien.x - m.human.x) / 2, (m.alien.y - m.human.y) / 2)
+            // each side's oldest shot that is in the clear middle of the screen, away from every HUD plate and
+            // button (artist re-check: a bolt under the "TAP:" hint plate couldn't be judged)
+            fun clear(sh: com.lillywhite.gravityrun.core.Shot) = sx(g, sh.x) in (w * 0.2).toInt()..(w * 0.62).toInt() &&
+                sy(g, sh.y) in (h * 0.2).toInt()..(h * 0.62).toInt()
+            val oldest = listOf(Side.HUMAN, Side.ALIEN).map { side ->
+                val pick = live(side).filter { clear(it) }.minByOrNull { it.life }
+                assertTrue("${ht.id}/${at.id}: a $side shot in the clear middle of the screen", pick != null)
+                pick!!
+            }
+            for ((pct, minPaint) in listOf(30 to 12, 10 to 4)) {
+                for (sh in oldest) sh.life = sh.maxLife * m.cfg.shotFadeFraction * pct / 100.0
+                val bmp = frame(g, File(app, "build/gallery/ammo_flight_${ht.id}_$pct.png"))
+                for (sh in oldest) {
+                    if (sh.kind == WeaponKind.FUSE) continue // the fuse shell doesn't fade: it bursts
+                    val cx = sx(g, sh.x); val cy = sy(g, sh.y)
+                    var painted = 0
+                    for (dy in -10..10) for (dx in -10..10) if (bmp.getPixel(cx + dx, cy + dy) != spaceBg) painted++
+                    assertTrue("${sh.owner} ${sh.ammoId} at $pct% still shows ($painted px)", painted > minPaint)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aFadingShotFadesAsOnePicture() {
+        // Artist MUST (bible 1.18): SPITTLE's three overlapping blobs came apart into "grapes" as it faded, because
+        // each blob was blended on its own; now a fading shot is drawn into one layer and faded as a whole, so
+        // inside its body there is one colour, not lighter seams where the blobs overlap
+        val g = session()
+        g.startRound()
+        val m = g.match
+        m.alien.fly(m.cfg.alienFleet.first { it.ammo.id == "needle" })
+        m.alien.x = 1000.0; m.alien.y = 2600.0; m.alien.vx = 0.0; m.alien.vy = 0.0; m.alien.heading = 0.0
+        m.alien.cooldown = 0.0; m.alien.energy = m.cfg.energyMax; m.alien.overheated = false
+        m.physics.prime(m.alien)
+        assertTrue(m.fire(m.alien))
+        val sh = m.shots.first { it.active }
+        sh.x = 1300.0; sh.y = 2600.0; sh.vx = 400.0; sh.vy = 0.0
+        m.human.x = 1300.0; m.human.y = 2900.0; m.human.vx = 0.0; m.human.vy = 0.0
+        g.camera.snap(m.human, 0.0, -300.0)
+        sh.life = sh.maxLife * m.cfg.shotFadeFraction * 0.6
+        val bmp = frame(g, File(app, "build/gallery/spittle_fade.png"))
+        val cx = sx(g, sh.x); val cy = sy(g, sh.y)
+        // the acid colour across the body: distinct shades along the shot's axis (one layer: one shade, plus edge AA)
+        val greens = HashSet<Int>()
+        val reach = (sh.radius * scale(g) * 1.6).toInt().coerceAtLeast(4)
+        for (dx in -reach..reach) {
+            val p = bmp.getPixel(cx + dx, cy)
+            val gr = (p shr 8) and 0xFF
+            if (gr > 120) greens += gr / 12
+        }
+        assertTrue("acid body drawn", greens.isNotEmpty())
+        assertTrue("one even body, not seams (${greens.size} shade bands: $greens)", greens.size <= 2)
     }
 
     @Test

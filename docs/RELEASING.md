@@ -8,10 +8,11 @@ Chief). On the XPS every Gradle command goes through `~/.local/bin/xps-heavy` wi
    the same version). Android only installs a higher `versionCode` over an older one.
 2. **Build and test, one Gradle run:**
    ```
-   export JAVA_HOME=/home/jason/jdk-17
-   GR_PREVIEW=1 ~/.local/bin/xps-heavy nice ./gradlew testDebugUnitTest assembleDebug lintDebug \
-     :desktop:test :desktop:fatJar :desktop:linuxImage :desktop:windowsZip --no-daemon --console=plain -q
+   GR_PREVIEW=1 scripts/full-check.sh :desktop:linuxImage :desktop:windowsZip
    ```
+   (the script always runs with `--continue`, so an app failure can't hide a desktop one, takes the shared build
+   lock through xps-heavy when present, and prints one line: app tests, desktop tests, lint, Gradle exit; without the extra
+   tasks it is the everyday full check before each commit.)
    All app and desktop tests green and lint clean. `windowsZip` needs the local JDK to be exactly
    `WIN_JDK_VERSION` (desktop/build.gradle.kts): bump that and its SHA-256 together when the JDK changes. Copy the APK to
    `review/apk/starship-salamis-<version>-debug.apk`; the PC packages are in `desktop/build/dist/`.

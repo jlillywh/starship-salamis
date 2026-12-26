@@ -1,7 +1,9 @@
 # Starship Salamis: art bible
 
-Version 1.17 (2026-12-25) · Owner: artist · Status: draft, pending Jason's review.
-Changelog: 1.17 (artist's check of c84e31e Large text and 5b65233 ammo renders): Large text passes (check line
+Version 1.18 (2026-12-25) · Owner: artist · Status: draft, pending Jason's review.
+Changelog: 1.18 (artist's check of the four ammo_flight_<type>.png frames): shapes, sides and palette pass;
+SPITTLE must fade as one silhouette (seams); the human fade and the human FUSE SHELL are still unseen. No new colours.
+1.17 (artist's check of c84e31e Large text and 5b65233 ammo renders): Large text passes (check line
 under its spec); SLIVER now inks UNDER the fill (ink first, 3 u wide, then the cyan kite) because the 1.16 order
 left a ~10 x 2 px cyan speck; BLOATSEED outline is a smooth curve with a softer lobe (0.12) because the 16-point
 polygon grew a point; the FIRE hint names the ship's ammo. No new colours.
@@ -597,6 +599,26 @@ acid dots), and the gob is round; vs the BILE PELLET: three off-centre spots, lu
   fade and both-sides frames below are still owed.
 - PM to render: each of the 6 in flight on a 2400x1080 frame (both sides firing in one frame), a 4x crop per ammo,
   grayscale, and one frame near the fade (last 15%) to check the tail/dash fade with the body.
+- **Artist's check 2026-12-25 (ammo_flight_dart/courser/lancer/bulwark.png, 2400x1080, 6x crops + greyscale):**
+  all eight looks match the spec at phone size and tell apart by shape alone (needle+dash, pill, slab+band+"=";
+  teardrop, ringed dot, round gob, spotted lumpy oval); human straight/steady vs alien round/lumpy holds; ink and
+  palette match the ships; nothing reads as a star or a HUD dot. MUST 1: SPITTLE in its fade (78%) shows its three
+  circles as seams (head 158/189 vs overlaps 189/228 RGB): each circle blends separately, so the "one silhouette"
+  rule breaks into grapes. Fix: while shotAlphaByte < 255, draw each shot inside one
+  c.saveLayerAlpha(x-4.5r, y-4.5r, x+4.5r, y+4.5r, shotAlphaByte) at full alpha (also fixes the BILE PELLET core
+  going mauve and ink showing through every fading fill); spittle-only fallback: one Path of three addCircle(CW)
+  for the ink pass and one for the acid pass, each drawn once. MUST 2 (frames, not art): no HUMAN shot in any
+  frame is fading (every human pixel is full 143/227/255 or 244/236/216: the fading ones are off-screen or under
+  FIRE), the human FUSE SHELL is clipped at the right edge, and the alien shots are at ~78%, the top of the window.
+  PM to re-render with the camera centred between the ships, one frame at ~30% and one at ~10% per type, and the
+  LANCER frame with its shell on screen. NICE: BLOATSEED still shows a blunt egg tip at some phases; drop the
+  0.06 cos(5a) term to 0.03 in drawBloatseed.
+- **Re-check 2026-12-25 (ammo_flight_<type>_{30,10}.png, spittle_fade.png):** MUST 1 and the NICE are fixed:
+  the fading SPITTLE is one flat fill (123/149/50 throughout at 60%), the BILE PELLET core stays violet, and the
+  BLOATSEED is a round egg with no tip. SLIVER, RIVET, SPITTLE, PELLET and BLOATSEED keep their shapes at 30% and fade
+  out as dim ghosts at 10%, never as stars. FUSE SHELLs don't fade (lancer _30 = _10), and both are on screen. Still
+  open: the fading PATROL BOLT (courser, x 1560-1620, y 595) sits under the TAP hint plate in both frames; the
+  test's on-screen check must also rule out the HUD plates and buttons.
 
 ## HUD and fleet screens (1.8, as shipped in 0.9.x; checked on 2400x1080 renders)
 Density in the gallery renders is ~3.0 px/dp. Fractions are of screen height (H) unless stated. NO new colours.

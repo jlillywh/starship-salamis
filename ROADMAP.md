@@ -22,6 +22,21 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
   ship sounds (bd14e69d) done; next the ready items below.
 
 ## Done 2026-12-25 (local commits, not pushed)
+- **Chief order, polish round** (then stop until Jason plays):
+  - Main ammo frames for the artist (bible 1.18): both sides firing, camera between the ships, each side's oldest
+    shot at 30% and 10% opacity, 2400x1080 (`RendererTest.mainAmmoInFlightBothSidesFiringNearTheFade`, fails if a
+    checked shot is off screen). Artist MUST fixed: a fading shot is drawn into one layer and faded whole
+    (`saveLayerAlpha`; the PC canvas stand-in gained real layers), so SPITTLE no longer splits into "grapes"
+    (`aFadingShotFadesAsOnePicture`); NICE: BLOATSEED's blunt tip softened.
+  - Next 8: `scripts/full-check.sh` is the one full run (always `--continue`, app + desktop tests, lint, one
+    summary line, exit 0 only when all green); docs/RELEASING.md uses it.
+  - Next 6: gamepad reader behind `PadSource`; Windows XInput behind `XInputApi`, so a fake pad drives the
+    XInput path in tests (decode, player 1, unplug mid-thrust lets go, re-plug without a re-probe); re-probe
+    every 2 s with no pad, a lost Linux device closed and replaced.
+  - Next 5: `MouseRouter` and `FrameClock` out of Main.kt, tested where a player would notice: fixed a real bug,
+    Alt+Tab or minimise with the mouse held on FIRE/THRUST left it held (now cancelled on focus loss); a drag
+    with no press does nothing; the loop runs at true speed with jitter, a stall can't fast-forward, a
+    backwards clock is harmless, a slow frame doesn't sleep.
 - **Ship sounds** (CEO bd14e69d): every ship type has its own synthesized main-ammo shot and engine loop (8 + 8,
   human mechanical, alien organic; GAME_DESIGN table); the CPU's engine is heard while it thrusts within about a
   screen, fading with distance (`Config.foeEngine*`). Phone SoundPool and PC Java Sound each run two engine
@@ -54,44 +69,36 @@ Android phones and tablets first, and on Windows and Linux PCs with keyboard, mo
   missed it: its fit check ran on a 393 dp phone only), so text there is now 11.1 dp; 393 dp phones keep 12 dp.
 
 ## Next
-Ready now (no device needed; Chief 2026-12-25 order: 13, then 1, 2, 4, then 10; backward compatibility is
-not needed, CEO):
-0. Main ammo: the artist's MUST fixes are applied (SLIVER ink under its fill, BLOATSEED smooth outline, FIRE hint
-   names the ship's ammo); still owed: frames of main ammo in flight with both sides firing, near the fade, on
-   2400x1080; whole-battle balance (0.455) sits 0.005 above its floor: retune after Jason plays.
-1. Large text: artist check PASS (2026-12-25, bible 1.17); NICE: a full-brightness caption frame; the 360 dp
-   phone question is under Open CEO Questions.
-2. Windows zip size: done 2026-12-25, 47.5 -> 27.1 MB. `windowsZip` jlinks the Linux image's modules from the
-   Windows Temurin JDK's jmods at the local JDK's exact version (17.0.21.1+2, SHA-256 checked, cached in
-   ~/.cache/starship-salamis); the zip still holds javaw.exe, the jar, the launcher, README and runtime/legal.
-   Still unrun on Windows itself (Next 14).
+Ready now (no device needed):
+0. Main ammo: whole-battle balance (0.455) sits 0.005 above its floor: retune after Jason plays.
+1. Large text: NICE: a full-brightness caption frame; the 360 dp phone question is under Open CEO Questions.
 3. Split CpuPilot's shot search into `ShotSearch.kt` (bit-identical balance output) when it next grows.
-4. ROADMAP archive: done 2026-12-25 (2026-12-24 Done sections and batches f8f29531, dc42da17 moved).
-5. Desktop: raise Main.kt coverage further (mouse routing and the loop timing; key routing done, KeyRouter).
-6. Gamepad reader (69%): Windows XInput path behind an interface so a fake pad drives it in tests.
-7. Publish v0.11.5 (Large text, TIDE RACE start, PC card fit) once the CEO approves (see Open CEO Questions).
-8. Process: run `:desktop:test` with `--continue` in every full run (an app failure hid two PC failures today).
-9. Weapon differentiation (item 13): in progress (Chief 2026-12-25 order: first), artist ammo section first.
-10. Ship sounds (CEO bd14e69d): done 2026-12-25 (see Done); hearing them on a phone is part of item 11.
+7. Publish v0.11.5 (Large text, TIDE RACE start, PC card fit, ammo, ship sounds, Windows zip trim) once the CEO
+   approves (see Open CEO Questions).
 
 Needs a device or the CEO:
 11. On a phone: ship size and speed-zoom feel, camera lead/lag, hint plates under thumbs, minimap over
     planets, CPU marker over the sun, moon speeds, carried starts and the shield; then retune with Jason.
     Sound: first time heard on a phone, incl. the 8 ship shots and engines and the CPU engine fade; JOLT RING's burst peaks ~4% above the explosion (SynthTest log).
 12. On a tablet: the 0.11.x tablet and portrait layouts, thumb reach in portrait, HUD at arm's length.
-13. **Weapon differentiation** (CEO f3fff019; after item 12): each ship type gets its own main ammunition
-    fitting its role: its own projectile look, speed, fire rate, damage and range (today every ship's FIRE is the
-    same fuse shell). The long ship (LANCER, CEO bd936afb Q5; alien counterpart BLINKER) keeps the press-and-hold charged missile
-    that detonates on release (CEO 5574395a). Artist: a distinct look per ammo type within each side's theme
-    (bible first, shape tells apart without colour). Done when: per-type numbers in Config.kt; tests for each
-    ammo's speed, rate, damage and range; BalanceTest whole fleet battles CPU vs CPU stay 45-55% and every
-    ship type 35-65%; robot play on every arena; art bible and ASSETS.md updated; HOW_TO_PLAY tables (ManualTest).
 14. Gamepad on a real pad (Linux and Windows), including hot-plug; the Windows zip on a real Windows PC (Wine
     needs root on the XPS, so there is no headless Windows check).
 15. On a phone: the launcher icon at real size and in Android 13+ themed-icon mode (nose-cone cut).
 16. Art leftovers: MOON FIELD's smallest rock and the lava world on a real phone; M2 gallery renders review;
     the compact phone pick cards (12 dp text sits close to the special line and the card's bottom edge).
 17. Rename the repo folder `gravity-run` -> `starship-salamis` at a quiet moment (Chief's call).
+
+### First phone and tablet session (for Jason, about 20 minutes; items 11, 12, 15)
+1. Install the newest APK; check the launcher icon at home-screen size and with themed icons on.
+2. Play 3 fleet battles on Pilot: does a battle last long enough to enjoy, or end too fast?
+3. Fly each human ship once: do they feel different (speed, turning, their FIRE ammo)?
+4. Thumbs: can you reach and hold THRUST + FIRE + turn together; do any labels hide under a thumb?
+5. Camera: does the speed zoom feel smooth, or does it pump in and out?
+6. Listen (sound on): each ship's shot and engine; can you hear the alien's engine before you see it?
+7. Is anything too loud? (JOLT RING's blast and the explosion are the loudest.)
+8. Tablet: the same in landscape and portrait; is the HUD readable at arm's length?
+9. Large text (A A, title top-left): readable on the pick cards without overlaps?
+10. Note the 3 things you liked least; they decide what comes next.
 
 ## Open CEO Questions
 (Rule, CEO batch dc42da17, kept by bd936afb: each open question is a single yes/no where Yes = the PM's

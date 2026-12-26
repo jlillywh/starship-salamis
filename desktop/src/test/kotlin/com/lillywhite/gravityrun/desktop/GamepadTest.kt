@@ -114,4 +114,80 @@ class GamepadTest {
         while (half.poll(o2) && System.currentTimeMillis() < end) Thread.sleep(5)
         assertFalse(o2.has(GamepadState.B))
     }
+
+    /** A fake XInput: the pad is plugged in while [state] is non-null; each call returns its bytes. */
+    private class FakeXInput : XInputApi {
+        var state: ByteArray? = null
+        var calls = 0
+        var lastUser = -1
+        override fun getState(user: Int, raw: ByteArray): Int {
+            calls++; lastUser = user
+            val st = state ?: return 1167 // ERROR_DEVICE_NOT_CONNECTED
+            st.copyInto(raw); return 0
+        }
+    }
+
+    private fun xinput(buttons: Int, lt: Int = 0, rt: Int = 0, lx: Int = 0, ly: Int = 0): ByteArray {
+        val b = java.nio.ByteBuffer.allocate(16).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        b.putInt(0, 7); b.putShort(4, buttons.toShort()); b.put(6, lt.toByte()); b.put(7, rt.toByte())
+        b.putShort(8, lx.toShort()); b.putShort(10, ly.toShort())
+        return b.array()
+    }
+
+    @Test
+    fun theWindowsXInputPathFliesTheShipAndSurvivesUnplugging() {
+        // Next 6: the XInput path end to end with a fake pad (no Windows needed): player 1, decode, mapping,
+        // pull the pad mid-thrust (nothing stays held), plug it back in (picked up at once, no re-probe)
+        val api = FakeXInput()
+        var probes = 0
+        val pads = Gamepads { probes++; XInputPad(api) }
+        val st = GamepadState()
+        val mapper = GamepadMapper()
+        val intent = PadIntent()
+        assertFalse("no pad yet", pads.poll(st))
+        api.state = xinput(0x1000 or 0x4000, lx = -30000) // A + X, stick left
+        assertTrue(pads.poll(st)); assertTrue(pads.connected)
+        assertEquals("player 1", 0, api.lastUser)
+        mapper.map(st, intent)
+        assertEquals(setOf(Action.THRUST, Action.FIRE, Action.LEFT), intent.held)
+        api.state = xinput(0, rt = 255, lt = 255) // triggers: thrust + special
+        pads.poll(st); mapper.map(st, intent)
+        assertEquals(setOf(Action.THRUST, Action.SPECIAL), intent.held)
+        api.state = null // unplugged mid-thrust
+        assertFalse(pads.poll(st)); assertFalse(pads.connected)
+        mapper.map(st, intent)
+        assertTrue("nothing stays held", intent.held.isEmpty())
+        api.state = xinput(0x4000)
+        assertTrue("back at once", pads.poll(st))
+        mapper.map(st, intent)
+        assertEquals(setOf(Action.FIRE), intent.held)
+        assertEquals("XInput stays loaded: probed once", 1, probes)
+    }
+
+    @Test
+    fun withNoPadTheReaderReprobesEveryTwoSecondsAndALostDeviceIsReplaced() {
+        var probes = 0
+        var next: PadSource? = null
+        val pads = Gamepads { probes++; next }
+        val st = GamepadState()
+        repeat(Gamepads.PROBE_FRAMES * 2 + 3) { pads.poll(st) }
+        assertEquals("one probe per ${Gamepads.PROBE_FRAMES} polls, not every frame", 3, probes)
+        // a Linux-style device that later goes away for good
+        var alive = true
+        var closed = false
+        next = object : PadSource {
+            override fun poll(out: GamepadState): Boolean { out.buttons = GamepadState.A; return alive }
+            override fun close() { closed = true }
+        }
+        repeat(Gamepads.PROBE_FRAMES + 1) { pads.poll(st) }
+        assertTrue(pads.connected); assertEquals(GamepadState.A, st.buttons)
+        alive = false
+        next = null
+        assertFalse(pads.poll(st))
+        assertTrue("the lost device is closed", closed)
+        assertEquals("and its buttons let go", 0, st.buttons)
+        val before = probes
+        pads.poll(st)
+        assertEquals("re-probed straight away", before + 1, probes)
+    }
 }

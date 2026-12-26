@@ -195,7 +195,10 @@ open class Paint(flags: Int = 0) {
  * Android-style canvas over a Graphics2D: save/restore of transform and clip, and the draw calls the game
  * uses. Fills and strokes follow the paint's style, as on Android.
  */
-class Canvas(val g: Graphics2D, private val w: Int, private val h: Int) {
+class Canvas(g0: Graphics2D, private val w: Int, private val h: Int) {
+    /** Where drawing goes now: the window's graphics, or an offscreen layer between saveLayerAlpha and its restore. */
+    var g: Graphics2D = g0
+        private set
     val width get() = w
     val height get() = h
 
@@ -210,8 +213,44 @@ class Canvas(val g: Graphics2D, private val w: Int, private val h: Int) {
     }
 
     fun save(): Int { transforms.add(g.transform); clips.add(g.clip); return transforms.size }
+
+    /** An offscreen layer: drawn into at full opacity, then composited once at [alpha] (like Android's). */
+    private class Layer(val parent: Graphics2D, val img: java.awt.image.BufferedImage?, val x: Int, val y: Int, val alpha: Int, val depth: Int)
+    private val layers = ArrayList<Layer>()
+
+    /** Like Android's: everything until the matching restore draws as one picture at [alpha] (0..255). */
+    fun saveLayerAlpha(left: Float, top: Float, right: Float, bottom: Float, alpha: Int): Int {
+        val n = save()
+        val box = g.transform.createTransformedShape(Rectangle2D.Float(left, top, right - left, bottom - top)).bounds
+            .intersection(java.awt.Rectangle(0, 0, w, h))
+        if (box.isEmpty) { layers.add(Layer(g, null, 0, 0, alpha, n)); return n }
+        val img = java.awt.image.BufferedImage(box.width, box.height, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        val g2 = img.createGraphics()
+        g2.setRenderingHints(g.renderingHints)
+        g2.translate(-box.x.toDouble(), -box.y.toDouble())
+        g2.transform(g.transform)
+        layers.add(Layer(g, img, box.x, box.y, alpha, n))
+        g = g2
+        return n
+    }
+
     fun restore() {
         if (transforms.isEmpty()) return
+        val top = layers.lastOrNull()
+        if (top != null && top.depth == transforms.size) {
+            layers.removeAt(layers.size - 1)
+            if (top.img != null) {
+                g.dispose()
+                g = top.parent
+                val t = g.transform
+                val comp = g.composite
+                g.transform = AffineTransform()
+                g.composite = java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, top.alpha.coerceIn(0, 255) / 255f)
+                g.drawImage(top.img, top.x, top.y, null)
+                g.composite = comp
+                g.transform = t
+            } else g = top.parent
+        }
         g.transform = transforms.removeAt(transforms.size - 1)
         g.clip = clips.removeAt(clips.size - 1)
     }

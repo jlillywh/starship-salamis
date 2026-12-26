@@ -97,18 +97,27 @@ class GamepadMapper(var deadZone: Float = 0.35f) {
     }
 }
 
+/** One pad source (the Linux joystick device, Windows XInput, or a fake in tests). */
+interface PadSource : AutoCloseable {
+    /** Copies the pad's latest state into [out]; false when no pad is connected right now. */
+    fun poll(out: GamepadState): Boolean
+    /** After a false poll: true if this source is gone for good (re-probe for another), false if it stays (XInput). */
+    val dropWhenDisconnected: Boolean get() = true
+    override fun close() {}
+}
+
 /**
  * Linux joystick API (/dev/input/jsN): 8-byte events (time u32, value s16, type u8, number u8; type 1 =
  * button, 2 = axis, 0x80 = initial state), applied to a [GamepadState] with the xpad layout. Pure parser
  * plus a reader thread, so no native library is needed on Linux.
  */
-class LinuxJoystick internal constructor(private val input: InputStream) : AutoCloseable {
+class LinuxJoystick internal constructor(private val input: InputStream) : PadSource {
     private val state = GamepadState()
     @Volatile private var open = true
     private val thread = Thread({ readLoop() }, "gamepad-js").apply { isDaemon = true; start() }
 
     /** Copies the latest state into [out]; false once the pad is gone. */
-    fun poll(out: GamepadState): Boolean { synchronized(state) { out.copyFrom(state) }; return open }
+    override fun poll(out: GamepadState): Boolean { synchronized(state) { out.copyFrom(state) }; return open }
 
     private fun readLoop() {
         val ev = ByteArray(8)
@@ -159,54 +168,84 @@ class LinuxJoystick internal constructor(private val input: InputStream) : AutoC
     }
 }
 
-/** Windows XInput through JNA (xinput1_4.dll, falling back to xinput9_1_0.dll); player 1 only. */
-class XInputPad private constructor(private val fn: com.sun.jna.Function) {
-    private val mem = com.sun.jna.Memory(16)
+/** XInputGetState(user, state): fills the 16-byte XINPUT_STATE in [raw]; 0 = connected (else 1167 = not connected). */
+fun interface XInputApi {
+    fun getState(user: Int, raw: ByteArray): Int
+}
+
+/**
+ * Windows XInput, player 1. The real [XInputApi] calls xinput1_4.dll through JNA (falling back to xinput9_1_0 and
+ * xinput1_3); tests pass a fake. XInput itself stays loaded when the pad is unplugged, so a re-plugged pad comes
+ * straight back without a re-probe.
+ */
+class XInputPad(private val api: XInputApi) : PadSource {
     private val raw = ByteArray(16)
 
-    /** Reads controller 0 into [out]; false if it isn't connected. */
-    fun poll(out: GamepadState): Boolean {
-        val r = fn.invokeInt(arrayOf<Any>(0, mem))
-        if (r != 0) return false
-        mem.read(0, raw, 0, 16)
+    override fun poll(out: GamepadState): Boolean {
+        java.util.Arrays.fill(raw, 0)
+        if (api.getState(0, raw) != 0) return false
         GamepadMapper.fromXInput(raw, out)
         return true
     }
+
+    override val dropWhenDisconnected get() = false
 
     companion object {
         fun open(): XInputPad? {
             if (!System.getProperty("os.name").startsWith("Windows")) return null
             for (lib in listOf("xinput1_4", "xinput9_1_0", "xinput1_3")) {
-                try { return XInputPad(com.sun.jna.Function.getFunction(lib, "XInputGetState")) } catch (e: Throwable) { /* next */ }
+                try {
+                    val fn = com.sun.jna.Function.getFunction(lib, "XInputGetState")
+                    val mem = com.sun.jna.Memory(16)
+                    return XInputPad { user, raw ->
+                        val r = fn.invokeInt(arrayOf<Any>(user, mem))
+                        if (r == 0) mem.read(0, raw, 0, 16)
+                        r
+                    }
+                } catch (e: Throwable) { /* next */ }
             }
             return null
         }
     }
 }
 
-/** Whichever pad this OS offers, re-probed now and then so a pad plugged in later is picked up. */
-class Gamepads {
-    private var js: LinuxJoystick? = null
-    private var xi: XInputPad? = null
+/**
+ * Whichever pad this OS offers ([probe]: the Linux joystick device, else XInput), re-probed every [PROBE_FRAMES]
+ * polls while there is none, so a pad plugged in later is picked up; a lost Linux device is closed and re-probed.
+ */
+class Gamepads(private val probe: () -> PadSource? = { LinuxJoystick.open() ?: XInputPad.open() }) {
+    private var src: PadSource? = null
     private var probeIn = 0
     var connected = false
         private set
 
     fun poll(out: GamepadState): Boolean {
-        if (js == null && xi == null) {
-            if (probeIn-- > 0) { connected = false; return false }
-            probeIn = 120
-            js = LinuxJoystick.open(); xi = XInputPad.open()
+        if (src == null) {
+            if (probeIn > 0) { probeIn--; return none(out) }
+            probeIn = PROBE_FRAMES
+            src = probe() ?: return none(out)
         }
-        connected = when {
-            js != null -> js!!.poll(out).also { if (!it) { js!!.close(); js = null } }
-            xi != null -> xi!!.poll(out)
-            else -> false
+        val s = src!!
+        connected = s.poll(out)
+        if (!connected) {
+            if (s.dropWhenDisconnected) { s.close(); src = null; probeIn = 0 }
+            return none(out)
         }
-        if (!connected) { out.buttons = 0; out.lx = 0f; out.ly = 0f; out.lt = 0f; out.rt = 0f }
-        return connected
+        return true
+    }
+
+    /** No pad: nothing held, so a pad pulled mid-thrust doesn't leave the ship thrusting. */
+    private fun none(out: GamepadState): Boolean {
+        connected = false
+        out.buttons = 0; out.lx = 0f; out.ly = 0f; out.lt = 0f; out.rt = 0f
+        return false
     }
 
     /** True if [v] is outside the dead zone (helper for the settings dialog's test readout). */
     fun moved(v: Float, dz: Float) = abs(v) > dz
+
+    companion object {
+        /** Polls between probes while no pad is found (about 2 s at 60 fps). */
+        const val PROBE_FRAMES = 120
+    }
 }
